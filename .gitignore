@@ -20,5 +20,6 @@ yarn-debug.log*
 yarn-error.log*
 
 /docs/Sem-4
+/docs/Sem-5
 /docs/.obsidian
 .idea/

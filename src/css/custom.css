@@ -301,6 +301,18 @@ summary {
   cursor: pointer;
 }
 
+.sm-syllabus-details.sm-syllabus-details {
+  --ifm-alert-background-color: #000;
+  --ifm-alert-foreground-color: #fff;
+  --ifm-heading-color: #fff;
+  background: #000;
+  color: #fff;
+}
+
+.alert--info.sm-syllabus-details::before {
+  content: none;
+}
+
 .social-icons img {
   margin: 0 8px;
   transition: transform 0.2s ease;

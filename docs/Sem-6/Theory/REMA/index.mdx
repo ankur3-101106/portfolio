@@ -1,43 +1,74 @@
 ---
 title: Reverse Engineering & Malware Analysis
-description: Overview of the Metasploit Framework (MFW) course, detailing exploit development, post-exploitation techniques, and penetration testing paths.
+description: Semester 6 Reverse Engineering and Malware Analysis syllabus covering static and dynamic analysis, x86 assembly, Windows APIs, and malware defenses.
 keywords:
-  - metasploit framework
-  - mfw course
-  - penetration testing
-  - ethical hacking
-  - vulnerability exploitation
+  - reverse engineering
+  - malware analysis
+  - static analysis
+  - dynamic analysis
+  - x86 assembly
 ---
 
 import DocCardList from '@theme/DocCardList';
 
-{/* <div className="heroBanner">
-  <img
-    src="/img/docusaurus.png"
-    alt="Algorithms Banner"
-  />
-</div> */}
-
-
-
-{/* # MetaSploit Framework
-:::note
-  This section is currently under construction. Please check back later for updates.
-::: */}
-{/* #### END SEM EXAM on $\huge{\text{24/10/2026}}$*/}
-
-
 <DocCardList />
 
 <details className="sm-syllabus-details">
-<summary>Syllabus</summary>
+<summary><h3>Syllabus</h3></summary>
 
-*Unit outline based on the course notes.*
+**303105389 — Reverse Engineering and Malware Analysis**
 
-1. Introduction to Malware Analysis
-2. Basic Static Analysis
-3. Basic Dynamic Analysis
-4. Core x86 Assembly Concept
-5. Self Defending Malware
+**Course:** BTech · **Semester:** 6
+
+**Prerequisite:** Basic programming knowledge (preferably in languages such as C or Python) Familiarity with computer architecture and operating systems concepts
+
+**Rationale:** Learning reverse engineering and malware analysis is crucial for effective threat detection, incident response, vulnerability analysis, and the development of robust security measures to combat emerging threats in the rapidly evolving cybersecurity landscape.
+
+## Teaching and Examination Scheme
+
+### Teaching Scheme
+
+| Lecture hrs/week | Tutorial hrs/week | Lab hrs/week | Seminar hrs/week | Credit |
+| --- | ---: | ---: | ---: | ---: |
+| 3 | 0 | 0 | - | 3 |
+
+### Examination Scheme
+
+| Internal T | Internal CE | Internal P | External T | External P | Total |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 20 | - | 60 | - | 100 |
+
+**SEE** - Semester End Examination, **T** - Theory, **P** - Practical
+
+## Course Content
+
+**W** - Weightage (%), **T** - Teaching hours
+
+| Sr. | Topics | W | T |
+| --- | --- | ---: | ---: |
+| 1 | **Introduction to Malware Analysis**<br />Static Analysis Techniques &bull; Assembly Crash Course &bull; Behavior Analysis &bull; Debugging and Disassembly Techniques &bull; Obfuscation Techniques | 20 | 10 |
+| 2 | **Basic Static Analysis**<br />Antivirus scanning - Malware hashing - Malware string - Detect malware packer/obfuscated - Inspect Portable Executable (PE) Header - Exploring Dynamic Link Library (DLL) | 20 | 10 |
+| 3 | **Basic Dynamic Analysis**<br />Dynamic analysis - Sandboxing - Dynamic analysis tools - Running malware Malware runtime analysis - Malware Runtime Analysis - Process monitor - Process explorer - Snapshot - Network monitoring - Network packet sniffing - Fake services | 20 | 10 |
+| 4 | **Core X86 assembly concept**<br />X86 architecture - Main memory - Register - Stack - Assembly instruction. Reverse engineering code analysis with IDA pro - Analyzing malicious code - **Windows API** - File system functions - Windows registry - DLL - Exception - Malware Behavior - Malware Functionalities - HTTP Command and Control - Custom Command and Control - Custom C2 Sample - **PowerShell Command** - How Attackers Use PowerShell - PowerShell Attack - Persistence Mechanism - Run Registry Key - Schedule Tasks Start Up Folder - Windows Registry Entry - AppInit_DLLs - Privilege Escalation. | 20 | 9 |
+| 5 | **Self Defending Malware**<br />Packer and unpacking - Packer identification methods - Unpacking complexities Structured exception handlers- Original Entry Point (OEP) - Bypassing analysis defenses - **Multiple malware defensive techniques** - Anti-disassembly - Anti-debugging - Anti-virtual machine | 20 | 6 |
+| | **Total** | **100** | **45** |
+
+## Reference Books
+
+1. "Practical Malware Analysis: The Hands-On Guide to Dissecting Malicious Software" by Michael Sikorski and Andrew Honig (TextBook)
+2. "Practical Reverse Engineering: x86, x64, ARM, Windows Kernel, Reversing Tools, and Obfuscation" by Bruce Dang, Alexandre Gazet, and Elias Bachaalany
+3. "Malware Analyst's Cookbook and DVD: Tools and Techniques for Fighting Malicious Code" by Michael Ligh, Steven Adair, Blake Hartstein, and Matthew Richard
+4. "Reversing: Secrets of Reverse Engineering" by Eldad Eilam
+
+## Course Outcomes
+
+At the end of this course Students Will be able to:
+
+1. Identify an Anonymous analysis
+2. Discuss the Static malware analysis
+3. Describe the Dynamic malware analysis
+4. Explain the knowledge of malware classification and functionality
+5. Explain the knowledge of anti-reverse engineering techniques
+6. Building and using a malware lab
 
 </details>

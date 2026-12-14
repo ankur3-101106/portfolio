@@ -1,17 +1,237 @@
 ---
 title: Unit - 1
 sidebar_position: 1
-description: Intro to Web Dev & MEAN Stack
+description: Introduction to frontend and backend web development, databases, MEAN stack architecture, Angular setup, and basic page-design principles.
 keywords:
-  - http and https
-  - web architecture
-  - ssl tls handshake
-  - http request methods
-  - web protocol security
+  - web development
+  - frontend and backend
+  - MEAN stack
+  - Angular and Express
+  - MongoDB
+  - Angular CLI setup
 authors: [ankur]
 ---
 
+{/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 1
-:::info[Title]
+:::info[TITLE]
 ## Intro to Web Dev & MEAN Stack
+:::
+
+## 1. Introduction to Web Development
+
+### 1.1 Definition
+
+**Web development** is the creation and maintenance of websites and applications accessed over the web. It includes web design, publishing, programming, and database management. **Web** refers to web pages and services delivered over a network; **development** is the work of building and maintaining them.
+
+- **HTML (HyperText Markup Language):** Structures page content.
+- **CSS (Cascading Style Sheets):** Controls presentation and layout.
+- **JavaScript:** Adds behavior and interactivity.
+
+### 1.2 Classification
+
+| Aspect | Frontend (client side) | Backend (server side) |
+| --- | --- | --- |
+| Role | Interface the user sees and interacts with | Application logic, requests, and data management |
+| Typical components | HTML, CSS, JavaScript, UI frameworks | Server, application, database |
+| Example | A form rendered in a browser | Validating and saving submitted form data |
+
+```mermaid
+flowchart TD
+    User["User in browser"] --> Frontend["Frontend: HTML, CSS, JavaScript"]
+    Frontend -->|"HTTP request"| Backend["Backend: application on server"]
+    Backend --> Database["Database"]
+    Database --> Backend
+    Backend -->|"HTTP response"| Frontend
+```
+
+## 2. Frontend Development Roadmap
+
+### 2.1 Core Technologies
+
+| Technology | Purpose |
+| --- | --- |
+| **HTML** | Provides the document's headings, text, forms, links, and overall structure. |
+| **CSS** | Styles colors, spacing, fonts, layout, and responsive behavior. |
+| **JavaScript** | Responds to events, updates the page, and communicates with servers. |
+
+### 2.2 Bootstrap and Responsive Design
+
+**Bootstrap** is an open-source CSS framework for building responsive, mobile-first interfaces. Its layout and UI components help pages adapt to desktop, tablet, and phone screen sizes. The slides mention **Bootstrap 4** and **Bootstrap 5** as versions; select one version consistently rather than mixing their component APIs.
+
+### 2.3 Frameworks and Libraries Mentioned in the Slides
+
+| Tool | Main use |
+| --- | --- |
+| **AngularJS** | Older JavaScript framework for dynamic single-page interfaces. |
+| **React** | Library for component-based user interfaces. |
+| **Vue** | Framework for reactive user interfaces. |
+| **Next.js** | React framework for web applications. |
+| **Bootstrap** | CSS framework for responsive layouts and components. |
+| **Material UI** | React UI component library. |
+
+:::note[AngularJS versus Angular]
+The slides describe **AngularJS** (`1.x`) in their architecture discussion, but their `ng new` instructions create a **modern Angular** project. AngularJS and Angular are different frameworks; AngularJS-specific APIs do not work unchanged in a new Angular project.
+:::
+
+## 3. Backend Development and Databases
+
+### 3.1 Backend Architecture
+
+**Backend development** implements the parts of an application that run on the server, including business logic and data access. The slides divide it into three parts:
+
+1. **Server:** Receives and sends network requests and responses.
+2. **Application:** Processes requests, applies rules, and exposes endpoints.
+3. **Database:** Stores and retrieves persistent data.
+
+### 3.2 Backend Languages and Runtime
+
+| Technology | Description |
+| --- | --- |
+| **PHP** | Server-side language used for web applications. |
+| **Java** | General-purpose language used for scalable backend services. |
+| **Python** | General-purpose language commonly used for web backends. |
+| **Node.js** | Cross-platform runtime that executes JavaScript outside the browser. |
+
+**Bun** is a JavaScript runtime and package manager, but is not part of the **MEAN** acronym. In the setup below, it is an alternative **package manager for Angular tooling**, not a replacement for the Node.js server in this stack.
+
+### 3.3 Backend Frameworks
+
+The slides list **Express** (Node.js), **Django** (Python), **NestJS** (Node.js), **Laravel** (PHP), and **Spring** (Java). A backend framework supplies common facilities such as routing and request handling; the application still defines its own logic and data model.
+
+### 3.4 Database Categories
+
+| Category | Data model | Examples from the slides |
+| --- | --- | --- |
+| **NoSQL** | Non-relational models such as documents, key-value, wide-column, or graphs | MongoDB, Bigtable, Redis, Cassandra, HBase, Neo4j, CouchDB |
+| **SQL** | Relational tables queried with SQL | MySQL, Oracle Database, PostgreSQL, Microsoft SQL Server |
+
+:::note[Classification]
+“NoSQL” does not mean that every listed product is a document database: for example, MongoDB stores documents, Redis is primarily key-value, and Neo4j stores graphs.
+:::
+
+## 4. MEAN Stack
+
+### 4.1 Definition and Components
+
+**MEAN** is a full-stack web-development combination named after its four technologies:
+
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Database | **MongoDB** | Stores application data as documents. |
+| Server framework | **Express.js** | Routes HTTP requests and builds API responses. |
+| Frontend | **Angular** (AngularJS in the older slide examples) | Builds interactive client-side interfaces. |
+| Server runtime | **Node.js** | Runs JavaScript on the server. |
+
+The slides also name **MERN** (React replaces Angular) and **MEVN** (Vue replaces Angular) as variations. Their frontend examples describe **AngularJS**, whereas the CLI exercise creates **Angular**; keep those contexts separate.
+
+### 4.2 Motivation and Requirements
+
+The slides ask for **fast response times**, **navigation without full-page reloads**, and a **mobile-responsive layout**. These are design goals, not automatic guarantees of using MEAN: performance, client-side routing, and responsive CSS still need to be implemented and tested.
+
+### 4.3 Angular Frontend
+
+The slides describe AngularJS as extending HTML for dynamic interfaces and supporting **form validation**, **localization**, and **communication with backend services**. A modern Angular frontend likewise handles user interaction and calls APIs, but uses different components, templates, and APIs from AngularJS.
+
+### 4.4 Express and Node.js Server
+
+**Express** runs in **Node.js** and maps an incoming URL and HTTP method to a handler. A browser can send `GET` requests to retrieve data or `POST` requests to submit it; the server validates the request, invokes application logic, and sends a response. The slides mention XHR; modern clients may also use `fetch` for the same HTTP communication.
+
+### 4.5 MongoDB and End-to-End Data Flow
+
+The slides use **profiles, content, comments, uploads, and events** as examples of application data. A frontend sends data to an Express API; the server **validates it before writing** to MongoDB and later reads it back for display. JavaScript objects can be serialized as JSON over HTTP; MongoDB stores documents in **BSON**, so storing an incoming JSON payload is not automatically safe or literally an unchanged JSON write.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Angular frontend
+    participant E as Express on Node.js
+    participant M as MongoDB
+    U->>A: Submit or request data
+    A->>E: HTTP request (JSON for submitted data)
+    E->>E: Validate and process
+    E->>M: Write or query document
+    M-->>E: Result
+    E-->>A: HTTP response with JSON
+    A-->>U: Update interface
+```
+
+## 5. Setting Up the Angular Development Environment
+
+### 5.1 Prerequisites
+
+The slides use **Node.js**, **npm**, **Visual Studio Code**, and the **Angular CLI** to create an app. They specify **Node.js 20.10.0**, but that version is **not compatible with the current `@latest` Angular CLI**. Before running the commands below, install a Node.js version supported by your chosen Angular release; check Angular's [official version compatibility table](https://angular.dev/reference/versions) rather than treating the slides' version as a current requirement. For the Bun workflow, install **Bun as well as supported Node.js**: Angular CLI requires Node.js, while Bun can install the project's dependencies.
+
+Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](https://bun.sh), and VS Code from [code.visualstudio.com](https://code.visualstudio.com/). Use the installer for your operating system. In a terminal, verify what you installed:
+
+```bash
+node --version
+```
+
+If using Bun, also check:
+
+```bash
+bun --version
+```
+
+### 5.2 Platform-Specific Terminal Notes
+
+<Tabs groupId="mswd-u1-os">
+  <TabItem value="macos" label="macOS">
+    Use Terminal or VS Code's integrated terminal. No PowerShell execution-policy change is needed.
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    Use PowerShell or VS Code's integrated terminal. If PowerShell blocks an `npx` script, use **Command Prompt** instead (including in VS Code) without changing your system's execution policy. The slides show the following PowerShell command as another option; use it only if you understand its security implications and need to enable scripts for your own account.
+
+    ```powershell
+    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+    ```
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    Use your terminal or VS Code's integrated terminal. No PowerShell execution-policy change is needed.
+  </TabItem>
+</Tabs>
+
+### 5.3 Create and Run a Project
+
+Open a working folder in VS Code, then choose a workflow below. The slides install the CLI globally with `npm install -g @angular/cli`; these commands invoke it without a global installation. `--style=css` selects CSS. The slides choose **yes** for server-side rendering (SSR); choose SSR only if the project needs it. `ng new` creates a **new `first-app` subfolder** and installs dependencies using the selected package manager.
+
+<Tabs groupId="mswd-u1-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npx @angular/cli@latest new first-app --style=css --package-manager=npm
+    cd first-app
+    npx ng version
+    npx ng serve
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bunx @angular/cli@latest new first-app --style=css --package-manager=bun
+    cd first-app
+    bunx ng version
+    bunx ng serve
+    ```
+  </TabItem>
+</Tabs>
+
+The version command reports the installed Angular tooling. Open the local URL printed by the CLI (commonly `http://localhost:4200/`). The serve command starts a local development server; it is not a production deployment command.
+
+## 6. Conclusion: Basic Page-Design Principles
+
+A useful web page needs more than working code. The slides highlight these design considerations:
+
+- **Color contrast:** Keep text readable against its background.
+- **Text organization:** Use a clear hierarchy and scannable sections.
+- **Font selection:** Choose legible type and consistent sizes.
+- **Layout and page size:** Arrange content for different viewports.
+- **Graphics:** Use relevant visuals without obscuring content.
+- **Consistency:** Reuse navigation, spacing, and visual patterns throughout the site.
+
+:::tip[EXAM REVIEW]
+Remember the separation of responsibilities: **Angular renders the frontend**, **Express handles API routes**, **Node.js runs the server code**, and **MongoDB persists documents**. A request travels from the browser to the API to the database, and the response travels back.
 :::

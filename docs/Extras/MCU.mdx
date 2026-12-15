@@ -1,0 +1,60 @@
+---
+title: Marvel Watch Tracker
+description: Road to Avengers Doomsday
+---
+
+import React, { useState, useEffect } from 'react';
+
+export const groups = [
+ ['Phase 1', 'Iron Man|The Incredible Hulk|Iron Man 2|Thor|Captain America: The First Avenger|The Avengers', '101111'],
+ ['Phase 2', 'Iron Man 3|Thor: The Dark World|Captain America: The Winter Soldier|Guardians of the Galaxy|Avengers: Age of Ultron|Ant-Man', '111111'],
+ ['Phase 3', 'Captain America: Civil War|Doctor Strange|Guardians of the Galaxy Vol. 2|Spider-Man: Homecoming|Thor: Ragnarok|Black Panther|Avengers: Infinity War|Ant-Man and the Wasp|Captain Marvel|Avengers: Endgame|Spider-Man: Far From Home', '11111111111'],
+ ['Phase 4', 'WandaVision|The Falcon and the Winter Soldier|Loki — Season 1|Black Widow|What If...? — Season 1|Shang-Chi and the Legend of the Ten Rings|Eternals|Hawkeye|Spider-Man: No Way Home|Moon Knight|Doctor Strange in the Multiverse of Madness|Ms. Marvel|Thor: Love and Thunder|I Am Groot — Season 1|She-Hulk: Attorney at Law|Werewolf by Night|Black Panther: Wakanda Forever|The Guardians of the Galaxy Holiday Special', '111111111111111111'],
+ ['Phase 5', 'Ant-Man and the Wasp: Quantumania|Guardians of the Galaxy Vol. 3|Secret Invasion|I Am Groot — Season 2|Loki — Season 2|The Marvels|What If...? — Season 2|Echo|Deadpool & Wolverine|Agatha All Along|What If...? — Season 3|Your Friendly Neighborhood Spider-Man — Season 1|Captain America: Brave New World|Daredevil: Born Again — Season 1|Thunderbolts*|Ironheart', '1111111111101011'],
+ ['Phase 6', 'The Fantastic Four: First Steps|Eyes of Wakanda|Marvel Zombies|Wonder Man|Daredevil: Born Again — Season 2|The Punisher: One Last Kill|Spider-Man: Brand New Day|VisionQuest|Avengers: Doomsday', '111000110'],
+ ['X-Men movies', 'X-Men (2000)|X2: X-Men United|X-Men: The Last Stand|X-Men Origins: Wolverine|X-Men: First Class|The Wolverine|X-Men: Days of Future Past|Deadpool|X-Men: Apocalypse|Logan|Deadpool 2|Dark Phoenix|The New Mutants', '1100001000100'],
+ ['X-Men series', 'X-Men: The Animated Series — Season 1|X-Men: The Animated Series — Season 2|X-Men: The Animated Series — Season 3|X-Men: The Animated Series — Season 4|X-Men: The Animated Series — Season 5|X-Men: Evolution — Season 1|X-Men: Evolution — Season 2|X-Men: Evolution — Season 3|X-Men: Evolution — Season 4|Wolverine and the X-Men|Legion — Season 1|Legion — Season 2|Legion — Season 3|The Gifted — Season 1|The Gifted — Season 2|X-Men ’97 — Season 1', ''],
+ ['Fantastic Four legacy', 'Fantastic Four (2005)|Fantastic Four: Rise of the Silver Surfer|Fantastic Four (2015)', ''],
+ ['Spider-Man and Sony', 'Spider-Man (2002)|Spider-Man 2|Spider-Man 3|The Amazing Spider-Man|The Amazing Spider-Man 2|Venom|Spider-Man: Into the Spider-Verse|Venom: Let There Be Carnage|Morbius|Spider-Man: Across the Spider-Verse|Madame Web|Venom: The Last Dance|Kraven the Hunter', '1111111111111'],
+ ['Agents of S.H.I.E.L.D. and Agent Carter', 'Agents of S.H.I.E.L.D. — Season 1|Agents of S.H.I.E.L.D. — Season 2|Agents of S.H.I.E.L.D. — Season 3|Agents of S.H.I.E.L.D. — Season 4|Agents of S.H.I.E.L.D. — Season 5|Agents of S.H.I.E.L.D. — Season 6|Agents of S.H.I.E.L.D. — Season 7|Agent Carter — Season 1|Agent Carter — Season 2', ''],
+ ['Defenders Saga', 'Daredevil — Season 1|Jessica Jones — Season 1|Daredevil — Season 2|Luke Cage — Season 1|Iron Fist — Season 1|The Defenders|The Punisher — Season 1|Jessica Jones — Season 2|Luke Cage — Season 2|Iron Fist — Season 2|Daredevil — Season 3|The Punisher — Season 2|Jessica Jones — Season 3', '1111'],
+ ['Other Marvel Television', 'Inhumans|Runaways — Season 1|Runaways — Season 2|Runaways — Season 3|Cloak & Dagger — Season 1|Cloak & Dagger — Season 2|Helstrom', ''],
+ ['Legacy movies', 'Howard the Duck|The Punisher (1989)|Captain America (1990)|Blade|Blade II|Daredevil (2003)|Hulk (2003)|The Punisher (2004)|Blade: Trinity|Elektra|Ghost Rider|Punisher: War Zone|Ghost Rider: Spirit of Vengeance|Big Hero 6', ''],
+ ['One-Shots and shorts', 'The Consultant|A Funny Thing Happened on the Way to Thor’s Hammer|Item 47|Agent Carter (2013)|All Hail the King|Team Thor: Part 1|Team Thor: Part 2|Team Darryl', '']
+].map(([name,titles,bits],g)=>({name,items:titles.split('|').map((title,i)=>({id:`${g}-${i}`,title,watched:bits[i]==='1'}))}));
+
+export const items = groups.flatMap(g=>g.items);
+
+export const initial = Object.fromEntries(items.map(t=>[t.id,t.watched]));
+
+export const storageKey = 'marvel-watch-tracker-v1';
+
+export function MarvelWatchTracker(){
+ const [done,setDone]=useState(initial);
+ const [ready,setReady]=useState(false);
+ const [query,setQuery]=useState('');
+ const [filter,setFilter]=useState('all');
+ const [closed,setClosed]=useState({});
+ const [message,setMessage]=useState('');
+ useEffect(()=>{try{const saved=localStorage.getItem(storageKey);if(saved){const data=JSON.parse(saved);setDone(Object.fromEntries(items.map(t=>[t.id,typeof data[t.id]==='boolean'?data[t.id]:initial[t.id]])));}}catch(e){setMessage('Could not load saved progress.');}setReady(true);},[]);
+ useEffect(()=>{if(ready){try{localStorage.setItem(storageKey,JSON.stringify(done));}catch(e){setMessage('Browser storage unavailable; export your progress.');}}},[done,ready]);
+ const count=items.filter(t=>done[t.id]).length;
+ const percent=(100*count/items.length).toFixed(1);
+ const matches=t=>t.title.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||(filter==='watched'?done[t.id]:!done[t.id]));
+ const mark=(list,value)=>setDone(old=>({...old,...Object.fromEntries(list.map(t=>[t.id,value]))}));
+ const download=(name,body,type)=>{const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ const markdown=()=>groups.map(g=>`## ${g.name}\n\n| Watched | Title |\n|---|---|\n`+g.items.map(t=>`| [${done[t.id]?'x':' '}] | ${t.title} |`).join('\n')).join('\n\n');
+ const importFile=async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!items.some(t=>typeof data[t.id]==='boolean'))throw Error();setDone(old=>({...old,...Object.fromEntries(items.filter(t=>typeof data[t.id]==='boolean').map(t=>[t.id,data[t.id]]))}));setMessage('Progress imported.');}catch(err){setMessage('Invalid progress file.');}e.target.value='';};
+ return <div className="mwt">
+ <style>{`.mwt{font-family:system-ui,sans-serif;max-width:1000px;margin:auto;color:inherit;--accent:#d52b39;--line:#8885}.mwt *{box-sizing:border-box}.mwt .panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}.mwt .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.mwt .stat{font-size:1.7rem;font-weight:700}.mwt small{display:block;opacity:.75}.mwt .controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mwt button,.mwt input,.mwt select,.mwt .upload{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:7px;padding:8px;cursor:pointer}.mwt input[type=search]{flex:1;min-width:150px;cursor:text}.mwt input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}.mwt .bar{height:9px;background:#8883;border-radius:10px;overflow:hidden}.mwt .fill{height:100%;background:var(--accent);transition:width .2s}.mwt .heading{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;font-weight:700}.mwt table{width:100%;border-collapse:collapse;margin:8px 0}.mwt td,.mwt th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}.mwt td:first-child{width:55px}.mwt .watched{text-decoration:line-through;opacity:.65}.mwt .upload input{display:none}.mwt button:focus-visible,.mwt input:focus-visible{outline:2px solid var(--accent)}@media(max-width:500px){.mwt .panel{padding:10px}.mwt .stat{font-size:1.3rem}}`}</style>
+ <h1>Marvel — Road to Doomsday</h1>
+ <div className="panel"><div className="stats">{[['Total',items.length],['Watched',count],['Remaining',items.length-count],['Completion',percent+'%']].map(([label,value])=><div key={label}><small>{label}</small><div className="stat">{value}</div></div>)}</div><div className="bar" role="progressbar" aria-label="Overall progress" aria-valuenow={count} aria-valuemax={items.length}><div className="fill" style={{width:percent+'%'}}/></div></div>
+ <div className="controls"><input type="search" aria-label="Search titles" placeholder="Search movies and series…" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Watch status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All</option><option value="watched">Watched</option><option value="unwatched">Unwatched</option></select><button onClick={()=>setClosed({})}>Expand all</button><button onClick={()=>setClosed(Object.fromEntries(groups.map(g=>[g.name,true])))}>Collapse all</button></div>
+ <div className="controls"><button onClick={()=>download('marvel-progress.json',JSON.stringify(done,null,2),'application/json')}>Export JSON</button><label className="upload">Import JSON<input type="file" accept=".json,application/json" onChange={importFile}/></label><button onClick={()=>download('marvel-watchlist.md',markdown(),'text/markdown')}>Export Markdown</button><button onClick={()=>{if(window.confirm('Restore the original watch progress?'))setDone({...initial});}}>Restore initial progress</button><button onClick={()=>{if(window.confirm('Mark every title unwatched?'))mark(items,false);}}>Clear all</button></div>
+ <p role="status">{message}</p>
+ {!items.some(matches)&&<p>No matching titles.</p>}
+ {groups.map(g=>{const visible=g.items.filter(matches);if(!visible.length)return null;const n=g.items.filter(t=>done[t.id]).length;return <section className="panel" key={g.name}><button className="heading" aria-expanded={!closed[g.name]} onClick={()=>setClosed(old=>({...old,[g.name]:!old[g.name]}))}><span>{g.name}</span><span>{n}/{g.items.length} {closed[g.name]?'▸':'▾'}</span></button><div className="bar"><div className="fill" style={{width:100*n/g.items.length+'%'}}/></div>{!closed[g.name]&&<><table><thead><tr><th>Seen</th><th>Title</th></tr></thead><tbody>{visible.map(t=><tr key={t.id}><td><input type="checkbox" aria-label={'Watched '+t.title} checked={!!done[t.id]} onChange={e=>mark([t],e.target.checked)}/></td><td className={done[t.id]?'watched':''}>{t.title}</td></tr>)}</tbody></table><div className="controls"><button onClick={()=>mark(g.items,true)}>Mark section watched</button><button onClick={()=>mark(g.items,false)}>Clear section</button></div></>}</section>;})}
+ </div>;
+}
+
+<MarvelWatchTracker />

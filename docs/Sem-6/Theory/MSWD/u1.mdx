@@ -67,16 +67,12 @@ flowchart TD
 
 | Tool | Main use |
 | --- | --- |
-| **AngularJS** | Older JavaScript framework for dynamic single-page interfaces. |
+| **Angular** | Component-based frontend framework managed with `@angular/cli`. |
 | **React** | Library for component-based user interfaces. |
 | **Vue** | Framework for reactive user interfaces. |
 | **Next.js** | React framework for web applications. |
 | **Bootstrap** | CSS framework for responsive layouts and components. |
 | **Material UI** | React UI component library. |
-
-:::note[AngularJS versus Angular]
-The slides describe **AngularJS** (`1.x`) in their architecture discussion, but their `ng new` instructions create a **modern Angular** project. AngularJS and Angular are different frameworks; AngularJS-specific APIs do not work unchanged in a new Angular project.
-:::
 
 ## 3. Backend Development and Databases
 
@@ -124,10 +120,10 @@ The slides list **Express** (Node.js), **Django** (Python), **NestJS** (Node.js)
 | --- | --- | --- |
 | Database | **MongoDB** | Stores application data as documents. |
 | Server framework | **Express.js** | Routes HTTP requests and builds API responses. |
-| Frontend | **Angular** (AngularJS in the older slide examples) | Builds interactive client-side interfaces. |
+| Frontend | **Angular** | Builds interactive client-side interfaces. |
 | Server runtime | **Node.js** | Runs JavaScript on the server. |
 
-The slides also name **MERN** (React replaces Angular) and **MEVN** (Vue replaces Angular) as variations. Their frontend examples describe **AngularJS**, whereas the CLI exercise creates **Angular**; keep those contexts separate.
+The slides also name **MERN** (React replaces Angular) and **MEVN** (Vue replaces Angular) as variations.
 
 ### 4.2 Motivation and Requirements
 
@@ -135,7 +131,7 @@ The slides ask for **fast response times**, **navigation without full-page reloa
 
 ### 4.3 Angular Frontend
 
-The slides describe AngularJS as extending HTML for dynamic interfaces and supporting **form validation**, **localization**, and **communication with backend services**. A modern Angular frontend likewise handles user interaction and calls APIs, but uses different components, templates, and APIs from AngularJS.
+**Angular** (created and served with `@angular/cli`) powers the frontend interface—handling dynamic components and templates, **form validation**, **localization**, and **communication with backend services**.
 
 ### 4.4 Express and Node.js Server
 

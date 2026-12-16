@@ -166,7 +166,106 @@ sequenceDiagram
 
 The slides use **Node.js**, **npm**, **Visual Studio Code**, and the **Angular CLI** to create an app. They specify **Node.js 20.10.0**, but that version is **not compatible with the current `@latest` Angular CLI**. Before running the commands below, install a Node.js version supported by your chosen Angular release; check Angular's [official version compatibility table](https://angular.dev/reference/versions) rather than treating the slides' version as a current requirement. For the Bun workflow, install **Bun as well as supported Node.js**: Angular CLI requires Node.js, while Bun can install the project's dependencies.
 
-Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](https://bun.sh), and VS Code from [code.visualstudio.com](https://code.visualstudio.com/). Use the installer for your operating system. In a terminal, verify what you installed:
+Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](https://bun.sh), and VS Code from [code.visualstudio.com](https://code.visualstudio.com/), or install via your platform's package manager:
+
+<Tabs groupId="mswd-u1-os">
+  <TabItem value="macos" label="macOS">
+    Install via **Homebrew** (or use the official `.pkg` installer from [nodejs.org](https://nodejs.org/en)); no init-system configuration is required:
+
+    ```bash
+    brew install node
+    # Optional (if using Bun)
+    brew install oven-sh/bun/bun
+    ```
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    <Tabs groupId="mswd-u1-win-install">
+      <TabItem value="installer" label="Installer / Script">
+        Download and run the official `.msi` LTS installer from [nodejs.org](https://nodejs.org/en) (and the VS Code `.exe` installer from [code.visualstudio.com](https://code.visualstudio.com/)). For Bun, run the official PowerShell script:
+
+        ```powershell
+        powershell -c "irm bun.sh/install.ps1 | iex"
+        ```
+      </TabItem>
+      <TabItem value="winget" label="winget">
+        ```powershell
+        winget install OpenJS.NodeJS.LTS
+        # Optional (if using Bun)
+        winget install --id Oven-sh.Bun --exact --source winget
+        ```
+      </TabItem>
+      <TabItem value="choco" label="Chocolatey">
+        ```powershell
+        # Run in an elevated PowerShell / Administrator prompt
+        choco install nodejs-lts -y
+        # Optional (if using Bun)
+        choco install bun
+        ```
+      </TabItem>
+      <TabItem value="scoop" label="Scoop">
+        ```powershell
+        scoop install nodejs-lts
+        # Optional (if using Bun)
+        scoop install bun
+        ```
+      </TabItem>
+    </Tabs>
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    <Tabs groupId="mswd-u1-linux-distro">
+      <TabItem value="deb" label="Debian / Ubuntu">
+        ```bash
+        sudo apt update
+        sudo apt install -y nodejs npm
+
+        # Optional (if using Bun)
+        sudo apt install -y curl unzip
+        curl -fsSL https://bun.sh/install | bash
+        ```
+      </TabItem>
+      <TabItem value="arch" label="Arch Linux">
+        ```bash
+        sudo pacman -S nodejs npm
+
+        # Optional (if using Bun)
+        sudo pacman -S curl unzip
+        curl -fsSL https://bun.sh/install | bash
+        ```
+      </TabItem>
+      <TabItem value="fedora" label="Fedora">
+        ```bash
+        sudo dnf install -y nodejs npm
+
+        # Optional (if using Bun)
+        sudo dnf install -y curl unzip
+        curl -fsSL https://bun.sh/install | bash
+        ```
+      </TabItem>
+      <TabItem value="opensuse" label="openSUSE">
+        ```bash
+        sudo zypper install -y nodejs npm
+
+        # Optional (if using Bun)
+        sudo zypper install -y curl unzip
+        curl -fsSL https://bun.sh/install | bash
+        ```
+      </TabItem>
+      <TabItem value="alpine" label="Alpine">
+        ```sh
+        sudo apk add nodejs npm
+
+        # Optional (if using Bun)
+        sudo apk add curl unzip bash
+        curl -fsSL https://bun.sh/install | bash
+        ```
+      </TabItem>
+    </Tabs>
+
+    If your distribution's repository provides an older Node.js version than required by `@latest` Angular CLI, install a supported LTS version from [nodejs.org](https://nodejs.org/en) or via `nvm`. Node.js and Bun run as CLI tools rather than background daemons, so no init-system setup is required.
+  </TabItem>
+</Tabs>
+
+In a terminal, verify what you installed:
 
 ```bash
 node --version

@@ -1,18 +1,505 @@
 ---
 title: Unit - 3
 sidebar_position: 3
-description: Node JS & Express JS
+description: Study notes on Node.js architecture, event loop, NPM, modules, Express.js routing, middleware, form handling, Mongoose, Promises, async/await, error handling, and Passport.js authentication.
 keywords:
-  - sql injection
-  - sqli attacks
-  - broken authentication
-  - sqlmap
-  - database security
+  - Node.js
+  - Express.js
+  - event loop and libuv
+  - Express middleware
+  - Express routing
+  - Promises and async await
+  - Passport.js
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 3
-:::info[Title]
-## Node JS & Express JS
+:::info[TITLE]
+## Node.js & Express.js
+:::
+
+## 1. Introduction to Node.js
+
+### 1.1 Definition and Overview
+
+**Node.js** is an open-source, cross-platform **JavaScript runtime environment** built on **Chrome's V8 JavaScript engine** for executing JavaScript code outside a web browser.
+
+$$\text{Node.js} = \text{Runtime Environment} + \text{JavaScript Library}$$
+
+- **Not a Language or Framework:** Node.js is neither a programming language nor a web framework—it is a **runtime environment** used to build server-side services such as web and mobile **APIs**.
+- **Execution Model:** Uses **event-driven, non-blocking (asynchronous) I/O**, making it well-suited for scalable, data-intensive, and real-time applications.
+- **Industry Adoption:** Used in production by companies such as PayPal, Uber, Netflix, and Walmart.
+
+:::note[RUNTIME VS. FRAMEWORK]
+Slide 3 correctly emphasizes that **Node.js is not a framework** (Express.js is the framework built on top of it), even though informal phrasing elsewhere in the slides refers to it as a framework.
+:::
+
+### 1.2 Why Use Node.js?
+
+- **Fast Execution (V8 Engine):** Built on Google Chrome's V8 engine, compiling JavaScript directly to machine code.
+- **Rich Ecosystem (npm):** Access to tens of thousands of reusable open-source packages (the slides cite 50,000+ bundles) so developers do not have to build common utilities from scratch.
+- **Non-Blocking I/O:** Does not wait idly for an API, file, or database call to finish before handling the next request.
+- **Unified Language (Client + Server):** Uses JavaScript on both frontend and backend, easing code sharing and speeding up media/data handling.
+- **Easy Onboarding:** Familiar syntax for developers who already know JavaScript.
+
+### 1.3 Key Features of Node.js
+
+1. **Asynchronous and Event-Driven:** All Node.js library APIs are non-blocking; the server continues accepting requests and uses an event-notification mechanism to process results when operations complete.
+2. **Very Fast:** Powered by Chrome's V8 JavaScript engine.
+3. **Single-Threaded but Highly Scalable:** Uses a single-threaded event loop to handle many concurrent requests efficiently, unlike traditional servers that allocate a limited pool of OS threads per request (such as traditional Apache HTTP Server models).
+4. **No Buffering:** Streams/outputs data in chunks rather than buffering entire payloads in memory.
+5. **Real-Time Web Apps:** Ideal for chat, gaming, live social feeds, collaboration tools, and live tracking apps.
+6. **Cross-Platform Compatibility:** Runs on Windows, Linux, macOS, and Unix systems.
+
+### 1.4 Node.js Architecture and Event Loop
+
+Node.js coordinates JavaScript execution in **V8** with asynchronous I/O handled by **libuv**:
+
+```mermaid
+flowchart TD
+    App["Application (JavaScript)"] --> V8["V8 JavaScript Engine"]
+    V8 --> Bindings["Node.js Bindings (Node API)"]
+    Bindings --> EQ["Event Queue"]
+    EQ --> EL["Event Loop"]
+    EL -->|"Blocking I/O (File System, Network, Process)"| WT["libuv Worker Threads"]
+    WT -->|"Execute Callback"| EL
+    EL -->|"Return Result"| V8
+```
+
+- **Working of the Event Loop:**
+  1. Synchronous statements run immediately on the **Call Stack**.
+  2. Asynchronous calls (such as `setTimeout`, file reads, or network I/O) are offloaded to **Node APIs / libuv**.
+  3. Once an async operation completes, its callback is placed in the **Callback Queue (Event Queue)**.
+  4. The **Event Loop** continuously checks whether the Call Stack is empty and pushes queued callbacks onto the Call Stack for execution.
+
+```javascript
+console.log("Start");
+setTimeout(() => console.log("Zero Second Timeout!"), 0);
+setTimeout(() => console.log("Two Second Timeout!"), 2000);
+console.log("End");
+// Execution order: "Start" -> "End" -> "Zero Second Timeout!" -> "Two Second Timeout!"
+```
+
+### 1.5 Creating a Basic Node.js HTTP Application
+
+Building a minimal HTTP server (`main.js`) takes three steps:
+
+1. **Import the core `http` module** using `require('http')`.
+2. **Create the server** with `http.createServer((req, res) => { ... })`.
+3. **Bind a port** with `server.listen(port, hostname, callback)` to handle requests and responses.
+
+```javascript showLineNumbers
+const http = require('http');
+
+const hostname = '127.0.0.1';
+const port = 3000;
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Server running\n');
+});
+
+server.listen(port, hostname, () => {
+  console.log(`Server running at http://${hostname}:${port}/`);
+});
+```
+
+<Tabs groupId="mswd-u3-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    node main.js
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun main.js
+    ```
+  </TabItem>
+</Tabs>
+
+## 2. NPM and Node.js Modules
+
+### 2.1 Node Package Manager (NPM)
+
+**NPM** is the default package manager for Node.js, used to discover, install, and manage third-party libraries and tools.
+
+- **Key Features of NPM:**
+  1. **Package Installation:** Downloads packages from the public npm registry.
+  2. **Dependency Management:** Automatically resolves and installs required sub-dependencies.
+  3. **Version Control:** Supports exact versions and version ranges in `package.json` for project consistency.
+  4. **Scripting:** Runs custom automation commands (such as start, build, or test) defined under `"scripts"` in `package.json`.
+  5. **Local vs. Global Installation:** Local installs serve a single project (recorded in `package.json`); global installs make CLI tools available system-wide.
+
+<Tabs groupId="mswd-u3-js">
+  <TabItem value="node" label="Node.js (npm)">
+    ```bash
+    # Install a package locally and save to package.json
+    npm install package-name
+
+    # Install a CLI package globally
+    npm install -g package-name
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    # Install a package locally and save to package.json
+    bun add package-name
+
+    # Install a CLI package globally
+    bun add -g package-name
+    ```
+  </TabItem>
+</Tabs>
+
+{/* Note: Modern npm saves local packages to package.json dependencies by default; older slides write `npm install --save package-name`. */}
+
+### 2.2 Types of Node.js Modules
+
+A **module** is a reusable block of code encapsulating related functionality to keep applications modular and maintainable.
+
+| Module Type | Source | How It Is Loaded | Examples |
+| --- | --- | --- | --- |
+| **Core Modules** | Built into Node.js | `require('name')` (no path) | `fs`, `http`, `path` |
+| **Local Modules** | Custom `.js` files in your project | `require('./relativePath')` | `./myModule` |
+| **Third-Party Modules** | Installed via npm / package manager | `require('package-name')` | `express`, `lodash` |
+
+**Local Module Example (`myModule.js` and consumer file):**
+
+```javascript
+// myModule.js
+const myFunction = () => {
+  console.log('This is a custom module function.');
+};
+
+module.exports = myFunction;
+```
+
+```javascript
+// app.js
+const myModule = require('./myModule');
+myModule(); // Output: This is a custom module function.
+```
+
+## 3. Introduction to Express.js
+
+### 3.1 Overview and Setup
+
+**Express.js** is a minimal, flexible, open-source Node.js web application framework (maintained under the Node.js / OpenJS Foundation) that simplifies building web applications and REST APIs.
+
+<Tabs groupId="mswd-u3-js">
+  <TabItem value="node" label="Node.js (npm)">
+    ```bash
+    npm install express
+    node index.js
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add express
+    bun index.js
+    ```
+  </TabItem>
+</Tabs>
+
+**First Express Application (`index.js`):**
+
+```javascript showLineNumbers
+const express = require('express');
+const app = express();
+const port = 3000;
+
+app.get('/', (req, res) => {
+  res.send('Hello, World!');
+});
+
+app.listen(port, () => {
+  console.log(`Server running at http://localhost:${port}`);
+});
+```
+
+### 3.2 HTTP Methods in Express.js
+
+| HTTP Method | Purpose |
+| --- | --- |
+| **`GET`** | Requests a representation of a resource; should only retrieve data without side effects. |
+| **`POST`** | Submits data in the request body to create a new resource/entity at the target URI. |
+| **`PUT`** | Sends data to update/replace an existing resource at the target URI (or create it if absent). |
+| **`DELETE`** | Requests deletion of the specified resource. |
+
+### 3.3 Handling Form Data and Database Integration
+
+- **Form Data Parsing:**
+  - **`body-parser`** (or built-in `express.json()` / `express.urlencoded()`): Parses JSON and `application/x-www-form-urlencoded` form payloads.
+  - **`multer`:** Middleware used for parsing `multipart/form-data` (commonly used for file uploads).
+- **Database Integration (MongoDB + Mongoose):**
+  - Express connects to **MongoDB** using client libraries such as **Mongoose** for **document modeling**.
+  - In Mongoose, you define a **Model** (analogous to a class) and create/process **documents** (instances of that model) before persisting them to MongoDB.
+
+<Tabs groupId="mswd-u3-js">
+  <TabItem value="node" label="Node.js (npm)">
+    ```bash
+    npm install body-parser multer mongoose
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add body-parser multer mongoose
+    ```
+  </TabItem>
+</Tabs>
+
+## 4. Express.js Middleware
+
+### 4.1 Concept and Request-Response Cycle
+
+**Middleware** functions execute **after the server receives a request and before the response is sent to the client**. They are arranged in a sequential chain and have access to `(req, res, next)`:
+
+- **`req`:** The incoming HTTP request object.
+- **`res`:** The HTTP response object.
+- **`next`:** Callback that passes control to the next middleware function in the stack (if not called and no response is sent, the request hangs).
+
+```mermaid
+flowchart TD
+    Req["Incoming HTTP Request"] --> M1["Middleware 1: Parse Body / Log"]
+    M1 -->|"next()"| M2["Middleware 2: Auth / Validation"]
+    M2 -->|"next()"| Route["Route Handler (req, res)"]
+    Route --> Res["HTTP Response to Client"]
+    M2 -->|"Unauthorized / Error"| Err["Error Handler or Redirect"]
+```
+
+```javascript showLineNumbers
+const express = require('express');
+const app = express();
+
+// Built-in body parsing middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Custom logging middleware
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  next();
+});
+
+app.get('/', (req, res) => {
+  res.send('Hello, World!');
+});
+
+app.listen(3000, () => {
+  console.log('Server running at http://localhost:3000');
+});
+```
+
+### 4.2 Types of Express.js Middleware
+
+1. **Application-Level Middleware:** Bound directly to the `app` instance via `app.use()` or `app.METHOD()`; runs for every matching request to the application.
+
+```javascript
+app.use(function (req, res, next) {
+  // Application-wide middleware logic
+  next();
+});
+```
+
+2. **Router-Level Middleware:** Bound to an `express.Router()` instance; runs only for routes attached to that router.
+
+```javascript
+const router = express.Router();
+router.use(function (req, res, next) {
+  // Router-specific middleware logic
+  next();
+});
+```
+
+3. **Error-Handling Middleware:** Defined with **four parameters** `(err, req, res, next)`; invoked automatically when an error is passed to `next(err)` or thrown synchronously.
+
+```javascript
+app.use(function (err, req, res, next) {
+  res.status(500).send('Something went wrong!');
+});
+```
+
+4. **Built-in Middleware:** Provided directly by Express:
+   - `express.json()` — Parses incoming JSON payloads.
+   - `express.urlencoded()` — Parses URL-encoded form payloads.
+   - `express.static()` — Serves static files (HTML, CSS, images).
+5. **Third-Party Middleware:** Community packages plugged in via `app.use()` (e.g., `body-parser`, `multer`).
+
+```javascript
+const bodyParser = require('body-parser');
+app.use(bodyParser.json());
+```
+
+:::note[BUILT-IN `express.json()` VS. `body-parser`]
+In Express 4.16+, `express.json()` and `express.urlencoded()` are built into Express itself, so installing `body-parser` separately is usually only needed for legacy setups.
+:::
+
+### 4.3 Authentication Middleware Example
+
+Middleware functions execute in the **order they are declared** and can guard protected routes before the route handler runs:
+
+```javascript showLineNumbers
+function authenticate(req, res, next) {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.redirect('/login');
+}
+
+app.get('/dashboard', authenticate, function (req, res) {
+  res.render('dashboard');
+});
+```
+
+## 5. Express.js Routing
+
+### 5.1 Routing Approaches
+
+**Routing** defines how an application responds to client requests for specific endpoints (URIs) and HTTP methods. In Node.js, routing can be implemented:
+- **Without a Framework:** Inspecting `req.url` and `req.method` manually inside `http.createServer()`.
+- **With a Framework (Express.js):** Defining clean handlers on the `app` object (`app.get()`, `app.post()`, `app.put()`, `app.delete()`) or modular `express.Router()` instances.
+
+### 5.2 Core Routing Patterns
+
+1. **Basic Routing:** Maps HTTP verbs and paths directly on `app`.
+
+```javascript showLineNumbers
+const express = require('express');
+const app = express();
+
+app.get('/', (req, res) => {
+  res.send('Hello, this is the homepage!');
+});
+
+app.post('/users', (req, res) => {
+  res.send('Creating a new user');
+});
+```
+
+2. **Route Parameters (`req.params`):** Dynamic URL segments prefixed with `:`.
+
+```javascript showLineNumbers
+// Single route parameter
+app.get('/users/:id', (req, res) => {
+  const userId = req.params.id;
+  res.send(`User ID: ${userId}`);
+});
+
+// Multiple route parameters
+app.get('/users/:category/:id', (req, res) => {
+  const { category, id } = req.params;
+  res.send(`Category: ${category}, User ID: ${id}`);
+});
+```
+
+3. **Route-Specific Middleware:** Pass middleware before the final handler on a specific route.
+
+```javascript
+const logRequest = (req, res, next) => {
+  console.log(`Received request for ${req.url}`);
+  next();
+};
+
+app.get('/users', logRequest, (req, res) => {
+  res.send('List of users');
+});
+```
+
+4. **Express Router (`express.Router()`):** Creates modular, mountable route handlers to organize large applications.
+
+```javascript showLineNumbers
+const express = require('express');
+const router = express.Router();
+
+router.get('/', (req, res) => {
+  res.send('Router homepage');
+});
+
+router.get('/about', (req, res) => {
+  res.send('About page');
+});
+
+module.exports = router;
+```
+
+5. **Route Redirects (`res.redirect()`):** Redirects clients from one route to another.
+
+```javascript
+app.get('/old-route', (req, res) => {
+  res.redirect('/new-route');
+});
+```
+
+## 6. Asynchronous JavaScript & Error Handling
+
+### 6.1 Promises in JavaScript
+
+A **Promise** represents the eventual completion or failure of an asynchronous operation (such as fetching API data, reading files, or querying a database).
+
+| Promise State | Meaning |
+| --- | --- |
+| **`pending`** | Initial state; operation is still in progress. |
+| **`fulfilled`** | Operation completed successfully (`resolve(value)` called). |
+| **`rejected`** | Operation failed (`reject(error)` called). |
+
+```javascript showLineNumbers
+const fetchData = () => {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      const shouldReject = Math.random() < 0.2;
+      if (shouldReject) {
+        reject(new Error('Failed to fetch data'));
+      } else {
+        resolve({ message: 'Data fetched successfully' });
+      }
+    }, 1000);
+  });
+};
+
+fetchData()
+  .then((data) => {
+    console.log(data.message);
+  })
+  .catch((error) => {
+    console.error(error.message);
+  });
+```
+
+### 6.2 `async` / `await` and `try` / `catch` Error Handling
+
+`async` and `await` simplify Promise-based code so asynchronous logic reads like synchronous code:
+
+- An **`async` function** always returns a Promise.
+- The **`await` keyword** pauses execution inside an `async` function until the awaited Promise resolves or rejects.
+- Wrapping `await` in **`try` / `catch`** provides cleaner error handling than chained `.then()` / `.catch()` blocks.
+
+```javascript showLineNumbers
+async function fetchDataWithTryCatch() {
+  try {
+    const data = await fetchData();
+    console.log(data.message);
+  } catch (error) {
+    console.error('Error:', error.message);
+  }
+}
+
+fetchDataWithTryCatch();
+```
+
+## 7. Authentication and Security with Passport.js
+
+{/* Note: The presentation includes only a section title slide for Passport.js; the summary below provides essential syllabus-level context without expanding beyond course scope. */}
+
+**Passport.js** is authentication middleware for Node.js and Express applications that verifies user identity using modular plugins called **strategies**:
+
+- **Authentication Strategies:** Supports username/password (`passport-local`), token-based auth (`passport-jwt`), and OAuth/social logins (Google, GitHub).
+- **Express Integration:** Plugs into the Express middleware chain with `passport.initialize()` (and `passport.session()` when using login sessions) and protects routes via `passport.authenticate(...)`.
+- **Route Protection Link:** Populates `req.user` and provides `req.isAuthenticated()` (used in middleware guards like the `/dashboard` example in Section 4.3).
+
+:::tip[EXAM REVIEW]
+Focus on: **(1)** Node.js architecture (**V8 + libuv + Event Loop**) and core/local/third-party modules, **(2)** Express **HTTP methods** (`GET`, `POST`, `PUT`, `DELETE`), **routing** (`req.params`, `express.Router()`, `res.redirect()`), **(3)** the 5 **middleware types** including 4-argument error-handling middleware `(err, req, res, next)`, and **(4)** **Promises** (`pending`/`fulfilled`/`rejected`) vs. **`async`/`await` with `try`/`catch`**.
 :::

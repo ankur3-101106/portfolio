@@ -1,18 +1,843 @@
 ---
 title: Unit - 2
 sidebar_position: 2
-description: MongoDB
+description: Comprehensive study notes on NoSQL databases, MongoDB architecture, BSON data types, installation, CRUD operations, indexing, schema design, query operators, and the aggregation pipeline.
 keywords:
-  - web reconnaissance
-  - information gathering
-  - subdomain enumeration
-  - server fingerprinting
-  - dns interrogation
+  - NoSQL databases
+  - MongoDB
+  - BSON data types
+  - CRUD operations
+  - MongoDB indexing
+  - schema design and data modeling
+  - aggregation pipeline
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 2
-:::info[Title]
+:::info[TITLE]
 ## MongoDB
+:::
+
+## 1. Introduction to NoSQL Databases
+
+### 1.1 Definition and Overview
+
+A **NoSQL database** refers to a **non-SQL** or **non-relational** database management system that stores and retrieves data using models other than the tabular relations model used in traditional relational databases (RDBMS).
+
+- **No Tables:** Data is not restricted to fixed rows and columns.
+- **Primary Domains:** Widely used for **big data** and **real-time web applications**.
+- **Core Differences from RDBMS:** Differs from relational databases in **data models**, **schema flexibility**, and **scalability options**.
+
+### 1.2 History Behind NoSQL Databases
+
+```mermaid
+flowchart TD
+    A["Early 1970s: Flat File Systems"] -->|"Problem: No standards, hard to store and retrieve"| B["Relational Databases (E.F. Codd)"]
+    B -->|"Problem: Struggled to scale for Big Data"| C["NoSQL Databases"]
+```
+
+1. **Flat File Systems (Early 1970s):** Companies implemented proprietary flat-file formats with no industry standards, making data storage and retrieval difficult.
+2. **Relational Databases (E.F. Codd):** Introduced a standardized tabular model with SQL, solving the standardization problem.
+3. **Emergence of NoSQL:** Traditional relational databases struggled with massive, unstructured **big data** and horizontal scaling demands, motivating the development of NoSQL systems.
+
+### 1.3 Characteristics of NoSQL Databases
+
+- **Flexibility:** Schema-less design supports dynamic and evolving data models without predefined table structures.
+- **Scalability:** Built to **scale horizontally** across distributed servers to handle large data volumes and high traffic.
+- **Variety of Data Models:** Supports document-oriented, key-value, column-family, and graph data models.
+- **High Performance:** Optimized for high-throughput, read- and write-intensive workloads.
+
+### 1.4 Types of NoSQL Databases
+
+| Type | Data Organization | Example |
+| --- | --- | --- |
+| **Document-Oriented** | Stores semi-structured documents (JSON/BSON) | **MongoDB** |
+| **Key-Value Stores** | Stores data as simple key-value pairs | **Redis** |
+| **Column-Family Stores** | Stores data in columns grouped into families | **Apache Cassandra** |
+| **Graph Databases** | Stores entities as nodes and relationships as edges | **Neo4j** |
+| **Object-Oriented Databases** | Stores data directly as objects | — |
+
+### 1.5 Common Use Cases
+
+- Real-time Big Data Applications
+- Content Management Systems (CMS)
+- Mobile App Development
+- Web Applications
+- Internet of Things (IoT) Applications
+- Social Media Analytics
+
+## 2. Introduction to MongoDB
+
+### 2.1 Definition and Key Features
+
+**MongoDB** is a popular open-source, **NoSQL document-oriented database** designed for flexibility, scalability, and ease of development.
+
+- **NoSQL Architecture:** Not constrained by rigid relational tables or joins.
+- **Schema-less:** Documents within the same collection can have different fields and structures.
+- **Horizontal Scalability:** Distributes data across multiple servers (sharding) to handle large datasets.
+- **Rich Query Language:** Supports ad-hoc queries, field projections, indexing, and aggregation pipelines.
+- **High Performance:** Engineered for read- and write-intensive workloads.
+
+### 2.2 Document-Oriented Data Model and BSON
+
+MongoDB stores records as **documents** grouped into **collections**:
+
+- **Document:** A JSON-like structure composed of **key-value pairs**.
+- **Collection:** A logical group of MongoDB documents (conceptually similar to a table in an RDBMS, without enforcing a fixed schema).
+- **BSON (Binary JSON):** A binary-encoded serialization of JSON-like documents.
+  - **Extended Data Types:** Supports types unavailable in standard JSON, such as `Date`, `Binary`, and `ObjectId`.
+  - **Efficient Storage & Transmission:** Compact binary representation designed for fast parsing, storage, and network transfer.
+
+| Relational Concept (SQL) | MongoDB Equivalent |
+| --- | --- |
+| Database | Database |
+| Table | **Collection** |
+| Row / Record | **Document** (BSON) |
+| Column | **Field** (Key-Value Pair) |
+| SQL `JOIN` | Embedded Documents or `$lookup` |
+
+### 2.3 MongoDB Data Types
+
+| Data Type | Description |
+| --- | --- |
+| **String** | Most commonly used type for text data; must be valid **UTF-8** in MongoDB. |
+| **Integer** | Stores numeric integer values; can be **32-bit** or **64-bit** depending on the server. |
+| **Boolean** | Stores logical boolean values (`true` / `false`, representing YES/NO states). |
+| **Double** | Stores floating-point numeric values. |
+| **Min/Max Keys** | Compares a value against the lowest and highest BSON elements. |
+| **Arrays** | Stores a list or multiple values under a single field key. |
+| **Object** | Stores embedded (nested) documents inside a document. |
+| **Null** | Stores `null` (empty/missing) values. |
+| **Symbol** | Used similarly to strings for languages that have a dedicated symbol type. |
+| **Date** | Stores date/time in Unix time format; custom dates can be created by passing day, month, and year into a `Date` object. |
+
+## 3. Installation and Configuration of MongoDB
+
+### 3.1 Installing MongoDB Community Server
+
+<Tabs groupId="mswd-u2-os-install">
+  <TabItem value="macos" label="macOS">
+    Install MongoDB Community Edition using **Homebrew** (no separate init-system setup is required):
+
+    ```bash
+    brew tap mongodb/brew
+    brew update
+    brew install mongodb-community
+    ```
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    <Tabs groupId="mswd-u2-win-install">
+      <TabItem value="msi" label="MSI Installer">
+        As shown in the course slides (demonstrated with MongoDB 4.4):
+
+        1. Go to the **MongoDB Download Center**, select **MongoDB Community Server**, choose **Windows**, and download the `.msi` installer.
+        2. Open the `.msi` file and click **Next** on the Setup Wizard screen.
+        3. Accept the **End-User License Agreement** and click **Next**.
+        4. Choose setup type: select **Complete** to install all features (or **Custom** to choose specific features and installation location).
+        5. On **Service Configuration**, check **Install MongoD as a Service**, select **Run service as Network Service user**, note the Data Directory (`C:\Program Files\MongoDB\Server\4.4\data\`) and Log Directory (`C:\Program Files\MongoDB\Server\4.4\log\`), and click **Next**.
+        6. Click **Install**, then **Finish**.
+
+        For unattended installation from an elevated Command Prompt:
+
+        ```bat
+        msiexec.exe /q /i mongodb-windows-x86_64-<version>-signed.msi ADDLOCAL="ServerService"
+        ```
+      </TabItem>
+      <TabItem value="winget" label="winget">
+        ```powershell
+        winget install MongoDB.Server
+        # Install the MongoDB Shell
+        winget install MongoDB.Shell
+        ```
+      </TabItem>
+      <TabItem value="choco" label="Chocolatey">
+        ```powershell
+        # Run in an elevated PowerShell / Administrator prompt
+        choco install mongodb
+        choco install mongodb-shell
+        ```
+      </TabItem>
+      <TabItem value="scoop" label="Scoop">
+        ```powershell
+        scoop install mongodb
+        ```
+      </TabItem>
+    </Tabs>
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    <Tabs groupId="mswd-u2-linux-distro">
+      <TabItem value="deb" label="Debian / Ubuntu">
+        Add the official MongoDB `apt` repository for your release, then install `mongodb-org`:
+
+        ```bash
+        sudo apt update
+        sudo apt install -y mongodb-org
+        ```
+      </TabItem>
+      <TabItem value="arch" label="Arch Linux">
+        MongoDB is available via the **AUR** (rather than official `pacman` repositories) using an AUR helper such as `yay` or `paru`:
+
+        ```bash
+        yay -S mongodb-bin mongosh-bin
+        ```
+      </TabItem>
+      <TabItem value="fedora" label="Fedora">
+        Configure the official MongoDB `.repo` file under `/etc/yum.repos.d/`, then install via `dnf`:
+
+        ```bash
+        sudo dnf install -y mongodb-org
+        ```
+      </TabItem>
+      <TabItem value="opensuse" label="openSUSE">
+        Add the official MongoDB SUSE repository, refresh, and install via `zypper`:
+
+        ```bash
+        sudo zypper refresh
+        sudo zypper install -y mongodb-org
+        ```
+      </TabItem>
+      <TabItem value="alpine" label="Alpine">
+        Official MongoDB packages are no longer maintained in current Alpine `apk` repositories due to licensing changes. On Alpine, run MongoDB via Docker or use legacy community builds:
+
+        ```sh
+        docker run -d --name mongodb -p 27017:27017 mongo
+        ```
+      </TabItem>
+    </Tabs>
+  </TabItem>
+</Tabs>
+
+### 3.2 Environment Variables and Data Directory Setup
+
+<Tabs groupId="mswd-u2-os-config">
+  <TabItem value="macos" label="macOS">
+    Homebrew automatically links `mongod` into your `PATH` (typically `/opt/homebrew/bin` on Apple Silicon or `/usr/local/bin` on Intel). If starting `mongod` manually without `brew services`, ensure a data directory exists:
+
+    ```bash
+    mkdir -p ~/data/db
+    ```
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    - **MSI Installer (Course Slides):**
+      1. Navigate to the installed `bin` folder (for example, `C:\Program Files\MongoDB\Server\4.4\bin`) and copy the path.
+      2. Open **System Properties** &rarr; **Environment Variables** &rarr; **System variables** &rarr; **Path** &rarr; **Edit**, paste the `bin` path, and click **OK**.
+      3. Create the default data directory on the `C:` drive for manual `mongod` runs:
+
+      ```powershell
+      mkdir C:\data\db
+      ```
+
+    - **winget / Chocolatey / Scoop:** Package managers configure paths automatically (`scoop` places shims in `%USERPROFILE%\scoop\shims`). If running `mongod` manually without a service config, still create `C:\data\db` (or pass `--dbpath`).
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    - **Debian / Ubuntu (`mongodb-org`), Fedora (`mongodb-org`), openSUSE (`mongodb-org`), & Arch Linux (`mongodb-bin`):** Package managers place binaries in `/usr/bin` (already on `PATH`) and use `/var/lib/mongodb` as the default service data directory.
+    - **Manual standalone `--dbpath` (all distros):** Create a custom data directory and grant ownership to your user:
+
+    ```bash
+    sudo mkdir -p /data/db
+    sudo chown -R "$USER" /data/db
+    ```
+  </TabItem>
+</Tabs>
+
+### 3.3 Starting the Server and Connecting the Shell
+
+<Tabs groupId="mswd-u2-os-run">
+  <TabItem value="macos" label="macOS">
+    Start MongoDB via **Homebrew services** (no raw `launchctl` commands needed) or run `mongod` manually in a dedicated terminal:
+
+    ```bash
+    # Option A: Start managed background service via Homebrew
+    brew services start mongodb-community
+
+    # Option B: Run manually in Terminal 1 (keep window open)
+    mongod --dbpath ~/data/db
+    ```
+
+    ```bash
+    # Terminal 2: Connect using MongoDB Shell
+    mongosh
+    ```
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    <Tabs groupId="mswd-u2-win-run">
+      <TabItem value="manual" label="Manual Terminal (Course Slides)">
+        Open two separate Command Prompt or PowerShell windows:
+
+        ```powershell
+        # Terminal 1: Start the MongoDB server (do NOT close this window)
+        mongod
+        ```
+
+        ```powershell
+        # Terminal 2: Connect the shell to the running server (use mongosh on MongoDB 6.0+)
+        mongo
+        ```
+      </TabItem>
+      <TabItem value="service" label="Windows Service (MSI / winget / choco)">
+        If installed as a Windows Service, start it from an elevated terminal, then connect:
+
+        ```powershell
+        # Start the Windows Service (Administrator PowerShell or Command Prompt)
+        Start-Service MongoDB
+        # Or in Command Prompt: net start MongoDB
+        ```
+
+        ```powershell
+        # Connect using MongoDB Shell
+        mongosh
+        ```
+      </TabItem>
+    </Tabs>
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    Choose the service command for your Linux **init system**, or run `mongod` manually in Terminal 1:
+
+    <Tabs groupId="mswd-u2-linux-init">
+      <TabItem value="systemd" label="systemd (Debian/Ubuntu, Fedora, openSUSE, Arch)">
+        ```bash
+        # Debian / Ubuntu, Fedora, openSUSE (mongodb-org)
+        sudo systemctl enable --now mongod
+
+        # Arch Linux (AUR mongodb-bin uses mongodb.service)
+        sudo systemctl enable --now mongodb
+        ```
+      </TabItem>
+      <TabItem value="openrc" label="OpenRC (Gentoo, Artix, Alpine)">
+        ```sh
+        # Start now and enable at default runlevel (unit name may be mongodb or mongod)
+        sudo rc-service mongodb start
+        sudo rc-update add mongodb default
+        ```
+      </TabItem>
+      <TabItem value="sysvinit" label="SysVinit (Legacy Debian / Devuan)">
+        ```sh
+        sudo service mongod start
+        ```
+      </TabItem>
+      <TabItem value="manual" label="Manual Foreground (All Distros)">
+        ```bash
+        # Terminal 1: Start manually (keep window open)
+        mongod --dbpath /data/db
+        ```
+      </TabItem>
+    </Tabs>
+
+    ```bash
+    # Terminal 2: Connect using MongoDB Shell (all distros)
+    mongosh
+    ```
+  </TabItem>
+</Tabs>
+
+:::warning[KEEP `mongod` RUNNING]
+Do **not** close the terminal running `mongod` while working in the shell. Closing the `mongod` process stops the database server and disconnects the client shell.
+:::
+
+:::note[LEGACY `mongo` VS. MODERN `mongosh`]
+The course slides demonstrate MongoDB 4.4 using the legacy `mongo` shell command. In MongoDB 6.0 and later, `mongo` was replaced by the modern **MongoDB Shell** (`mongosh`). All CRUD, indexing, and aggregation queries in these notes run identically in `mongosh`.
+:::
+
+## 4. CRUD Operations in MongoDB
+
+**CRUD** stands for **Create, Read, Update, and Delete**—the four foundational operations for managing documents in MongoDB collections.
+
+### 4.1 Database and Collection Creation
+
+- **Switch / Create Database (`use`):** Running `use <db_name>` switches to an existing database or prepares a new one (MongoDB creates the database on disk once data or a collection is inserted).
+
+```sql
+use test;
+```
+
+- **Create Collection (`createCollection`):** Explicitly creates a new collection with optional configuration parameters.
+  - **Syntax:** `db.createCollection(name, options)`
+
+```javascript
+db.createCollection("dummy");
+```
+
+### 4.2 Create Operations
+
+Create operations insert new documents into a collection.
+
+1. **`insertOne()`** — Inserts a single document and returns a result object containing acknowledgement and the generated `_id`.
+   - **Syntax:** `db.collectionName.insertOne(document)`
+
+```javascript
+db.dummy.insertOne({
+  name: "RAM",
+  age: 25
+});
+```
+
+2. **`insertMany()`** — Inserts an array of multiple documents in a single operation and returns an insertion result object.
+   - **Syntax:** `db.collectionName.insertMany([doc1, doc2, ...])`
+
+```javascript showLineNumbers
+db.users.insertMany([
+  {
+    name: "Ram",
+    age: 27
+  },
+  {
+    name: "Sham",
+    age: 30
+  }
+]);
+```
+
+### 4.3 Read Operations
+
+Read operations query and retrieve documents from a collection.
+
+1. **`find()`** — Retrieves documents matching the query criteria and returns a **cursor** that can be iterated. Supports an optional `projection` object to include (`1`) or exclude (`0`) fields.
+   - **Syntax:** `db.collectionName.find(query, projection)`
+
+```javascript
+// Retrieve all documents in the collection
+db.dummy.find();
+
+// Retrieve documents where age > 29, projecting only "name" and "age"
+db.dummy.find({ age: { $gt: 29 } }, { name: 1, age: 1 });
+```
+
+2. **`findOne()`** — Returns a **single document** matching the filter, or `null` if no match exists.
+   - **Syntax:** `db.collectionName.findOne(query)`
+
+```javascript
+db.dummy.findOne({ name: "Ram" });
+```
+
+3. **Cursor Modifiers (`limit()` and `skip()`):**
+   - **`limit(n)`:** Restricts the result set to at most `n` documents.
+   - **`skip(n)`:** Skips the first `n` documents and returns the remaining documents.
+
+```javascript
+// Return only the first 5 documents
+db.students.find().limit(5);
+
+// Skip the first 10 documents and return subsequent ones
+db.students.find().skip(10);
+```
+
+### 4.4 Update Operations
+
+Update operations modify existing documents in a collection.
+
+1. **`updateOne()`** — Modifies the first single document matching `filter` using update operators.
+   - **Syntax:** `db.collectionName.updateOne(filter, update, options)`
+
+```javascript
+db.dummy.updateOne({ name: "Ram" }, { $set: { age: 30 } });
+```
+
+{/* Note: Slide 29 writes { age: "30" } as a string; numeric 30 matches the numeric age field used in other examples. */}
+
+2. **Common Update Operators:**
+
+| Operator | Behavior |
+| --- | --- |
+| **`$set`** | Sets the value of a field; creates the field if it does not exist. |
+| **`$unset`** | Removes a specified field from a document. |
+| **`$inc`** | Increments (or decrements with a negative number) a numeric field by a given amount. |
+| **`$push`** | Appends an element to an array field; creates the array if the field does not exist. |
+| **`$pull`** | Removes all occurrences of a specified value from an array field. |
+
+3. **`updateMany()`** — Updates **all** documents matching `filter`.
+   - **Syntax:** `db.collectionName.updateMany(filter, update, options)`
+
+```javascript
+// Set age to 28 for all documents where age is less than 30
+db.dummy.updateMany({ age: { $lt: 30 } }, { $set: { age: 28 } });
+```
+
+4. **`replaceOne()`** — Replaces an entire matching document with a new document (preserving `_id` unless specified).
+
+```javascript
+db.students.replaceOne(
+  { name: "Bob" },
+  { name: "Bob", age: 29, grade: "A-" }
+);
+```
+
+### 4.5 Delete Operations
+
+Delete operations remove documents or entire collections.
+
+1. **`deleteOne()`** — Removes the first document matching `filter`.
+   - **Syntax:** `db.collectionName.deleteOne(filter, options)`
+
+```javascript
+db.dummy.deleteOne({ name: "ram" });
+```
+
+2. **`deleteMany()`** — Removes all documents matching `filter`.
+   - **Syntax:** `db.collectionName.deleteMany(filter, options)`
+
+```javascript
+db.dummy.deleteMany({ age: { $lt: 30 } });
+```
+
+3. **`drop()`** — Removes an entire collection (along with its documents and indexes).
+   - **Syntax:** `db.collectionName.drop()`
+
+```javascript
+db.dummy.drop();
+```
+
+| CRUD Category | Methods Covered |
+| --- | --- |
+| **Create** | `insertOne()`, `insertMany()` |
+| **Read** | `find()`, `findOne()`, `.limit()`, `.skip()` |
+| **Update** | `updateOne()`, `updateMany()`, `replaceOne()` |
+| **Delete** | `deleteOne()`, `deleteMany()`, `drop()` |
+
+## 5. Indexing and Querying in MongoDB
+
+### 5.1 Purpose of Indexes
+
+Without indexes, MongoDB must perform a **collection scan**—scanning every document in a collection to find matches—which is inefficient on large datasets.
+
+```mermaid
+flowchart TD
+    Q["Query Executed"] --> Check{"Index exists on query field?"}
+    Check -->|"No"| Scan["Full Collection Scan (Reads every document)"]
+    Check -->|"Yes"| Idx["Index Traversal (Reads ordered key pointers)"]
+    Scan --> Result["Return Matching Documents"]
+    Idx --> Result
+```
+
+- **Definition:** An **index** is a special data structure that stores a small portion of the collection's data (specific field values) in an ordered, easy-to-traverse form.
+- **Sort Order:** `1` specifies an **ascending** index; `-1` specifies a **descending** index.
+
+### 5.2 Creating Indexes (`createIndex`)
+
+- **Syntax:** `db.collectionName.createIndex({ KEY: 1 })`
+
+```javascript
+// Single-field ascending index on "title"
+db.dummy.createIndex({ title: 1 });
+
+// Compound index on multiple fields ("title" and "description")
+db.dummy.createIndex({ title: 1, description: 1 });
+```
+
+### 5.3 Dropping Indexes (`dropIndex`)
+
+Use `dropIndex()` to remove a specific index from a collection.
+
+- **Syntax:** `db.collectionName.dropIndex({ KEY: 1 })`
+
+```javascript
+db.dummy.dropIndex({ title: 1 });
+```
+
+{/* Note: Slide 38 shows a typo using createIndex in its dropIndex example; dropIndex() is the correct method. */}
+
+## 6. Schema Design and Data Modeling
+
+### 6.1 MongoDB Schema Design Principles
+
+Unlike relational schema design, MongoDB schema design has **no rigid formal process, algorithms, or normalization rules**. Two applications storing the exact same data may use completely different schemas depending on how they query and update that data.
+
+When designing a MongoDB schema, prioritize three goals:
+
+1. **Store the data** accurately for the domain.
+2. **Provide good query performance** aligned with application access patterns.
+3. **Require a reasonable amount of hardware** (memory, disk, and CPU).
+
+### 6.2 Embedding vs. Referencing
+
+MongoDB schema design comes down to two strategies for representing related data: **embedding** sub-documents/arrays or **referencing** documents across collections.
+
+| Aspect | 1. Embedding (Denormalized) | 2. Referencing (Normalized) |
+| --- | --- | --- |
+| **Structure** | Related data is nested inside arrays or objects in a single document. | Related data lives in separate collections linked by unique IDs (`$lookup`). |
+| **Read Performance** | Retrieves all relevant data in a **single query**; avoids joins. | Requires multiple queries or `$lookup` (similar to SQL `JOIN`). |
+| **Write Atomicity** | Updates related data in a **single atomic operation**. | Updates across collections are separate unless using multi-document transactions. |
+| **Best Used When** | Data is frequently accessed together and bounded in size. | Documents would grow too large, data is infrequently accessed, or duplication must be minimized. |
+
+**Example (Embedded Document Model for a Post and Comments):**
+
+```javascript showLineNumbers
+{
+  _id: "POST_ID",
+  title: "TITLE_OF_POST",
+  description: "POST_DESCRIPTION",
+  by: "POST_BY",
+  url: "URL_OF_POST",
+  tags: ["TAG1", "TAG2", "TAG3"],
+  likes: 42,
+  comments: [
+    {
+      user: "COMMENT_BY",
+      message: "TEXT",
+      dateCreated: "DATE_TIME",
+      like: 5
+    }
+  ]
+}
+```
+
+:::tip[DATA DUPLICATION IN MONGODB]
+While referencing reduces data duplication, controlled duplication in MongoDB should **not** be avoided if embedding/duplicating fields results in faster reads and a better schema for the application.
+:::
+
+### 6.3 Types of Relationships
+
+#### 6.3.1 One-to-One Relationship
+
+When two entities have a 1:1 relationship (such as a `Student` and a single `PermanentAddress`), storing them in separate documents forces multiple queries. Embedding the address directly inside the student document enables single-query retrieval:
+
+```javascript
+{
+  StudentName: "Ishan",
+  StudentId: "123_2020",
+  Branch: "CSE",
+  PermanentAddress: {
+    Street: "XXXXXXX",
+    City: "Jaipur",
+    PinCode: 302022
+  }
+}
+```
+
+#### 6.3.2 One-to-Many Relationship
+
+- **With Embedded Documents:** Store multiple child objects inside an array field (e.g., a student having both a permanent address and a current address):
+
+```javascript showLineNumbers
+{
+  StudentName: "Ishan",
+  StudentId: "k_hut_2022",
+  Branch: "CSE",
+  Address: [
+    {
+      Type: "Permanent",
+      Street: "XXXXXXX",
+      City: "Jaipur",
+      PinCode: 302022
+    },
+    {
+      Type: "Current",
+      Street: "XXXXXXX",
+      City: "Kota",
+      PinCode: 324001
+    }
+  ]
+}
+```
+
+- **With Document References:** Keep parent and child documents in separate collections, where one document stores references (such as `_id` values) pointing to the related documents. This prevents parent documents from growing unbounded when the "many" side is large.
+
+#### 6.3.3 Many-to-Many Relationship
+
+Occurs when two entities can each associate with multiple instances of the other—for example, an **online courses platform** where a single user can purchase many courses and each course can be purchased by many users.
+
+## 7. MongoDB Query Operators
+
+### 7.1 Comparison Operators
+
+| Operator | Meaning |
+| --- | --- |
+| **`$eq`** | Matches values that are **equal** to a specified value. |
+| **`$ne`** | Matches values that are **not equal** to a specified value. |
+| **`$gt`** | Matches values that are **greater than** a specified value. |
+| **`$gte`** | Matches values that are **greater than or equal to** a specified value. |
+| **`$lt`** | Matches values that are **less than** a specified value. |
+| **`$lte`** | Matches values that are **less than or equal to** a specified value. |
+| **`$in`** | Matches **any** of the values specified in an array. |
+| **`$nin`** | Matches **none** of the values specified in an array. |
+
+### 7.2 Logical Operators
+
+| Operator | Meaning |
+| --- | --- |
+| **`$and`** | Joins two or more query clauses with logical **AND**; returns documents matching **all** conditions. |
+| **`$or`** | Joins two or more query clauses with logical **OR**; returns documents matching **at least one** condition. |
+| **`$nor`** | Opposite of `$or` (logical **NOR**); returns documents that **fail to match all** specified clauses. |
+| **`$not`** | Inverts the effect of a query expression; returns documents that **do not match** the expression. |
+
+## 8. Aggregation Framework and Atomic Operations
+
+### 8.1 Overview of MongoDB Aggregation
+
+**Aggregation operations** process multiple data records/documents, group values together, and perform computations (such as sum, average, minimum, and maximum) to return computed results.
+
+MongoDB provides three ways to perform aggregation:
+
+1. **Aggregation Pipeline** (most common and flexible multi-stage approach)
+2. **Map-Reduce Function**
+3. **Single-Purpose Aggregation** (e.g., `count`, `distinct`)
+
+### 8.2 Aggregation Pipeline Flow
+
+An **aggregation pipeline** passes documents sequentially through a series of **stages**. The output documents of each stage become the input documents for the next stage.
+
+```mermaid
+flowchart TD
+    In["Input Collection: train documents"] --> S1["Stage 1: $match (class: 'first-class')"]
+    S1 --> S2["Stage 2: $group (_id: '$id', total: sum of '$fare')"]
+    S2 --> Out["Computed Result Documents"]
+```
+
+**Train Fares Pipeline Example:**
+
+```javascript
+db.train.aggregate([
+  { $match: { class: "first-class" } },
+  { $group: { _id: "$id", total: { $sum: "$fare" } } }
+]);
+```
+
+- **Stage 1 (`$match`):** Filters the `train` collection so only documents with `class: "first-class"` pass forward.
+- **Stage 2 (`$group`):** Groups the filtered documents by `$id` and computes the sum of `$fare` for each unique train ID.
+
+### 8.3 Pipeline Stage Operators
+
+| Stage Operator | Purpose |
+| --- | --- |
+| **`$match`** | Filters documents (like `find()`) to reduce the number passed to the next stage. |
+| **`$project`** | Selects, reshapes, includes (`1`), or excludes (`0`) specific fields in output documents. |
+| **`$group`** | Groups input documents by a specified `_id` expression and applies accumulators. |
+| **`$sort`** | Sorts/rearranges documents (`1` for ascending, `-1` for descending). |
+| **`$skip`** | Skips the first `n` documents and passes the remaining documents forward. |
+| **`$limit`** | Limits the stream to the first `n` documents. |
+| **`$unwind`** | Deconstructs an array field from input documents to output one document per array element. |
+| **`$addFields`** | Adds new computed fields to documents while preserving existing fields. |
+| **`$lookup`** | Performs a **left outer join** to another collection in the same database. |
+| **`$out`** | Writes the resulting pipeline documents into a new (or replaced) collection. |
+
+### 8.4 Expressions and Accumulator Operators
+
+- **Field Expressions:** Reference fields from input documents by prefixing the field name with `$` (for example, `"$id"` and `"$fare"` in `{ _id: "$id", total: { $sum: "$fare" } }`).
+- **Accumulators:** Used primarily inside `$group` (and `$addFields` for array calculations) to compute aggregate values across grouped documents:
+
+| Accumulator | Description |
+| --- | --- |
+| **`$sum`** | Calculates the sum of numeric values for documents in each group. |
+| **`$count`** | Counts the total number of documents. |
+| **`$avg`** | Calculates the average of numeric values across documents. |
+| **`$min`** | Returns the minimum value among the documents. |
+| **`$max`** | Returns the maximum value among the documents. |
+| **`$first`** | Returns the value from the first document in each group. |
+| **`$last`** | Returns the value from the last document in each group. |
+
+### 8.5 Pipeline Examples
+
+**1. Filtering and Grouping (`$match` + `$group`):**
+
+```javascript
+db.dummy.aggregate([
+  // Stage 1: Keep documents with more than 1 like
+  { $match: { likes: { $gt: 1 } } },
+  // Stage 2: Group by category and sum likes
+  { $group: { _id: "$category", totalLikes: { $sum: "$likes" } } }
+]);
+```
+
+**2. Projection, Sorting, and Limiting (`$sort` + `$project` + `$limit`):**
+
+```javascript showLineNumbers
+// Project selected fields and limit to 5 restaurants
+db.restaurants.aggregate([
+  { $project: { name: 1, cuisine: 1, address: 1 } },
+  { $limit: 5 }
+]);
+
+// Top 5 listings by accommodation capacity
+db.listingsAndReviews.aggregate([
+  { $sort: { accommodates: -1 } },
+  { $project: { name: 1, accommodates: 1 } },
+  { $limit: 5 }
+]);
+
+// Filter houses, take 2, and project specific fields
+db.listingsAndReviews.aggregate([
+  { $match: { property_type: "House" } },
+  { $limit: 2 },
+  { $project: { name: 1, bedrooms: 1, price: 1 } }
+]);
+```
+
+**3. Computing New Fields (`$addFields`):**
+
+```javascript showLineNumbers
+db.restaurants.aggregate([
+  {
+    $addFields: {
+      avgGrade: { $avg: "$grades.score" }
+    }
+  },
+  {
+    $project: {
+      name: 1,
+      avgGrade: 1
+    }
+  }
+]);
+```
+
+**4. Joining Collections (`$lookup`):**
+
+`$lookup` performs a left outer join using four fields:
+- **`from`:** Target collection in the same database to join with.
+- **`localField`:** Field from the input (primary) collection documents.
+- **`foreignField`:** Matching field from the documents in the `from` collection.
+- **`as`:** Name of the new output array field containing the matched documents.
+
+```javascript showLineNumbers
+db.comments.aggregate([
+  {
+    $lookup: {
+      from: "movies",
+      localField: "movie_id",
+      foreignField: "_id",
+      as: "movie_details"
+    }
+  },
+  { $limit: 1 }
+]);
+```
+
+### 8.6 Atomic Single-Document Operations
+
+{/* Note: The presentation places these three methods under the Aggregation Pipeline slide header; functionally, they are atomic single-document collection methods. */}
+
+1. **`findOneAndUpdate()`** — Finds a single matching document, updates it atomically, and returns either the original or modified document (`returnDocument: "after"` or `"before"`).
+
+```javascript
+const updated = db.students.findOneAndUpdate(
+  { name: "Alice" },
+  { $set: { grade: "A+" } },
+  { returnDocument: "after" }
+);
+printjson(updated);
+```
+
+2. **`findOneAndDelete()`** — Finds a single matching document, deletes it atomically, and returns the deleted document.
+
+```javascript
+const deleted = db.students.findOneAndDelete(
+  { name: "Bob" }
+);
+```
+
+3. **`findOneAndReplace()`** — Finds a single matching document, replaces it entirely with a new document, and returns either the original or replacement document.
+
+```javascript
+const replaced = db.students.findOneAndReplace(
+  { name: "Charlie" },
+  { name: "Charlie", age: 24, grade: "A-" },
+  { returnDocument: "before" }
+);
+```
+
+:::tip[EXAM REVIEW]
+Focus on four core areas for exams: **(1)** NoSQL vs. RDBMS & BSON data types, **(2)** CRUD syntax (`insertOne`/`Many`, `find`/`findOne`, `updateOne`/`Many` with `$set`/`$inc`/`$push`/`$pull`, `deleteOne`/`Many`), **(3)** Schema design trade-offs (**Embedding** vs. **Referencing** with `$lookup`), and **(4)** Multi-stage **Aggregation Pipelines** (`$match`, `$group`, `$project`, `$sort`, `$unwind`, `$lookup`).
 :::

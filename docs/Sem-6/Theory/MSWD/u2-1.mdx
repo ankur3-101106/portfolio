@@ -1,0 +1,1837 @@
+---
+title: Unit - 2 (Interactive)
+sidebar_position: 2
+description: Interactive study notes on NoSQL databases, MongoDB BSON data types, installation, CRUD operations, live index-scan vs collection-scan simulation, schema design, query operators, and live aggregation pipeline execution.
+keywords:
+  - NoSQL databases
+  - MongoDB
+  - BSON data types
+  - CRUD operations
+  - MongoDB indexing
+  - schema design and data modeling
+  - aggregation pipeline
+---
+
+{/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
+{/* Self-contained interactive MDX: all React state and scoped CSS live inside this file with zero src/ dependencies. */}
+
+import { useState } from 'react';
+
+export function Unit2Styles() {
+  return (
+    <style>{`
+      .u2i-box {
+        margin: 1.15rem 0 1.65rem;
+        padding: 1.1rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-surface-color, var(--ifm-card-background-color));
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+      }
+      html[data-theme='dark'] .u2i-box {
+        border-color: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+      .u2i-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.9rem;
+      }
+      .u2i-title {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ifm-heading-color);
+      }
+      .u2i-sub {
+        margin: 0.18rem 0 0;
+        font-size: 0.83rem;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u2i-seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 10px;
+        background: var(--ifm-color-emphasis-100);
+        border: 1px solid var(--ifm-color-emphasis-200);
+      }
+      html[data-theme='dark'] .u2i-seg {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .u2i-seg-btn {
+        appearance: none;
+        border: none;
+        border-radius: 7px;
+        padding: 0.35rem 0.72rem;
+        font-size: 0.79rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: transparent;
+        color: var(--ifm-color-emphasis-700);
+        cursor: pointer;
+        transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .u2i-seg-btn:hover {
+        color: var(--ifm-color-primary);
+      }
+      .u2i-seg-btn.is-active {
+        background: var(--ifm-background-color);
+        color: var(--ifm-color-primary);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      }
+      html[data-theme='dark'] .u2i-seg-btn.is-active {
+        background: rgba(59, 196, 246, 0.14);
+        color: var(--ifm-color-primary);
+        box-shadow: none;
+      }
+      .u2i-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.65rem;
+      }
+      .u2i-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        min-width: 92px;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u2i-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .u2i-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .u2i-surface {
+        border-radius: 9px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        padding: 0.85rem 0.95rem;
+      }
+      html[data-theme='dark'] .u2i-surface {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .u2i-kicker {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--ifm-color-primary);
+        margin-bottom: 0.45rem;
+      }
+      .u2i-code {
+        margin: 0;
+        padding: 0.75rem 0.85rem;
+        border-radius: 8px;
+        background: var(--ifm-code-background);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.78rem;
+        line-height: 1.56;
+        font-variant-ligatures: none;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u2i-term {
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        background: #0d1117;
+        color: #e6edf3;
+      }
+      html[data-theme='dark'] .u2i-term {
+        border-color: rgba(255, 255, 255, 0.12);
+        background: #05080c;
+      }
+      .u2i-term-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.42rem 0.75rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.73rem;
+        color: #9da7b3;
+      }
+      .u2i-term-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .u2i-term-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .u2i-term-body {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        background: transparent;
+        color: #e6edf3;
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        font-variant-ligatures: none;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u2i-copy {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 5px;
+        padding: 0.16rem 0.52rem;
+        font-size: 0.71rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: rgba(255, 255, 255, 0.06);
+        color: #e6edf3;
+        cursor: pointer;
+      }
+      .u2i-copy:hover {
+        border-color: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+      .u2i-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: var(--ifm-color-emphasis-700);
+      }
+      .u2i-btn {
+        appearance: none;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        border-radius: 7px;
+        padding: 0.38rem 0.8rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+      .u2i-btn:hover:not(:disabled) {
+        border-color: var(--ifm-color-primary);
+        color: var(--ifm-color-primary);
+      }
+      .u2i-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .u2i-btn-primary {
+        border-color: var(--ifm-color-primary);
+        background: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+      html[data-theme='dark'] .u2i-btn-primary {
+        color: #06131a;
+      }
+      .u2i-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 0.45rem;
+        margin-bottom: 0.8rem;
+      }
+      .u2i-step {
+        appearance: none;
+        text-align: left;
+        border-radius: 8px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        padding: 0.5rem 0.65rem;
+        font-size: 0.78rem;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .u2i-step.is-active {
+        border-color: var(--ifm-color-primary);
+        background: rgba(194, 65, 12, 0.07);
+      }
+      html[data-theme='dark'] .u2i-step.is-active {
+        background: rgba(59, 196, 246, 0.1);
+      }
+      .u2i-step-done {
+        border-color: #16a34a !important;
+      }
+      .u2i-progress {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--ifm-color-emphasis-200);
+        overflow: hidden;
+        margin: 0.25rem 0 0.85rem;
+      }
+      .u2i-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--ifm-color-primary);
+        transition: width 0.22s ease;
+      }
+      .u2i-doc-list {
+        display: grid;
+        gap: 0.4rem;
+      }
+      .u2i-doc-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.42rem 0.65rem;
+        border-radius: 7px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.76rem;
+        background: var(--ifm-background-color);
+        transition: border-color 0.16s ease, background 0.16s ease;
+      }
+      .u2i-doc-scanned {
+        border-color: #eab308;
+        background: rgba(234, 179, 8, 0.12);
+      }
+      .u2i-doc-matched {
+        border-color: #16a34a;
+        background: rgba(22, 163, 74, 0.14);
+      }
+      .u2i-badge {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--ifm-color-emphasis-200);
+      }
+      .u2i-badge-ok {
+        background: rgba(22, 163, 74, 0.14);
+        color: #16a34a;
+      }
+      .u2i-badge-warn {
+        background: rgba(234, 179, 8, 0.16);
+        color: #ca8a04;
+      }
+      .u2i-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .u2i-quiz-item + .u2i-quiz-item {
+        margin-top: 0.9rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--ifm-color-emphasis-200);
+      }
+      .u2i-opt {
+        appearance: none;
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-top: 0.38rem;
+        padding: 0.48rem 0.72rem;
+        border-radius: 7px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        font-size: 0.84rem;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .u2i-opt:hover {
+        border-color: var(--ifm-color-primary);
+      }
+      .u2i-opt.is-right {
+        border-color: #16a34a;
+        background: rgba(22, 163, 74, 0.12);
+      }
+      .u2i-opt.is-wrong {
+        border-color: #dc2626;
+        background: rgba(220, 38, 38, 0.12);
+      }
+    `}</style>
+  );
+}
+
+export function MongoInstallGuide() {
+  const [os, setOs] = useState('windows');
+  const [winTool, setWinTool] = useState('msi');
+  const [winMode, setWinMode] = useState('manual');
+  const [distro, setDistro] = useState('deb');
+  const [initSys, setInitSys] = useState('systemd');
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState({});
+  const [copied, setCopied] = useState(false);
+
+  const winInstalls = {
+    msi: {
+      label: 'MSI Installer',
+      shell: 'Windows GUI / CMD',
+      desc: 'Download the .msi from MongoDB Download Center, accept EULA, pick Complete, and check "Run service as Network Service user".',
+      installCmd: '# Silent CLI alternative (Administrator CMD):\nmsiexec.exe /q /i mongodb-windows-x86_64-<version>-signed.msi ADDLOCAL="ServerService"',
+      configDesc: 'Add C:\\Program Files\\MongoDB\\Server\\4.4\\bin to System Path, and create C:\\data\\db for manual mongod runs.',
+      configCmd: 'mkdir C:\\data\\db',
+    },
+    winget: {
+      label: 'winget',
+      shell: 'PowerShell / CMD',
+      desc: 'Install MongoDB Server and MongoDB Shell via winget.',
+      installCmd: 'winget install MongoDB.Server\nwinget install MongoDB.Shell',
+      configDesc: 'winget configures paths automatically. Create C:\\data\\db only if launching mongod manually without the service.',
+      configCmd: 'mkdir C:\\data\\db',
+    },
+    choco: {
+      label: 'Chocolatey',
+      shell: 'Administrator PowerShell / CMD',
+      desc: 'Install MongoDB and mongosh from an elevated Administrator prompt.',
+      installCmd: 'choco install mongodb\nchoco install mongodb-shell',
+      configDesc: 'Chocolatey sets PATH entries. Create C:\\data\\db if running standalone mongod manually.',
+      configCmd: 'mkdir C:\\data\\db',
+    },
+    scoop: {
+      label: 'Scoop',
+      shell: 'PowerShell (User Scope)',
+      desc: 'Portable user-space installation via Scoop.',
+      installCmd: 'scoop install mongodb',
+      configDesc: 'Scoop adds %USERPROFILE%\\scoop\\shims to PATH automatically. Create C:\\data\\db for manual runs.',
+      configCmd: 'mkdir C:\\data\\db',
+    },
+  };
+
+  const linuxInstalls = {
+    deb: {
+      label: 'Debian / Ubuntu',
+      shell: 'bash (Debian / Ubuntu)',
+      desc: 'Import the MongoDB 8.0 GPG key, create /etc/apt/sources.list.d/mongodb-org-8.0.list, then install mongodb-org.',
+      cmd: `# 1. Install prerequisites & import MongoDB 8.0 GPG key\nsudo apt-get update && sudo apt-get install -y gnupg curl\ncurl -fsSL https://pgp.mongodb.com/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor\n\n# 2. Add repo file (Ubuntu 24.04 Noble — use 'jammy' for 22.04):\necho "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list\n\n# (Or for Debian 12 Bookworm:)\n# echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list\n\n# 3. Reload apt & install\nsudo apt-get update && sudo apt-get install -y mongodb-org`,
+    },
+    arch: {
+      label: 'Arch Linux',
+      shell: 'bash / zsh (Arch Linux)',
+      desc: 'Install mongodb-bin and mongosh-bin from the AUR using yay or paru.',
+      cmd: 'yay -S mongodb-bin mongosh-bin',
+    },
+    fedora: {
+      label: 'Fedora',
+      shell: 'bash (Fedora)',
+      desc: 'Write /etc/yum.repos.d/mongodb-org-8.0.repo (official RPM repo), then install via dnf.',
+      cmd: `sudo tee /etc/yum.repos.d/mongodb-org-8.0.repo << 'EOF'\n[mongodb-org-8.0]\nname=MongoDB Repository\nbaseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/8.0/x86_64/\ngpgcheck=1\nenabled=1\ngpgkey=https://www.mongodb.org/static/pgp/server-8.0.asc\nEOF\n\nsudo dnf install -y mongodb-org`,
+    },
+    opensuse: {
+      label: 'openSUSE',
+      shell: 'bash (openSUSE)',
+      desc: 'Import the GPG key, add the SUSE MongoDB repo, refresh, and install via zypper.',
+      cmd: 'sudo rpm --import https://pgp.mongodb.com/server-8.0.asc\nsudo zypper addrepo --gpgcheck "https://repo.mongodb.org/zypper/suse/15/mongodb-org/8.0/x86_64/" mongodb\nsudo zypper refresh\nsudo zypper install -y mongodb-org',
+    },
+    alpine: {
+      label: 'Alpine',
+      shell: 'ash / sh (Alpine)',
+      desc: 'Official MongoDB apk packages are no longer maintained; run via Docker or legacy builds.',
+      cmd: 'docker run -d --name mongodb -p 27017:27017 mongo',
+    },
+  };
+
+  const linuxInitCmds = {
+    systemd:
+      distro === 'arch'
+        ? '# Arch AUR mongodb-bin uses mongodb.service:\nsudo systemctl enable --now mongodb'
+        : 'sudo systemctl enable --now mongod',
+    openrc: 'sudo rc-service mongodb start\nsudo rc-update add mongodb default',
+    sysvinit: 'sudo service mongod start',
+    manual: '# Keep this terminal open while using mongosh:\nmongod --dbpath /data/db',
+  };
+
+  const steps = (() => {
+    if (os === 'macos') {
+      return [
+        {
+          short: '1. Install',
+          heading: 'Step 1: Install via Homebrew',
+          shell: 'zsh (macOS Terminal)',
+          desc: 'Install MongoDB Community Edition using Homebrew (no raw launchctl init commands needed).',
+          cmd: 'brew tap mongodb/brew\nbrew update\nbrew install mongodb-community',
+        },
+        {
+          short: '2. Data Path',
+          heading: 'Step 2: Data Directory & PATH',
+          shell: 'zsh (macOS Terminal)',
+          desc: 'Homebrew links mongod on PATH automatically. Create ~/data/db if running mongod manually.',
+          cmd: 'mkdir -p ~/data/db',
+        },
+        {
+          short: '3. Start Server',
+          heading: 'Step 3: Start MongoDB Server',
+          shell: 'zsh (macOS Terminal 1)',
+          desc: 'Use brew services for background operation or run mongod in Terminal 1 (keep window open).',
+          cmd: '# Option A: Background service\nbrew services start mongodb-community\n\n# Option B: Foreground terminal\nmongod --dbpath ~/data/db',
+        },
+        {
+          short: '4. Connect Shell',
+          heading: 'Step 4: Connect with MongoDB Shell',
+          shell: 'zsh (macOS Terminal 2)',
+          desc: 'Open a second terminal and launch mongosh to execute queries.',
+          cmd: 'mongosh',
+        },
+      ];
+    }
+    if (os === 'windows') {
+      const w = winInstalls[winTool];
+      return [
+        {
+          short: '1. Install',
+          heading: `Step 1: Install MongoDB (${w.label})`,
+          shell: w.shell,
+          desc: w.desc,
+          cmd: w.installCmd,
+        },
+        {
+          short: '2. Path & Data',
+          heading: 'Step 2: Configure Path & Data Directory',
+          shell: 'PowerShell / CMD',
+          desc: w.configDesc,
+          cmd: w.configCmd,
+        },
+        {
+          short: '3. Start Server',
+          heading: winMode === 'manual' ? 'Step 3: Start mongod in Terminal 1' : 'Step 3: Start Windows Service',
+          shell: winMode === 'manual' ? 'CMD / PowerShell (Terminal 1)' : 'Administrator PowerShell / CMD',
+          desc:
+            winMode === 'manual'
+              ? 'Keep this terminal open! Closing the mongod window stops the MongoDB server.'
+              : 'If installed as a Windows Service, start the MongoDB service from an elevated shell.',
+          cmd:
+            winMode === 'manual'
+              ? 'mongod'
+              : 'Start-Service MongoDB\n# Or in Command Prompt: net start MongoDB',
+        },
+        {
+          short: '4. Connect Shell',
+          heading: 'Step 4: Connect Shell in Terminal 2',
+          shell: 'CMD / PowerShell (Terminal 2)',
+          desc: 'Slides for MongoDB 4.4 use legacy `mongo`; MongoDB 6.0+ uses `mongosh`.',
+          cmd: winTool === 'msi' ? 'mongo\n# On MongoDB 6.0+:\nmongosh' : 'mongosh',
+        },
+      ];
+    }
+    const d = linuxInstalls[distro];
+    return [
+      {
+        short: '1. Install',
+        heading: `Step 1: Install on ${d.label}`,
+        shell: d.shell,
+        desc: d.desc,
+        cmd: d.cmd,
+      },
+      {
+        short: '2. Data Path',
+        heading: 'Step 2: Service Path vs. Manual Data Directory',
+        shell: d.shell,
+        desc: 'Package managers place binaries in /usr/bin and default data in /var/lib/mongodb. For manual runs, create /data/db:',
+        cmd: 'sudo mkdir -p /data/db\nsudo chown -R "$USER" /data/db',
+      },
+      {
+        short: '3. Start Server',
+        heading: `Step 3: Start via ${initSys}`,
+        shell: `${d.shell} (${initSys})`,
+        desc: 'Use the service command matching your init system (or run mongod manually in the foreground).',
+        cmd: linuxInitCmds[initSys],
+      },
+      {
+        short: '4. Connect Shell',
+        heading: 'Step 4: Connect with mongosh',
+        shell: `${d.shell} (Terminal 2)`,
+        desc: 'Connect to the running MongoDB instance from a second terminal.',
+        cmd: 'mongosh',
+      },
+    ];
+  })();
+
+  const cur = steps[step];
+  const progressPct = ((step + 1) / steps.length) * 100;
+
+  const copyCurrent = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(cur.cmd).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    }
+  };
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Interactive MongoDB Installation &amp; Startup Guide</div>
+          <p className="u2i-sub">Select your OS, package manager/distro, and init/service mode to step through setup.</p>
+        </div>
+        <span className="u2i-note" style={{ margin: 0, fontWeight: 700 }}>
+          Step {step + 1} / {steps.length}
+        </span>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">OS</span>
+        <div className="u2i-seg">
+          {[
+            ['macos', 'macOS'],
+            ['windows', 'Windows'],
+            ['linux', 'Linux'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u2i-seg-btn ${os === k ? 'is-active' : ''}`}
+              onClick={() => {
+                setOs(k);
+                setCopied(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {os === 'windows' && (
+        <>
+          <div className="u2i-row">
+            <span className="u2i-label">Installer</span>
+            <div className="u2i-seg">
+              {Object.entries(winInstalls).map(([k, v]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`u2i-seg-btn ${winTool === k ? 'is-active' : ''}`}
+                  onClick={() => setWinTool(k)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="u2i-row">
+            <span className="u2i-label">Run Mode</span>
+            <div className="u2i-seg">
+              <button
+                type="button"
+                className={`u2i-seg-btn ${winMode === 'manual' ? 'is-active' : ''}`}
+                onClick={() => setWinMode('manual')}
+              >
+                Manual Terminal (mongod)
+              </button>
+              <button
+                type="button"
+                className={`u2i-seg-btn ${winMode === 'service' ? 'is-active' : ''}`}
+                onClick={() => setWinMode('service')}
+              >
+                Windows Service
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {os === 'linux' && (
+        <>
+          <div className="u2i-row">
+            <span className="u2i-label">Distro</span>
+            <div className="u2i-seg">
+              {Object.entries(linuxInstalls).map(([k, v]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`u2i-seg-btn ${distro === k ? 'is-active' : ''}`}
+                  onClick={() => setDistro(k)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="u2i-row">
+            <span className="u2i-label">Init System</span>
+            <div className="u2i-seg">
+              {[
+                ['systemd', 'systemd'],
+                ['openrc', 'OpenRC'],
+                ['sysvinit', 'SysVinit'],
+                ['manual', 'Manual Foreground'],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`u2i-seg-btn ${initSys === k ? 'is-active' : ''}`}
+                  onClick={() => setInitSys(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="u2i-progress" aria-hidden="true">
+        <div className="u2i-progress-fill" style={{ width: `${progressPct}%` }} />
+      </div>
+
+      <div className="u2i-steps">
+        {steps.map((s, idx) => (
+          <button
+            key={s.short}
+            type="button"
+            className={`u2i-step ${step === idx ? 'is-active' : ''} ${done[idx] ? 'u2i-step-done' : ''}`}
+            onClick={() => {
+              setStep(idx);
+              setCopied(false);
+            }}
+          >
+            <div style={{ fontWeight: 700 }}>
+              {done[idx] ? '✓ ' : ''}
+              {s.short}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="u2i-surface">
+        <div className="u2i-kicker">{cur.heading}</div>
+        <p className="u2i-note" style={{ marginTop: 0, marginBottom: '0.6rem' }}>{cur.desc}</p>
+        <div className="u2i-term">
+          <div className="u2i-term-bar">
+            <span className="u2i-term-dots">
+              <span className="u2i-term-dot" />
+              <span className="u2i-term-dot" />
+              <span className="u2i-term-dot" />
+              <span style={{ marginLeft: '0.35rem' }}>{cur.shell}</span>
+            </span>
+            <button type="button" className="u2i-copy" onClick={copyCurrent}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <pre className="u2i-term-body">{cur.cmd}</pre>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginTop: '0.8rem' }}>
+        <button type="button" className="u2i-btn" disabled={step === 0} onClick={() => setStep((i) => i - 1)}>
+          Previous Step
+        </button>
+        <label className="u2i-check">
+          <input
+            type="checkbox"
+            checked={Boolean(done[step])}
+            onChange={(e) => setDone((d) => ({ ...d, [step]: e.target.checked }))}
+          />
+          Mark step complete
+        </label>
+        <button
+          type="button"
+          className="u2i-btn u2i-btn-primary"
+          disabled={step === steps.length - 1}
+          onClick={() => {
+            setDone((d) => ({ ...d, [step]: true }));
+            setStep((i) => i + 1);
+          }}
+        >
+          Complete &amp; Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function IndexScanSimulator() {
+  const docs = [
+    { _id: 1, name: 'RAM', age: 25 },
+    { _id: 2, name: 'Asha', age: 30 },
+    { _id: 3, name: 'Neha', age: 28 },
+    { _id: 4, name: 'Kabir', age: 22 },
+    { _id: 5, name: 'Sham', age: 30 },
+    { _id: 6, name: 'Ishan', age: 28 },
+  ];
+
+  const [hasIndex, setHasIndex] = useState(false);
+  const [targetAge, setTargetAge] = useState(28);
+  const [cursor, setCursor] = useState(docs.length);
+
+  const indexEntries = [
+    { age: 22, ids: [4] },
+    { age: 25, ids: [1] },
+    { age: 28, ids: [3, 6] },
+    { age: 30, ids: [2, 5] },
+  ];
+
+  const matchingIds = docs.filter((d) => d.age === targetAge).map((d) => d._id);
+  const examinedIds = hasIndex ? matchingIds.slice(0, cursor) : docs.slice(0, cursor).map((d) => d._id);
+  const keysExamined = hasIndex ? Math.min(cursor, matchingIds.length) : 0;
+  const queryCode = `db.dummy.find({ age: ${targetAge} })`;
+  const indexCmd = hasIndex ? 'db.dummy.dropIndex({ age: 1 })' : 'db.dummy.createIndex({ age: 1 })';
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Live Query Execution: Collection Scan vs. Index Traversal</div>
+          <p className="u2i-sub">
+            Toggle an index on <code>age</code> and step through how MongoDB resolves <code>{queryCode}</code>.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={`u2i-btn ${hasIndex ? '' : 'u2i-btn-primary'}`}
+          onClick={() => {
+            const next = !hasIndex;
+            setHasIndex(next);
+            setCursor(next ? matchingIds.length : docs.length);
+          }}
+        >
+          Run {indexCmd}
+        </button>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">Query</span>
+        <div className="u2i-seg">
+          {[28, 30, 25].map((age) => (
+            <button
+              key={age}
+              type="button"
+              className={`u2i-seg-btn ${targetAge === age ? 'is-active' : ''}`}
+              onClick={() => {
+                setTargetAge(age);
+                const count = docs.filter((d) => d.age === age).length;
+                setCursor(hasIndex ? count : docs.length);
+              }}
+            >
+              age: {age}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="u2i-btn"
+          onClick={() => setCursor(0)}
+        >
+          Reset Stepper
+        </button>
+        <button
+          type="button"
+          className="u2i-btn u2i-btn-primary"
+          disabled={cursor >= (hasIndex ? matchingIds.length : docs.length)}
+          onClick={() => setCursor((c) => c + 1)}
+        >
+          Step Next Read
+        </button>
+      </div>
+
+      <div className="u2i-grid-2">
+        <div className="u2i-surface">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+            <div className="u2i-kicker" style={{ margin: 0 }}>Collection: dummy ({docs.length} docs)</div>
+            <span className={`u2i-badge ${hasIndex ? 'u2i-badge-ok' : 'u2i-badge-warn'}`}>
+              {hasIndex ? 'IXSCAN (Indexed)' : 'COLLSCAN (Full Scan)'}
+            </span>
+          </div>
+          <div className="u2i-doc-list">
+            {docs.map((doc) => {
+              const wasExamined = examinedIds.includes(doc._id);
+              const isMatch = wasExamined && doc.age === targetAge;
+              const cls = `u2i-doc-row ${isMatch ? 'u2i-doc-matched' : wasExamined ? 'u2i-doc-scanned' : ''}`;
+              return (
+                <div key={doc._id} className={cls}>
+                  <span>{`{ _id: ${doc._id}, name: "${doc.name}", age: ${doc.age} }`}</span>
+                  <span>{isMatch ? 'MATCH' : wasExamined ? 'SCANNED' : '—'}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="u2i-surface">
+          <div className="u2i-kicker">
+            {hasIndex ? 'Ordered Index Structure ({ age: 1 })' : 'No Index Present'}
+          </div>
+          {hasIndex ? (
+            <div className="u2i-doc-list" style={{ marginBottom: '0.75rem' }}>
+              {indexEntries.map((entry) => {
+                const hit = entry.age === targetAge && cursor > 0;
+                return (
+                  <div key={entry.age} className={`u2i-doc-row ${hit ? 'u2i-doc-matched' : ''}`}>
+                    <span>key age={entry.age}</span>
+                    <span>&rarr; _id: [{entry.ids.join(', ')}]</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="u2i-note" style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+              Without an index on <code>age</code>, MongoDB must read all {docs.length} documents sequentially to find {matchingIds.length} match(es).
+            </p>
+          )}
+          <div className="u2i-kicker" style={{ marginBottom: '0.25rem' }}>Live Execution Stats</div>
+          <pre className="u2i-code">
+            {JSON.stringify(
+              {
+                stage: hasIndex ? 'IXSCAN -> FETCH' : 'COLLSCAN',
+                keysExamined,
+                docsExamined: examinedIds.length,
+                nReturned: examinedIds.filter((id) => matchingIds.includes(id)).length,
+              },
+              null,
+              2
+            )}
+          </pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AggregationPipelineLab() {
+  const trainDocs = [
+    { id: '181', class: 'first-class', fare: 1200 },
+    { id: '181', class: 'first-class', fare: 1000 },
+    { id: '181', class: 'second-class', fare: 1000 },
+    { id: '167', class: 'first-class', fare: 1200 },
+    { id: '167', class: 'second-class', fare: 1500 },
+  ];
+
+  const [matchClass, setMatchClass] = useState('first-class');
+  const [acc, setAcc] = useState('sum');
+  const [sortDir, setSortDir] = useState('none');
+
+  const stage1Out = matchClass === 'all' ? trainDocs : trainDocs.filter((d) => d.class === matchClass);
+
+  const groupedMap = {};
+  stage1Out.forEach((doc) => {
+    if (!groupedMap[doc.id]) groupedMap[doc.id] = [];
+    groupedMap[doc.id].push(doc.fare);
+  });
+
+  const stage2Out = Object.entries(groupedMap).map(([id, fares]) => {
+    let val = 0;
+    if (acc === 'sum') val = fares.reduce((a, b) => a + b, 0);
+    else if (acc === 'avg') val = Math.round((fares.reduce((a, b) => a + b, 0) / fares.length) * 100) / 100;
+    else if (acc === 'min') val = Math.min(...fares);
+    else if (acc === 'max') val = Math.max(...fares);
+    else if (acc === 'count') val = fares.length;
+    return { _id: id, result: val };
+  });
+
+  const stage3Out =
+    sortDir === 'none'
+      ? stage2Out
+      : [...stage2Out].sort((a, b) => (sortDir === 'desc' ? b.result - a.result : a.result - b.result));
+
+  const pipeline = [];
+  if (matchClass !== 'all') pipeline.push(`  { $match: { class: "${matchClass}" } }`);
+  pipeline.push(
+    acc === 'count'
+      ? `  { $group: { _id: "$id", result: { $count: {} } } }`
+      : `  { $group: { _id: "$id", result: { $${acc}: "$fare" } } }`
+  );
+  if (sortDir !== 'none') pipeline.push(`  { $sort: { result: ${sortDir === 'desc' ? -1 : 1} } }`);
+
+  const liveQuery = `db.train.aggregate([\n${pipeline.join(',\n')}\n]);`;
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Live Aggregation Pipeline Runner (db.train)</div>
+          <p className="u2i-sub">Modify $match, $group accumulator, and $sort stages to watch live documents transform stage by stage.</p>
+        </div>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">$match</span>
+        <div className="u2i-seg">
+          {[
+            ['first-class', 'first-class'],
+            ['second-class', 'second-class'],
+            ['all', 'All (Skip $match)'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u2i-seg-btn ${matchClass === k ? 'is-active' : ''}`}
+              onClick={() => setMatchClass(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">$group</span>
+        <div className="u2i-seg">
+          {['sum', 'avg', 'min', 'max', 'count'].map((op) => (
+            <button
+              key={op}
+              type="button"
+              className={`u2i-seg-btn ${acc === op ? 'is-active' : ''}`}
+              onClick={() => setAcc(op)}
+            >
+              ${op}
+            </button>
+          ))}
+        </div>
+        <div className="u2i-seg">
+          {[
+            ['none', 'No $sort'],
+            ['desc', '$sort: -1'],
+            ['asc', '$sort: 1'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u2i-seg-btn ${sortDir === k ? 'is-active' : ''}`}
+              onClick={() => setSortDir(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u2i-term" style={{ marginBottom: '0.8rem' }}>
+        <div className="u2i-term-bar">
+          <span>mongosh — generated pipeline</span>
+        </div>
+        <pre className="u2i-term-body">{liveQuery}</pre>
+      </div>
+
+      <div className="u2i-grid-3">
+        <div className="u2i-surface">
+          <div className="u2i-kicker">Input Collection ({trainDocs.length} docs)</div>
+          <pre className="u2i-code">{JSON.stringify(trainDocs, null, 2)}</pre>
+        </div>
+        <div className="u2i-surface">
+          <div className="u2i-kicker">After $match ({stage1Out.length} docs)</div>
+          <pre className="u2i-code">{JSON.stringify(stage1Out, null, 2)}</pre>
+        </div>
+        <div className="u2i-surface">
+          <div className="u2i-kicker">Final Output ({stage3Out.length} docs)</div>
+          <pre className="u2i-code">{JSON.stringify(stage3Out, null, 2)}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function NoSqlOverviewLab() {
+  const [era, setEra] = useState(0);
+  const [typeKey, setTypeKey] = useState('doc');
+  const eras = [
+    { label: '1. 1970s Flat Files', detail: 'Each company used proprietary flat files with no industry standard—making storage and retrieval slow and inconsistent.' },
+    { label: '2. Relational DBs (E.F. Codd)', detail: 'Introduced standardized tabular schemas and SQL, solving the standardization gap—but struggled to scale horizontally for Big Data.' },
+    { label: '3. NoSQL Databases', detail: 'Schema-less, horizontally scalable systems optimized for big data and real-time web workloads.' },
+  ];
+  const types = {
+    doc: { name: 'Document-Oriented', ex: 'MongoDB', desc: 'Stores semi-structured JSON/BSON documents grouped into collections.' },
+    kv: { name: 'Key-Value Stores', ex: 'Redis', desc: 'Ultra-fast lookup mapping unique keys to opaque values.' },
+    col: { name: 'Column-Family Stores', ex: 'Apache Cassandra', desc: 'Stores data in columns grouped into column families for massive write scale.' },
+    graph: { name: 'Graph Databases', ex: 'Neo4j', desc: 'Stores entities as nodes and relationships as edges.' },
+    obj: { name: 'Object-Oriented Databases', ex: 'OODBMS', desc: 'Stores data directly as objects matching OOP models.' },
+  };
+  const curType = types[typeKey];
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">NoSQL Evolution &amp; Database Models</div>
+          <p className="u2i-sub">Explore the history of NoSQL and compare the 5 NoSQL database categories.</p>
+        </div>
+      </div>
+      <div className="u2i-steps">
+        {eras.map((e, i) => (
+          <button key={e.label} type="button" className={`u2i-step ${era === i ? 'is-active' : ''}`} onClick={() => setEra(i)}>
+            <div style={{ fontWeight: 700 }}>{e.label}</div>
+          </button>
+        ))}
+      </div>
+      <div className="u2i-surface" style={{ marginBottom: '0.85rem' }}>
+        <div className="u2i-kicker">{eras[era].label}</div>
+        <p className="u2i-note" style={{ marginTop: 0 }}>{eras[era].detail}</p>
+      </div>
+      <div className="u2i-row" style={{ marginBottom: '0.5rem' }}>
+        <span className="u2i-label">NoSQL Type</span>
+        <div className="u2i-seg">
+          {Object.entries(types).map(([k, v]) => (
+            <button key={k} type="button" className={`u2i-seg-btn ${typeKey === k ? 'is-active' : ''}`} onClick={() => setTypeKey(k)}>
+              {v.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u2i-surface">
+        <div className="u2i-kicker">{curType.name} &middot; Example: {curType.ex}</div>
+        <p className="u2i-note" style={{ marginTop: 0 }}>{curType.desc}</p>
+      </div>
+    </div>
+  );
+}
+
+export function BsonDataTypesLab() {
+  const [dtype, setDtype] = useState('String');
+  const types = {
+    String: { desc: 'Most commonly used type; must be valid UTF-8 in MongoDB.', sample: '{ name: "RAM" }' },
+    Integer: { desc: 'Stores 32-bit or 64-bit integer values depending on the server.', sample: '{ age: 25 }' },
+    Boolean: { desc: 'Stores true / false (YES/NO) logical states.', sample: '{ active: true }' },
+    Double: { desc: 'Stores floating-point numeric values.', sample: '{ score: 94.5 }' },
+    'Min/Max Keys': { desc: 'Compares a value against the lowest and highest BSON elements.', sample: '{ $minKey: 1 } / { $maxKey: 1 }' },
+    Arrays: { desc: 'Stores a list or multiple values under a single key.', sample: '{ tags: ["nosql", "mongodb"] }' },
+    Object: { desc: 'Stores embedded (nested) documents inside a document.', sample: '{ address: { city: "Jaipur", pin: 302022 } }' },
+    Null: { desc: 'Stores explicit null (empty/missing) values.', sample: '{ middleName: null }' },
+    Symbol: { desc: 'Similar to String; used for languages with a dedicated symbol type.', sample: '{ code: Symbol("OK") }' },
+    Date: { desc: 'Stores date/time in Unix time format; supports custom Date objects.', sample: '{ createdAt: new Date("2026-03-16") }' },
+  };
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">MongoDB / BSON Data Types Explorer (10 Types)</div>
+          <p className="u2i-sub">Select any BSON data type to inspect its purpose and syntax.</p>
+        </div>
+      </div>
+      <div className="u2i-seg" style={{ marginBottom: '0.75rem' }}>
+        {Object.keys(types).map((k) => (
+          <button key={k} type="button" className={`u2i-seg-btn ${dtype === k ? 'is-active' : ''}`} onClick={() => setDtype(k)}>
+            {k}
+          </button>
+        ))}
+      </div>
+      <div className="u2i-surface">
+        <div className="u2i-kicker">BSON Type: {dtype}</div>
+        <p className="u2i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{types[dtype].desc}</p>
+        <pre className="u2i-code">{types[dtype].sample}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function MongoCrudPlayground() {
+  const initialDocs = [
+    { _id: 1, name: 'RAM', age: 25, tags: ['cse'] },
+    { _id: 2, name: 'Ram', age: 27, tags: ['it'] },
+    { _id: 3, name: 'Sham', age: 30, tags: ['cse', 'ai'] },
+  ];
+  const [docs, setDocs] = useState(initialDocs);
+  const [tab, setTab] = useState('create');
+  const [opKey, setOpKey] = useState('insertOne');
+  const [log, setLog] = useState('// Click "Execute in mongosh" to run the operation against db.dummy');
+
+  const actions = {
+    create: [
+      {
+        key: 'insertOne',
+        label: 'insertOne()',
+        cmd: 'db.dummy.insertOne({ name: "Neha", age: 24, tags: ["web"] })',
+        run: () => {
+          const next = { _id: docs.length ? Math.max(...docs.map((d) => d._id)) + 1 : 1, name: 'Neha', age: 24, tags: ['web'] };
+          setDocs((prev) => [...prev, next]);
+          setLog(`{ acknowledged: true, insertedId: ${next._id} }`);
+        },
+      },
+      {
+        key: 'insertMany',
+        label: 'insertMany()',
+        cmd: 'db.dummy.insertMany([{ name: "Bob", age: 29 }, { name: "Alice", age: 31 }])',
+        run: () => {
+          const base = docs.length ? Math.max(...docs.map((d) => d._id)) : 0;
+          const added = [
+            { _id: base + 1, name: 'Bob', age: 29, tags: [] },
+            { _id: base + 2, name: 'Alice', age: 31, tags: [] },
+          ];
+          setDocs((prev) => [...prev, ...added]);
+          setLog(`{ acknowledged: true, insertedIds: [${base + 1}, ${base + 2}] }`);
+        },
+      },
+    ],
+    read: [
+      {
+        key: 'findGt',
+        label: 'find({ $gt: 26 })',
+        cmd: 'db.dummy.find({ age: { $gt: 26 } }, { name: 1, age: 1 })',
+        run: () => {
+          const res = docs.filter((d) => d.age > 26).map(({ _id, name, age }) => ({ _id, name, age }));
+          setLog(JSON.stringify(res, null, 2));
+        },
+      },
+      {
+        key: 'findLimitSkip',
+        label: 'limit(2) / skip(1)',
+        cmd: 'db.dummy.find().skip(1).limit(2)',
+        run: () => setLog(JSON.stringify(docs.slice(1, 3), null, 2)),
+      },
+      {
+        key: 'findLogic',
+        label: '$or / $in',
+        cmd: 'db.dummy.find({ $or: [{ age: { $lt: 26 } }, { name: { $in: ["Sham", "Alice"] } }] })',
+        run: () => {
+          const res = docs.filter((d) => d.age < 26 || ['Sham', 'Alice'].includes(d.name));
+          setLog(JSON.stringify(res, null, 2));
+        },
+      },
+    ],
+    update: [
+      {
+        key: 'updateOneInc',
+        label: '$set / $inc',
+        cmd: 'db.dummy.updateOne({ name: "Ram" }, { $set: { age: 30 }, $inc: { _id: 0 } })',
+        run: () => {
+          let matched = 0;
+          setDocs((prev) =>
+            prev.map((d) => {
+              if (!matched && d.name === 'Ram') {
+                matched = 1;
+                return { ...d, age: 30 };
+              }
+              return d;
+            })
+          );
+          setLog(`{ acknowledged: true, matchedCount: ${matched}, modifiedCount: ${matched} }`);
+        },
+      },
+      {
+        key: 'pushPull',
+        label: '$push / $pull',
+        cmd: 'db.dummy.updateOne({ name: "RAM" }, { $push: { tags: "mongodb" } })',
+        run: () => {
+          let matched = 0;
+          setDocs((prev) =>
+            prev.map((d) => {
+              if (!matched && d.name === 'RAM') {
+                matched = 1;
+                return { ...d, tags: [...(d.tags || []), 'mongodb'] };
+              }
+              return d;
+            })
+          );
+          setLog(`{ acknowledged: true, matchedCount: ${matched}, modifiedCount: ${matched} }`);
+        },
+      },
+      {
+        key: 'updateManyLt',
+        label: 'updateMany($lt)',
+        cmd: 'db.dummy.updateMany({ age: { $lt: 30 } }, { $set: { age: 28 } })',
+        run: () => {
+          const count = docs.filter((d) => d.age < 30).length;
+          setDocs((prev) => prev.map((d) => (d.age < 30 ? { ...d, age: 28 } : d)));
+          setLog(`{ acknowledged: true, matchedCount: ${count}, modifiedCount: ${count} }`);
+        },
+      },
+    ],
+    delete: [
+      {
+        key: 'deleteOne',
+        label: 'deleteOne()',
+        cmd: 'db.dummy.deleteOne({ name: "RAM" })',
+        run: () => {
+          const idx = docs.findIndex((d) => d.name === 'RAM');
+          if (idx >= 0) setDocs((prev) => prev.filter((_, i) => i !== idx));
+          setLog(`{ acknowledged: true, deletedCount: ${idx >= 0 ? 1 : 0} }`);
+        },
+      },
+      {
+        key: 'deleteMany',
+        label: 'deleteMany($lt)',
+        cmd: 'db.dummy.deleteMany({ age: { $lt: 28 } })',
+        run: () => {
+          const delCount = docs.filter((d) => d.age < 28).length;
+          setDocs((prev) => prev.filter((d) => d.age >= 28));
+          setLog(`{ acknowledged: true, deletedCount: ${delCount} }`);
+        },
+      },
+      {
+        key: 'drop',
+        label: 'drop()',
+        cmd: 'db.dummy.drop()',
+        run: () => {
+          setDocs([]);
+          setLog('true  // collection "dummy" dropped');
+        },
+      },
+    ],
+  };
+
+  const tabOps = actions[tab];
+  const activeOp = tabOps.find((o) => o.key === opKey) || tabOps[0];
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Live MongoDB CRUD &amp; Query Operators Playground</div>
+          <p className="u2i-sub">Pick a CRUD category, run real commands, and watch the live <code>db.dummy</code> collection update.</p>
+        </div>
+        <button type="button" className="u2i-btn" onClick={() => { setDocs(initialDocs); setLog('// Collection reset to 3 initial documents'); }}>
+          Reset Collection
+        </button>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">Category</span>
+        <div className="u2i-seg">
+          {[
+            ['create', 'Create'],
+            ['read', 'Read + Query Ops'],
+            ['update', 'Update + Operators'],
+            ['delete', 'Delete'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u2i-seg-btn ${tab === k ? 'is-active' : ''}`}
+              onClick={() => {
+                setTab(k);
+                setOpKey(actions[k][0].key);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u2i-row">
+        <span className="u2i-label">Operation</span>
+        <div className="u2i-seg">
+          {tabOps.map((o) => (
+            <button key={o.key} type="button" className={`u2i-seg-btn ${activeOp.key === o.key ? 'is-active' : ''}`} onClick={() => setOpKey(o.key)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="u2i-btn u2i-btn-primary" onClick={activeOp.run}>
+          Execute in mongosh
+        </button>
+      </div>
+
+      <div className="u2i-grid-2">
+        <div className="u2i-term">
+          <div className="u2i-term-bar"><span>mongosh — command &amp; result</span></div>
+          <pre className="u2i-term-body">{`> ${activeOp.cmd}\n\n${log}`}</pre>
+        </div>
+        <div className="u2i-surface">
+          <div className="u2i-kicker">Live Collection: db.dummy ({docs.length} docs)</div>
+          <pre className="u2i-code">{JSON.stringify(docs, null, 2)}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SchemaDesignLab() {
+  const [rel, setRel] = useState('1to1');
+  const models = {
+    '1to1': {
+      label: '1:1 Embedded',
+      pros: 'Single query retrieves both student and permanent address; atomic update.',
+      doc: '{\n  StudentName: "Ishan",\n  StudentId: "123_2020",\n  Branch: "CSE",\n  PermanentAddress: { City: "Jaipur", PinCode: 302022 }\n}',
+    },
+    '1toN_emb': {
+      label: '1:N Embedded',
+      pros: 'All addresses stored in a bounded array inside one Student document—no $lookup join needed.',
+      doc: '{\n  StudentName: "Ishan",\n  Address: [\n    { Type: "Permanent", City: "Jaipur", PinCode: 302022 },\n    { Type: "Current", City: "Kota", PinCode: 324001 }\n  ]\n}',
+    },
+    '1toN_ref': {
+      label: '1:N Referenced',
+      pros: 'Smaller documents, avoids unbounded growth & duplication; connect via $lookup when needed.',
+      doc: '// students\n{ _id: "stu_1", StudentName: "Ishan" }\n\n// addresses\n{ _id: "addr_9", student_id: "stu_1", City: "Kota" }',
+    },
+    'MtoN': {
+      label: 'Many-to-Many',
+      pros: 'Online courses platform: each user buys many courses, and each course has many users.',
+      doc: '// user\n{ _id: "u1", name: "Ishan", courseIds: ["c10", "c20"] }\n\n// course\n{ _id: "c10", title: "MEAN Stack", studentIds: ["u1", "u2"] }',
+    },
+  };
+  const cur = models[rel];
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Schema Modeling Explorer: Embedding vs. Referencing</div>
+          <p className="u2i-sub">Compare 1:1, 1:N (Embedded vs. Referenced), and Many-to-Many document designs.</p>
+        </div>
+        <div className="u2i-seg">
+          {Object.entries(models).map(([k, v]) => (
+            <button key={k} type="button" className={`u2i-seg-btn ${rel === k ? 'is-active' : ''}`} onClick={() => setRel(k)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u2i-surface">
+        <div className="u2i-kicker">{cur.label}</div>
+        <p className="u2i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.pros}</p>
+        <pre className="u2i-code">{cur.doc}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function PipelineStagesExplorer() {
+  const [group, setGroup] = useState('stages');
+  const [activeKey, setActiveKey] = useState('$match');
+  const data = {
+    stages: {
+      $match: 'Filters documents (like find()) to reduce the number passed to the next stage.',
+      $project: 'Selects, reshapes, includes (1), or excludes (0) specific fields in output documents.',
+      $group: 'Groups input documents by a specified _id expression and applies accumulators.',
+      $sort: 'Sorts/rearranges documents (1 ascending, -1 descending).',
+      $skip: 'Skips the first n documents and passes the remaining documents forward.',
+      $limit: 'Limits the stream to the first n documents.',
+      $unwind: 'Deconstructs an array field to output one document per array element.',
+      $addFields: 'Adds new computed fields while preserving existing fields.',
+      $lookup: 'Performs a left outer join to another collection in the same database (from, localField, foreignField, as).',
+      $out: 'Writes resulting pipeline documents into a new (or replaced) collection.',
+    },
+    accumulators: {
+      $sum: 'Calculates the sum of numeric values for documents in each group.',
+      $count: 'Counts the total number of documents.',
+      $avg: 'Calculates the average of numeric values across documents.',
+      $min: 'Returns the minimum value among the documents.',
+      $max: 'Returns the maximum value among the documents.',
+      $first: 'Returns the value from the first document in each group.',
+      $last: 'Returns the value from the last document in each group.',
+    },
+  };
+  const items = data[group];
+  const curKey = items[activeKey] ? activeKey : Object.keys(items)[0];
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Pipeline Stages &amp; Accumulators Explorer</div>
+          <p className="u2i-sub">Switch between Stage Operators (10) and Group Accumulators (7).</p>
+        </div>
+        <div className="u2i-seg">
+          <button type="button" className={`u2i-seg-btn ${group === 'stages' ? 'is-active' : ''}`} onClick={() => { setGroup('stages'); setActiveKey('$match'); }}>
+            Stage Operators
+          </button>
+          <button type="button" className={`u2i-seg-btn ${group === 'accumulators' ? 'is-active' : ''}`} onClick={() => { setGroup('accumulators'); setActiveKey('$sum'); }}>
+            Accumulators
+          </button>
+        </div>
+      </div>
+      <div className="u2i-seg" style={{ marginBottom: '0.75rem' }}>
+        {Object.keys(items).map((k) => (
+          <button key={k} type="button" className={`u2i-seg-btn ${curKey === k ? 'is-active' : ''}`} onClick={() => setActiveKey(k)}>
+            {k}
+          </button>
+        ))}
+      </div>
+      <div className="u2i-surface">
+        <div className="u2i-kicker">{curKey}</div>
+        <p className="u2i-note" style={{ marginTop: 0 }}>{items[curKey]}</p>
+      </div>
+    </div>
+  );
+}
+
+export function AtomicModifyLab() {
+  const [method, setMethod] = useState('findOneAndUpdate');
+  const [returnDoc, setReturnDoc] = useState('after');
+
+  const original = { _id: 1, name: 'Alice', grade: 'B' };
+  const afterUpdate = { _id: 1, name: 'Alice', grade: 'A+' };
+  const afterReplace = { _id: 1, name: 'Alice', age: 24, grade: 'A-' };
+
+  const preview =
+    method === 'findOneAndUpdate'
+      ? {
+          cmd: `db.students.findOneAndUpdate(\n  { name: "Alice" },\n  { $set: { grade: "A+" } },\n  { returnDocument: "${returnDoc}" }\n)`,
+          ret: returnDoc === 'after' ? afterUpdate : original,
+          stored: afterUpdate,
+        }
+      : method === 'findOneAndReplace'
+      ? {
+          cmd: `db.students.findOneAndReplace(\n  { name: "Alice" },\n  { name: "Alice", age: 24, grade: "A-" },\n  { returnDocument: "${returnDoc}" }\n)`,
+          ret: returnDoc === 'after' ? afterReplace : original,
+          stored: afterReplace,
+        }
+      : {
+          cmd: 'db.students.findOneAndDelete({ name: "Alice" })',
+          ret: original,
+          stored: null,
+        };
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Interactive Atomic Find-and-Modify Lab</div>
+          <p className="u2i-sub">Compare what gets returned (<code>before</code> vs. <code>after</code>) vs. what remains stored in MongoDB.</p>
+        </div>
+        <div className="u2i-seg">
+          {['findOneAndUpdate', 'findOneAndReplace', 'findOneAndDelete'].map((m) => (
+            <button key={m} type="button" className={`u2i-seg-btn ${method === m ? 'is-active' : ''}`} onClick={() => setMethod(m)}>
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+      {method !== 'findOneAndDelete' && (
+        <div className="u2i-row">
+          <span className="u2i-label">returnDocument</span>
+          <div className="u2i-seg">
+            {['before', 'after'].map((opt) => (
+              <button key={opt} type="button" className={`u2i-seg-btn ${returnDoc === opt ? 'is-active' : ''}`} onClick={() => setReturnDoc(opt)}>
+                "{opt}"
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="u2i-grid-2">
+        <div className="u2i-term">
+          <div className="u2i-term-bar"><span>mongosh — query</span></div>
+          <pre className="u2i-term-body">{preview.cmd}</pre>
+        </div>
+        <div className="u2i-surface">
+          <div className="u2i-kicker">Returned Value vs. DB State</div>
+          <pre className="u2i-code">{`Returned:\n${JSON.stringify(preview.ret, null, 2)}\n\nStored in DB:\n${preview.stored ? JSON.stringify(preview.stored, null, 2) : 'null (deleted)'}`}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Unit2SelfCheck() {
+  const [picked, setPicked] = useState({});
+  const questions = [
+    {
+      q: 'What serialization format does MongoDB use internally to store documents?',
+      opts: ['Plain CSV', 'BSON (Binary JSON)', 'SQL Tables', 'YAML'],
+      ans: 1,
+      why: 'MongoDB stores JSON-like documents in BSON, adding types like Date, Binary, and ObjectId.',
+    },
+    {
+      q: 'Which update operator appends an element to an array field (or creates the array if missing)?',
+      opts: ['$set', '$inc', '$push', '$pull'],
+      ans: 2,
+      why: '$push adds an element to the end of an array field; $pull removes matching elements.',
+    },
+    {
+      q: 'Which aggregation stage performs a left outer join with another collection in the same database?',
+      opts: ['$unwind', '$lookup', '$project', '$out'],
+      ans: 1,
+      why: '$lookup joins documents from a target collection using from, localField, foreignField, and as.',
+    },
+  ];
+  const score = questions.reduce((sum, item, idx) => (picked[idx] === item.ans ? sum + 1 : sum), 0);
+
+  return (
+    <div className="u2i-box">
+      <div className="u2i-head">
+        <div>
+          <div className="u2i-title">Quick Self-Check</div>
+          <p className="u2i-sub">Score: {score} / {questions.length}</p>
+        </div>
+        <button type="button" className="u2i-btn" onClick={() => setPicked({})}>Reset</button>
+      </div>
+      {questions.map((item, qIdx) => {
+        const ansIdx = picked[qIdx];
+        return (
+          <div key={item.q} className="u2i-quiz-item">
+            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{qIdx + 1}. {item.q}</div>
+            {item.opts.map((opt, oIdx) => {
+              let cls = 'u2i-opt';
+              if (ansIdx !== undefined) {
+                if (oIdx === item.ans) cls += ' is-right';
+                else if (oIdx === ansIdx) cls += ' is-wrong';
+              }
+              return (
+                <button key={opt} type="button" className={cls} onClick={() => setPicked((p) => ({ ...p, [qIdx]: oIdx }))}>
+                  {opt}
+                </button>
+              );
+            })}
+            {ansIdx !== undefined && <p className="u2i-note">{item.why}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+<Unit2Styles />
+
+# Unit - 2
+:::info[TITLE]
+## MongoDB
+:::
+
+## 1. Introduction to NoSQL Databases
+
+### 1.1 Definition and Overview
+
+A **NoSQL database** refers to a **non-SQL** or **non-relational** database management system that stores and retrieves data using models other than the tabular relations model used in traditional relational databases (RDBMS).
+
+- **No Tables:** Data is not restricted to fixed rows and columns.
+- **Primary Domains:** Widely used for **big data** and **real-time web applications**.
+- **Core Differences from RDBMS:** Differs from relational databases in **data models**, **schema flexibility**, and **scalability options**.
+
+### 1.2 History & Types of NoSQL Databases
+
+```mermaid
+flowchart TD
+    A["Early 1970s: Flat File Systems"] -->|"Problem: No standards, hard to store and retrieve"| B["Relational Databases (E.F. Codd)"]
+    B -->|"Problem: Struggled to scale for Big Data"| C["NoSQL Databases"]
+```
+
+<NoSqlOverviewLab />
+
+### 1.3 Characteristics of NoSQL Databases
+
+- **Flexibility:** Schema-less design supports dynamic and evolving data models without predefined table structures.
+- **Scalability:** Built to **scale horizontally** across distributed servers to handle large data volumes and high traffic.
+- **Variety of Data Models:** Supports document-oriented, key-value, column-family, and graph data models.
+- **High Performance:** Optimized for high-throughput, read- and write-intensive workloads.
+
+### 1.4 Common Use Cases
+
+- Real-time Big Data Applications
+- Content Management Systems (CMS)
+- Mobile App Development
+- Web Applications
+- Internet of Things (IoT) Applications
+- Social Media Analytics
+
+## 2. Introduction to MongoDB
+
+### 2.1 Definition and Key Features
+
+**MongoDB** is a popular open-source, **NoSQL document-oriented database** designed for flexibility, scalability, and ease of development.
+
+- **NoSQL Architecture:** Not constrained by rigid relational tables or joins.
+- **Schema-less:** Documents within the same collection can have different fields and structures.
+- **Horizontal Scalability:** Distributes data across multiple servers (sharding) to handle large datasets.
+- **Rich Query Language:** Supports ad-hoc queries, field projections, indexing, and aggregation pipelines.
+- **High Performance:** Engineered for read- and write-intensive workloads.
+
+### 2.2 Document-Oriented Data Model and BSON Data Types
+
+MongoDB stores records as **BSON (Binary JSON)** documents (supporting extra types such as `Date`, `Binary`, and `ObjectId`) grouped into **collections** (conceptually equivalent to SQL tables, while documents correspond to rows and key-value pairs to columns).
+
+<BsonDataTypesLab />
+
+## 3. Installation and Configuration of MongoDB
+
+<MongoInstallGuide />
+
+:::warning[KEEP `mongod` RUNNING]
+Do **not** close the terminal running `mongod` while working in the shell. Closing the `mongod` process stops the database server and disconnects the client shell.
+:::
+
+:::note[LEGACY `mongo` VS. MODERN `mongosh`]
+The course slides demonstrate MongoDB 4.4 using the legacy `mongo` shell command. In MongoDB 6.0 and later, `mongo` was replaced by the modern **MongoDB Shell** (`mongosh`). All CRUD, indexing, and aggregation queries in these notes run identically in `mongosh`.
+:::
+
+## 4. CRUD Operations & Query Operators in MongoDB
+
+**CRUD** stands for **Create, Read, Update, and Delete**—plus database/collection setup (`use test;`, `db.createCollection("dummy")`), comparison operators (`$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`), and logical operators (`$and`, `$or`, `$nor`, `$not`).
+
+<MongoCrudPlayground />
+
+## 5. Indexing and Querying in MongoDB
+
+### 5.1 Purpose of Indexes
+
+Without indexes, MongoDB must perform a **collection scan**—scanning every document in a collection to find matches—which is inefficient on large datasets.
+
+```mermaid
+flowchart TD
+    Q["Query Executed"] --> Check{"Index exists on query field?"}
+    Check -->|"No"| Scan["Full Collection Scan (Reads every document)"]
+    Check -->|"Yes"| Idx["Index Traversal (Reads ordered key pointers)"]
+    Scan --> Result["Return Matching Documents"]
+    Idx --> Result
+```
+
+<IndexScanSimulator />
+
+- **Definition:** An **index** is a special data structure that stores a small portion of the collection's data (specific field values) in an ordered, easy-to-traverse form.
+- **Sort Order:** `1` specifies an **ascending** index; `-1` specifies a **descending** index.
+
+### 5.2 Creating Indexes (`createIndex`)
+
+- **Syntax:** `db.collectionName.createIndex({ KEY: 1 })`
+
+```javascript
+// Single-field ascending index on "title"
+db.dummy.createIndex({ title: 1 });
+
+// Compound index on multiple fields ("title" and "description")
+db.dummy.createIndex({ title: 1, description: 1 });
+```
+
+### 5.3 Dropping Indexes (`dropIndex`)
+
+Use `dropIndex()` to remove a specific index from a collection.
+
+- **Syntax:** `db.collectionName.dropIndex({ KEY: 1 })`
+
+```javascript
+db.dummy.dropIndex({ title: 1 });
+```
+
+{/* Note: Slide 38 shows a typo using createIndex in its dropIndex example; dropIndex() is the correct method. */}
+
+## 6. Schema Design and Data Modeling
+
+### 6.1 MongoDB Schema Design Principles
+
+Unlike relational schema design, MongoDB schema design has **no rigid formal process, algorithms, or normalization rules**. Two applications storing the exact same data may use completely different schemas depending on how they query and update that data:
+
+1. **Store the data** accurately for the domain.
+2. **Provide good query performance** aligned with application access patterns.
+3. **Require a reasonable amount of hardware** (memory, disk, and CPU).
+
+<SchemaDesignLab />
+
+:::tip[DATA DUPLICATION IN MONGODB]
+While referencing reduces data duplication, controlled duplication in MongoDB should **not** be avoided if embedding/duplicating fields results in faster reads and a better schema for the application.
+:::
+
+## 7. Aggregation Framework and Atomic Operations
+
+### 7.1 Overview of MongoDB Aggregation
+
+**Aggregation operations** process multiple data records/documents, group values together, and perform computations (such as sum, average, minimum, and maximum) to return computed results.
+
+MongoDB provides three ways to perform aggregation:
+
+1. **Aggregation Pipeline** (most common and flexible multi-stage approach)
+2. **Map-Reduce Function**
+3. **Single-Purpose Aggregation** (e.g., `count`, `distinct`)
+
+### 7.2 Aggregation Pipeline Flow
+
+An **aggregation pipeline** passes documents sequentially through a series of **stages**. The output documents of each stage become the input documents for the next stage.
+
+```mermaid
+flowchart TD
+    In["Input Collection: train documents"] --> S1["Stage 1: $match (class: 'first-class')"]
+    S1 --> S2["Stage 2: $group (_id: '$id', total: sum of '$fare')"]
+    S2 --> Out["Computed Result Documents"]
+```
+
+<AggregationPipelineLab />
+
+### 7.3 Pipeline Stages, Expressions & Accumulators
+
+Field expressions reference input fields by prefixing `$` (for example, `"$id"` and `"$fare"` in `{ _id: "$id", total: { $sum: "$fare" } }`).
+
+<PipelineStagesExplorer />
+
+### 7.4 Pipeline Examples
+
+**1. Filtering and Grouping (`$match` + `$group`):**
+
+```javascript
+db.dummy.aggregate([
+  // Stage 1: Keep documents with more than 1 like
+  { $match: { likes: { $gt: 1 } } },
+  // Stage 2: Group by category and sum likes
+  { $group: { _id: "$category", totalLikes: { $sum: "$likes" } } }
+]);
+```
+
+**2. Projection, Sorting, and Limiting (`$sort` + `$project` + `$limit`):**
+
+```javascript showLineNumbers
+// Project selected fields and limit to 5 restaurants
+db.restaurants.aggregate([
+  { $project: { name: 1, cuisine: 1, address: 1 } },
+  { $limit: 5 }
+]);
+
+// Top 5 listings by accommodation capacity
+db.listingsAndReviews.aggregate([
+  { $sort: { accommodates: -1 } },
+  { $project: { name: 1, accommodates: 1 } },
+  { $limit: 5 }
+]);
+
+// Filter houses, take 2, and project specific fields
+db.listingsAndReviews.aggregate([
+  { $match: { property_type: "House" } },
+  { $limit: 2 },
+  { $project: { name: 1, bedrooms: 1, price: 1 } }
+]);
+```
+
+**3. Computing New Fields (`$addFields`):**
+
+```javascript showLineNumbers
+db.restaurants.aggregate([
+  {
+    $addFields: {
+      avgGrade: { $avg: "$grades.score" }
+    }
+  },
+  {
+    $project: {
+      name: 1,
+      avgGrade: 1
+    }
+  }
+]);
+```
+
+**4. Joining Collections (`$lookup`):**
+
+`$lookup` performs a left outer join using four fields:
+- **`from`:** Target collection in the same database to join with.
+- **`localField`:** Field from the input (primary) collection documents.
+- **`foreignField`:** Matching field from the documents in the `from` collection.
+- **`as`:** Name of the new output array field containing the matched documents.
+
+```javascript showLineNumbers
+db.comments.aggregate([
+  {
+    $lookup: {
+      from: "movies",
+      localField: "movie_id",
+      foreignField: "_id",
+      as: "movie_details"
+    }
+  },
+  { $limit: 1 }
+]);
+```
+
+### 7.5 Atomic Single-Document Operations
+
+{/* Note: The presentation places these three methods under the Aggregation Pipeline slide header; functionally, they are atomic single-document collection methods. */}
+
+<AtomicModifyLab />
+
+<Unit2SelfCheck />
+
+:::tip[EXAM REVIEW]
+Focus on four core areas for exams: **(1)** NoSQL vs. RDBMS & BSON data types, **(2)** CRUD syntax (`insertOne`/`Many`, `find`/`findOne`, `updateOne`/`Many` with `$set`/`$inc`/`$push`/`$pull`, `deleteOne`/`Many`), **(3)** Schema design trade-offs (**Embedding** vs. **Referencing** with `$lookup`), and **(4)** Multi-stage **Aggregation Pipelines** (`$match`, `$group`, `$project`, `$sort`, `$unwind`, `$lookup`).
+:::

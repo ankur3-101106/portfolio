@@ -1,0 +1,1653 @@
+---
+title: Unit - 1 (Interactive)
+sidebar_position: 1
+description: Introduction to frontend and backend web development, databases, MEAN stack architecture, Angular setup, and basic page-design principles with inline interactive React widgets.
+keywords:
+  - web development
+  - frontend and backend
+  - MEAN stack
+  - Angular and Express
+  - MongoDB
+  - Angular CLI setup
+authors: [ankur]
+---
+
+{/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
+{/* Self-contained interactive MDX: all React state and scoped CSS live inside this file with zero src/ dependencies. */}
+
+import { useState } from 'react';
+
+export function Unit1Styles() {
+  return (
+    <style>{`
+      .u1i-box {
+        margin: 1.15rem 0 1.65rem;
+        padding: 1.1rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-surface-color, var(--ifm-card-background-color));
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+      }
+      html[data-theme='dark'] .u1i-box {
+        border-color: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+      .u1i-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.9rem;
+      }
+      .u1i-title {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ifm-heading-color);
+      }
+      .u1i-sub {
+        margin: 0.18rem 0 0;
+        font-size: 0.83rem;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u1i-seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 10px;
+        background: var(--ifm-color-emphasis-100);
+        border: 1px solid var(--ifm-color-emphasis-200);
+      }
+      html[data-theme='dark'] .u1i-seg {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .u1i-seg-btn {
+        appearance: none;
+        border: none;
+        border-radius: 7px;
+        padding: 0.36rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: transparent;
+        color: var(--ifm-color-emphasis-700);
+        cursor: pointer;
+        transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .u1i-seg-btn:hover {
+        color: var(--ifm-color-primary);
+      }
+      .u1i-seg-btn.is-active {
+        background: var(--ifm-background-color);
+        color: var(--ifm-color-primary);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      }
+      html[data-theme='dark'] .u1i-seg-btn.is-active {
+        background: rgba(59, 196, 246, 0.14);
+        color: var(--ifm-color-primary);
+        box-shadow: none;
+      }
+      .u1i-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .u1i-surface {
+        border-radius: 9px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        padding: 0.85rem 0.95rem;
+      }
+      html[data-theme='dark'] .u1i-surface {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .u1i-kicker {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--ifm-color-primary);
+        margin-bottom: 0.45rem;
+      }
+      .u1i-code {
+        margin: 0;
+        padding: 0.78rem 0.9rem;
+        border-radius: 8px;
+        background: var(--ifm-code-background);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.8rem;
+        line-height: 1.58;
+        font-variant-ligatures: none;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u1i-term {
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        background: #0d1117;
+        color: #e6edf3;
+      }
+      html[data-theme='dark'] .u1i-term {
+        border-color: rgba(255, 255, 255, 0.12);
+        background: #05080c;
+      }
+      .u1i-term-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.42rem 0.75rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.73rem;
+        color: #9da7b3;
+      }
+      .u1i-term-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .u1i-term-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .u1i-term-body {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        background: transparent;
+        color: #e6edf3;
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        font-variant-ligatures: none;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u1i-note {
+        margin: 0.55rem 0 0;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: var(--ifm-color-emphasis-700);
+      }
+      .u1i-btn {
+        appearance: none;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        border-radius: 7px;
+        padding: 0.38rem 0.8rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+      .u1i-btn:hover:not(:disabled) {
+        border-color: var(--ifm-color-primary);
+        color: var(--ifm-color-primary);
+      }
+      .u1i-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .u1i-btn-primary {
+        border-color: var(--ifm-color-primary);
+        background: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+      html[data-theme='dark'] .u1i-btn-primary {
+        color: #06131a;
+      }
+      .u1i-btn-primary:hover:not(:disabled) {
+        opacity: 0.92;
+        color: #ffffff;
+      }
+      html[data-theme='dark'] .u1i-btn-primary:hover:not(:disabled) {
+        color: #06131a;
+      }
+      .u1i-vp-frame {
+        margin: 0.25rem auto 0;
+        border-radius: 10px;
+        border: 1.5px solid var(--ifm-color-primary);
+        padding: 0.85rem;
+        background: var(--ifm-background-color);
+        transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .u1i-vp-grid {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .u1i-vp-col {
+        padding: 0.65rem 0.75rem;
+        border-radius: 7px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        background: var(--ifm-color-emphasis-100);
+        border: 1px solid var(--ifm-color-emphasis-200);
+      }
+      html[data-theme='dark'] .u1i-vp-col {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .u1i-catalog {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        gap: 0.65rem;
+      }
+      .u1i-chip-card {
+        border-radius: 9px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        padding: 0.7rem 0.8rem;
+        background: var(--ifm-background-color);
+        transition: border-color 0.16s ease, transform 0.16s ease;
+      }
+      .u1i-chip-card:hover {
+        border-color: var(--ifm-color-primary);
+        transform: translateY(-1px);
+      }
+      html[data-theme='dark'] .u1i-chip-card {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .u1i-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+        gap: 0.45rem;
+        margin-bottom: 0.8rem;
+      }
+      .u1i-step {
+        appearance: none;
+        text-align: left;
+        border-radius: 8px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        padding: 0.5rem 0.65rem;
+        font-size: 0.78rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color 0.16s ease, background 0.16s ease;
+      }
+      .u1i-step.is-active {
+        border-color: var(--ifm-color-primary);
+        background: rgba(194, 65, 12, 0.07);
+      }
+      html[data-theme='dark'] .u1i-step.is-active {
+        background: rgba(59, 196, 246, 0.1);
+      }
+      .u1i-quiz-item + .u1i-quiz-item {
+        margin-top: 0.9rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--ifm-color-emphasis-200);
+      }
+      .u1i-opt {
+        appearance: none;
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-top: 0.38rem;
+        padding: 0.48rem 0.72rem;
+        border-radius: 7px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        font-size: 0.84rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .u1i-opt:hover {
+        border-color: var(--ifm-color-primary);
+      }
+      .u1i-opt.is-right {
+        border-color: #16a34a;
+        background: rgba(22, 163, 74, 0.12);
+      }
+      .u1i-opt.is-wrong {
+        border-color: #dc2626;
+        background: rgba(220, 38, 38, 0.12);
+      }
+      .u1i-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.65rem;
+      }
+      .u1i-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        min-width: 92px;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u1i-progress {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--ifm-color-emphasis-200);
+        overflow: hidden;
+        margin: 0.25rem 0 0.85rem;
+      }
+      .u1i-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--ifm-color-primary);
+        transition: width 0.22s ease;
+      }
+      .u1i-code-wrap {
+        position: relative;
+      }
+      .u1i-copy {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 5px;
+        padding: 0.16rem 0.52rem;
+        font-size: 0.71rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: rgba(255, 255, 255, 0.06);
+        color: #e6edf3;
+        cursor: pointer;
+      }
+      .u1i-copy:hover {
+        border-color: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+      .u1i-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--ifm-font-color-base);
+      }
+      .u1i-step-done {
+        border-color: #16a34a !important;
+      }
+      .u1i-input {
+        width: 100%;
+        padding: 0.42rem 0.62rem;
+        border-radius: 6px;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        font-size: 0.83rem;
+        font-family: inherit;
+      }
+      .u1i-input:focus {
+        outline: none;
+        border-color: var(--ifm-color-primary);
+      }
+      .u1i-badge-ok {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(22, 163, 74, 0.14);
+        color: #16a34a;
+      }
+      .u1i-badge-err {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(220, 38, 38, 0.14);
+        color: #dc2626;
+      }
+    `}</style>
+  );
+}
+
+export function WebLayerPlayground() {
+  const [layer, setLayer] = useState('backend');
+  const [email, setEmail] = useState('ankur@parul.edu');
+  const [dbRows, setDbRows] = useState([
+    { id: 1, email: 'riya@parul.edu' },
+  ]);
+  const [status, setStatus] = useState(null);
+
+  const layers = {
+    html: {
+      tab: 'HTML',
+      code: '<form>\n  <label for="email">Email</label>\n  <input id="email" type="email" value="ankur@parul.edu" />\n  <button type="submit">Submit</button>\n</form>',
+      caption: 'Semantic structure only: input and button without styling or click handling.',
+    },
+    css: {
+      tab: '+ CSS',
+      code: '.form-card { padding: 14px; border-radius: 10px; }\n.submit-btn { background: #c2410c; color: #fff; }',
+      caption: 'Presentation added: colors, spacing, typography, and layout applied in the browser.',
+    },
+    js: {
+      tab: '+ JavaScript',
+      code: 'form.addEventListener("submit", (e) => {\n  e.preventDefault();\n  if (!email.includes("@")) return showError("Invalid email");\n  showStatus("Validated in browser!");\n});',
+      caption: 'Client-side behavior: validates the input right in the browser before any network call.',
+    },
+    backend: {
+      tab: '+ Backend & DB',
+      code: 'app.post("/api/subscribe", (req, res) => {\n  if (!req.body.email.includes("@")) return res.status(400).json({ error: "Invalid email" });\n  db.subscribers.push({ id: nextId++, email: req.body.email });\n  res.status(201).json({ ok: true });\n});',
+      caption: 'Full data flow: Frontend sends HTTP POST -> Backend validates -> Database stores row -> HTTP response updates UI.',
+    },
+  };
+
+  const active = layers[layer];
+  const isStyled = layer !== 'html';
+  const canInteract = layer === 'js' || layer === 'backend';
+
+  const handleSubmit = () => {
+    const trimmed = email.trim();
+    const valid = trimmed.includes('@') && trimmed.includes('.');
+    if (layer === 'js') {
+      setStatus(
+        valid
+          ? { ok: true, text: `Browser JS validated "${trimmed}" (not saved to DB yet).` }
+          : { ok: false, text: 'Client validation failed: enter a valid email address.' }
+      );
+      return;
+    }
+    if (layer === 'backend') {
+      if (!valid) {
+        setStatus({ ok: false, text: 'HTTP 400 Bad Request: backend rejected invalid email.' });
+        return;
+      }
+      setDbRows((prev) => [...prev, { id: prev.length + 1, email: trimmed }]);
+      setStatus({ ok: true, text: `HTTP 201 Created: saved "${trimmed}" to Database.` });
+    }
+  };
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Live Data Flow: Frontend &harr; Backend &harr; Database</div>
+          <p className="u1i-sub">Edit the email, switch layers, and click Submit to see live validation and database writes.</p>
+        </div>
+        <div className="u1i-seg" role="tablist" aria-label="Web layer selector">
+          {Object.entries(layers).map(([key, item]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={layer === key}
+              className={`u1i-seg-btn ${layer === key ? 'is-active' : ''}`}
+              onClick={() => {
+                setLayer(key);
+                setStatus(null);
+              }}
+            >
+              {item.tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u1i-grid-2">
+        <div className="u1i-surface">
+          <div className="u1i-kicker">Active Layer Code ({active.tab})</div>
+          <pre className="u1i-code">{active.code}</pre>
+          <p className="u1i-note">{active.caption}</p>
+        </div>
+        <div className="u1i-surface">
+          <div className="u1i-kicker">Live Browser &amp; Database State</div>
+          <div
+            style={
+              isStyled
+                ? {
+                    padding: '0.8rem',
+                    borderRadius: '9px',
+                    border: '1px solid var(--ifm-color-emphasis-200)',
+                    display: 'grid',
+                    gap: '0.55rem',
+                  }
+                : { display: 'grid', gap: '0.45rem', fontFamily: 'serif' }
+            }
+          >
+            <div style={{ fontWeight: isStyled ? 700 : 400, fontSize: '0.88rem' }}>
+              Subscriber Form (try an invalid email too!)
+            </div>
+            <input
+              type="text"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-label="Editable email"
+              className={isStyled ? 'u1i-input' : ''}
+              style={isStyled ? undefined : { maxWidth: '210px', padding: '2px 4px' }}
+            />
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <button
+                type="button"
+                className={isStyled ? 'u1i-btn u1i-btn-primary' : ''}
+                onClick={handleSubmit}
+              >
+                {layer === 'backend' ? 'POST /api/subscribe' : 'Submit'}
+              </button>
+              {status && (
+                <span className={status.ok ? 'u1i-badge-ok' : 'u1i-badge-err'}>
+                  {status.ok ? '201 / OK' : '400 / Error'}
+                </span>
+              )}
+            </div>
+            <div className="u1i-note" style={{ marginTop: 0 }}>
+              {!canInteract && (layer === 'html' ? 'Plain HTML only (no CSS or JS).' : 'CSS applied — click has no behavior yet.')}
+              {canInteract && (status ? status.text : 'Click the button above to trigger this layer.')}
+            </div>
+            {layer === 'backend' && (
+              <div style={{ marginTop: '0.2rem' }}>
+                <div className="u1i-kicker" style={{ marginBottom: '0.25rem' }}>
+                  Stored Database Rows ({dbRows.length})
+                </div>
+                <pre className="u1i-code">{JSON.stringify(dbRows, null, 2)}</pre>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ResponsiveGridDemo() {
+  const [bp, setBp] = useState('desktop');
+  const presets = {
+    mobile: { label: 'Mobile (col-12)', width: '320px', cols: '1fr', desc: 'Stacked 1-column layout for phone viewports.' },
+    tablet: { label: 'Tablet (col-md-6)', width: '520px', cols: 'repeat(2, 1fr)', desc: '2-column grid for medium tablet viewports.' },
+    desktop: { label: 'Desktop (col-lg-4)', width: '100%', cols: 'repeat(3, 1fr)', desc: '3-column layout for full desktop viewports.' },
+  };
+  const cur = presets[bp];
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Interactive Breakpoint Preview</div>
+          <p className="u1i-sub">{cur.desc}</p>
+        </div>
+        <div className="u1i-seg">
+          {Object.entries(presets).map(([k, v]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u1i-seg-btn ${bp === k ? 'is-active' : ''}`}
+              onClick={() => setBp(k)}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u1i-vp-frame" style={{ maxWidth: cur.width }}>
+        <div className="u1i-vp-grid" style={{ gridTemplateColumns: cur.cols }}>
+          <div className="u1i-vp-col">Header &amp; Nav</div>
+          <div className="u1i-vp-col">Primary Content</div>
+          <div className="u1i-vp-col">Sidebar Info</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TechStackFilter() {
+  const [cat, setCat] = useState('all');
+  const items = [
+    { name: 'Angular (@angular/cli)', group: 'frontend', note: 'Component-based frontend framework scaffolded and served with Angular CLI.' },
+    { name: 'React & Next.js', group: 'frontend', note: 'UI component library (React) and full-stack React framework (Next.js).' },
+    { name: 'Vue', group: 'frontend', note: 'Reactive frontend framework (used in MEVN).' },
+    { name: 'Bootstrap & Material UI', group: 'frontend', note: 'Responsive CSS framework (Bootstrap 4/5) and React UI components (Material UI).' },
+    { name: 'Node.js', group: 'backend', note: 'Cross-platform runtime executing JS outside the browser.' },
+    { name: 'Express & NestJS', group: 'backend', note: 'Node.js backend frameworks for routing and API endpoints.' },
+    { name: 'Django, Laravel & Spring', group: 'backend', note: 'Backend frameworks for Python, PHP, and Java respectively.' },
+    { name: 'MongoDB & NoSQL', group: 'db', note: 'MongoDB (documents), Redis (key-value), Neo4j (graphs), Cassandra/HBase/Bigtable, CouchDB.' },
+    { name: 'MySQL, PostgreSQL, Oracle, MSSQL', group: 'db', note: 'Relational SQL databases storing tabular relations.' },
+  ];
+  const shown = items.filter((i) => (cat === 'all' ? true : i.group === cat));
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Stack Directory Filter ({shown.length} items)</div>
+          <p className="u1i-sub">Filter the frameworks, runtimes, and databases mentioned in Unit 1.</p>
+        </div>
+        <div className="u1i-seg">
+          {[
+            ['all', 'All'],
+            ['frontend', 'Frontend'],
+            ['backend', 'Backend'],
+            ['db', 'Databases'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u1i-seg-btn ${cat === k ? 'is-active' : ''}`}
+              onClick={() => setCat(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u1i-catalog">
+        {shown.map((item) => (
+          <div key={item.name} className="u1i-chip-card">
+            <div className="u1i-kicker" style={{ marginBottom: '0.2rem' }}>{item.group}</div>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '0.22rem' }}>{item.name}</div>
+            <div className="u1i-note" style={{ margin: 0 }}>{item.note}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function MeanFlowSimulator() {
+  const [stack, setStack] = useState('MEAN');
+  const [method, setMethod] = useState('POST');
+  const [title, setTitle] = useState('Campus Hackathon');
+  const [author, setAuthor] = useState('Riya');
+  const [step, setStep] = useState(0);
+  const [collection, setCollection] = useState([
+    { _id: 'ObjectId("66f1a01b")', title: 'Tech Talk', author: 'Aarav', createdAt: 'ISODate("2026-03-01T10:00Z")' },
+  ]);
+  const [lastResult, setLastResult] = useState(null);
+
+  const uiMap = { MEAN: 'Angular', MERN: 'React', MEVN: 'Vue' };
+  const isPost = method === 'POST';
+  const payloadValid = !isPost || (title.trim().length > 0 && author.trim().length > 0);
+
+  const runLiveRequest = () => {
+    if (!isPost) {
+      setLastResult({
+        ok: true,
+        http: '200 OK',
+        resJson: JSON.stringify({ count: collection.length, data: collection }, null, 2),
+      });
+      setStep(4);
+      return;
+    }
+    if (!payloadValid) {
+      setLastResult({
+        ok: false,
+        http: '400 Bad Request',
+        resJson: JSON.stringify({ error: 'Validation failed: title and author are required' }, null, 2),
+      });
+      setStep(2);
+      return;
+    }
+    const hex = (1000 + collection.length * 137).toString(16);
+    const newDoc = {
+      _id: `ObjectId("66f1a${hex}")`,
+      title: title.trim(),
+      author: author.trim(),
+      createdAt: 'ISODate("2026-03-02T14:30Z")',
+    };
+    const nextDocs = [...collection, newDoc];
+    setCollection(nextDocs);
+    setLastResult({
+      ok: true,
+      http: '201 Created',
+      resJson: JSON.stringify({ saved: true, document: newDoc }, null, 2),
+    });
+    setStep(4);
+  };
+
+  const steps = [
+    {
+      title: '1. User Action',
+      actor: 'User in Browser',
+      desc: isPost
+        ? `User submits title="${title || '(empty)'}" and author="${author || '(empty)'}".`
+        : 'User opens the Events page to fetch existing records.',
+      snippet: isPost
+        ? JSON.stringify({ title, author }, null, 2)
+        : 'Click "Load Events" -> triggers GET /api/events',
+    },
+    {
+      title: '2. Frontend Request',
+      actor: `${uiMap[stack]} Frontend`,
+      desc: `Sends an async HTTP ${method} request via fetch/XHR without reloading the page.`,
+      snippet: isPost
+        ? `fetch("/api/events", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: ${JSON.stringify(JSON.stringify({ title, author }))}\n})`
+        : 'fetch("/api/events", { method: "GET" })',
+    },
+    {
+      title: '3. Express Validation',
+      actor: 'Express on Node.js',
+      desc: payloadValid
+        ? 'Express matches the route, validates the JSON payload, and passes control to MongoDB.'
+        : 'Validation failed! Express rejects the request with HTTP 400 before writing to MongoDB.',
+      snippet: isPost
+        ? payloadValid
+          ? '✓ Validation passed -> forwarding to db.events.insertOne(...)'
+          : '✗ HTTP 400: { error: "title and author are required" }'
+        : 'app.get("/api/events", async (req, res) => db.events.find())',
+    },
+    {
+      title: '4. MongoDB (BSON)',
+      actor: 'MongoDB Collection',
+      desc: payloadValid
+        ? isPost
+          ? 'Stores the document internally in BSON with ObjectId and Date types.'
+          : 'Queries BSON documents from the events collection.'
+        : 'Skipped: invalid payloads never reach MongoDB.',
+      snippet: JSON.stringify(collection, null, 2),
+    },
+    {
+      title: '5. JSON Response & UI',
+      actor: `${uiMap[stack]} <- Express`,
+      desc: 'Express serializes the result back as JSON and the frontend updates the UI list.',
+      snippet: lastResult
+        ? `HTTP ${lastResult.http}\n${lastResult.resJson}`
+        : `HTTP ${isPost ? '201 Created' : '200 OK'} -> UI renders ${collection.length} event(s)`,
+    },
+  ];
+
+  const cur = steps[step];
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Live {stack} End-to-End Simulator</div>
+          <p className="u1i-sub">
+            Test real {method} requests through {uiMap[stack]} &rarr; Express (Node.js) &rarr; MongoDB (BSON). Clear a field to test validation!
+          </p>
+        </div>
+        <div className="u1i-seg">
+          {['MEAN', 'MERN', 'MEVN'].map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={`u1i-seg-btn ${stack === v ? 'is-active' : ''}`}
+              onClick={() => setStack(v)}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u1i-row">
+        <span className="u1i-label">Request</span>
+        <div className="u1i-seg">
+          {['POST', 'GET'].map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`u1i-seg-btn ${method === m ? 'is-active' : ''}`}
+              onClick={() => {
+                setMethod(m);
+                setStep(0);
+              }}
+            >
+              {m} /api/events
+            </button>
+          ))}
+        </div>
+        <button type="button" className="u1i-btn u1i-btn-primary" onClick={runLiveRequest}>
+          Execute {method} Flow
+        </button>
+      </div>
+
+      {isPost && (
+        <div className="u1i-grid-2" style={{ marginBottom: '0.75rem' }}>
+          <div>
+            <div className="u1i-kicker" style={{ marginBottom: '0.25rem' }}>Event Title</div>
+            <input
+              type="text"
+              className="u1i-input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Leave empty to trigger 400 error"
+            />
+          </div>
+          <div>
+            <div className="u1i-kicker" style={{ marginBottom: '0.25rem' }}>Author</div>
+            <input
+              type="text"
+              className="u1i-input"
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="Leave empty to trigger 400 error"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="u1i-steps">
+        {steps.map((s, idx) => (
+          <button
+            key={s.title}
+            type="button"
+            className={`u1i-step ${step === idx ? 'is-active' : ''}`}
+            onClick={() => setStep(idx)}
+          >
+            <div style={{ fontWeight: 700 }}>{s.title}</div>
+            <div style={{ fontSize: '0.73rem', opacity: 0.78 }}>{s.actor}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="u1i-surface">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="u1i-kicker" style={{ marginBottom: '0.25rem' }}>{cur.actor}</div>
+          {lastResult && (
+            <span className={lastResult.ok ? 'u1i-badge-ok' : 'u1i-badge-err'}>
+              {lastResult.http}
+            </span>
+          )}
+        </div>
+        <p className="u1i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.desc}</p>
+        <pre className="u1i-code">{cur.snippet}</pre>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem' }}>
+        <button type="button" className="u1i-btn" disabled={step === 0} onClick={() => setStep((i) => i - 1)}>
+          Previous
+        </button>
+        <span className="u1i-note" style={{ margin: 0, fontWeight: 600 }}>
+          Step {step + 1} / {steps.length} &middot; Collection size: {collection.length}
+        </span>
+        <button type="button" className="u1i-btn" disabled={step === steps.length - 1} onClick={() => setStep((i) => i + 1)}>
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function DesignPrinciplesDemo() {
+  const [accessible, setAccessible] = useState(true);
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Visual Comparison: Page-Design Principles</div>
+          <p className="u1i-sub">Toggle contrast, hierarchy, and spacing to compare readability.</p>
+        </div>
+        <div className="u1i-seg">
+          <button
+            type="button"
+            className={`u1i-seg-btn ${accessible ? 'is-active' : ''}`}
+            onClick={() => setAccessible(true)}
+          >
+            Clear &amp; Readable
+          </button>
+          <button
+            type="button"
+            className={`u1i-seg-btn ${!accessible ? 'is-active' : ''}`}
+            onClick={() => setAccessible(false)}
+          >
+            Low Contrast &amp; Cramped
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="u1i-surface"
+        style={
+          accessible
+            ? { padding: '1rem 1.15rem', lineHeight: 1.55 }
+            : {
+                padding: '0.35rem 0.5rem',
+                lineHeight: 1.15,
+                opacity: 0.42,
+                letterSpacing: '0.06em',
+              }
+        }
+      >
+        <div style={{ fontWeight: 700, fontSize: accessible ? '1rem' : '0.84rem', marginBottom: '0.3rem' }}>
+          {accessible ? 'Structured Course Overview' : 'unstructured course overview'}
+        </div>
+        <p style={{ margin: 0, fontSize: accessible ? '0.86rem' : '0.76rem' }}>
+          {accessible
+            ? 'Strong color contrast, legible type scale, consistent spacing, and clear hierarchy let readers scan notes effortlessly.'
+            : 'Weak contrast, tiny mismatched type, and cramped margins make even simple text tiring to read.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function Unit1SelfCheck() {
+  const [picked, setPicked] = useState({});
+  const questions = [
+    {
+      q: 'Which component in the MEAN stack routes HTTP requests and builds API responses?',
+      opts: ['MongoDB', 'Express.js', 'Angular', 'Bootstrap'],
+      ans: 1,
+      why: 'Express.js runs on Node.js to route HTTP methods/URLs and return responses.',
+    },
+    {
+      q: 'What is the difference between JSON and BSON in the MEAN stack data flow?',
+      opts: [
+        'JSON is used over HTTP; MongoDB stores documents in BSON',
+        'BSON is only for Angular templates',
+        'JSON is strictly for SQL databases',
+        'There is no difference',
+      ],
+      ans: 0,
+      why: 'Clients and Express exchange JSON over HTTP, while MongoDB persists documents in BSON.',
+    },
+    {
+      q: 'Which technologies replace Angular in MERN and MEVN respectively?',
+      opts: ['Django and Spring', 'React and Vue', 'NestJS and Laravel', 'Redis and Neo4j'],
+      ans: 1,
+      why: 'MERN uses React and MEVN uses Vue as the frontend layer.',
+    },
+  ];
+
+  const score = questions.reduce((sum, item, idx) => (picked[idx] === item.ans ? sum + 1 : sum), 0);
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Quick Self-Check</div>
+          <p className="u1i-sub">Score: {score} / {questions.length}</p>
+        </div>
+        <button type="button" className="u1i-btn" onClick={() => setPicked({})}>
+          Reset
+        </button>
+      </div>
+
+      {questions.map((item, qIdx) => {
+        const ansIdx = picked[qIdx];
+        return (
+          <div key={item.q} className="u1i-quiz-item">
+            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+              {qIdx + 1}. {item.q}
+            </div>
+            {item.opts.map((opt, oIdx) => {
+              let cls = 'u1i-opt';
+              if (ansIdx !== undefined) {
+                if (oIdx === item.ans) cls += ' is-right';
+                else if (oIdx === ansIdx) cls += ' is-wrong';
+              }
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className={cls}
+                  onClick={() => setPicked((p) => ({ ...p, [qIdx]: oIdx }))}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+            {ansIdx !== undefined && <p className="u1i-note">{item.why}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function FrontendBackendCompare() {
+  const [side, setSide] = useState('frontend');
+  const details = {
+    frontend: {
+      title: 'Frontend (Client Side)',
+      role: 'Interface the user sees and interacts with directly inside the browser.',
+      components: ['HTML (structure)', 'CSS (styling & layout)', 'JavaScript (behavior)', 'UI Frameworks (Angular, React, Vue, Bootstrap, Material UI)'],
+      example: 'Rendering a sign-up form, checking format in the browser, and displaying API responses.',
+    },
+    backend: {
+      title: 'Backend (Server Side)',
+      role: 'Processes requests, runs business logic, and manages persistent data.',
+      components: ['Server (HTTP request/response)', 'Application (routes & rules)', 'Database (SQL & NoSQL storage)', 'Runtimes & Frameworks (Node.js, Express, NestJS, Django, Laravel, Spring)'],
+      example: 'Validating submitted form data, saving it to MongoDB/PostgreSQL, and returning JSON.',
+    },
+  };
+  const cur = details[side];
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Frontend vs. Backend Classification</div>
+          <p className="u1i-sub">Switch sides to compare role, stack components, and concrete examples.</p>
+        </div>
+        <div className="u1i-seg">
+          <button
+            type="button"
+            className={`u1i-seg-btn ${side === 'frontend' ? 'is-active' : ''}`}
+            onClick={() => setSide('frontend')}
+          >
+            Frontend (Client)
+          </button>
+          <button
+            type="button"
+            className={`u1i-seg-btn ${side === 'backend' ? 'is-active' : ''}`}
+            onClick={() => setSide('backend')}
+          >
+            Backend (Server)
+          </button>
+        </div>
+      </div>
+      <div className="u1i-surface">
+        <div className="u1i-kicker">{cur.title}</div>
+        <p className="u1i-note" style={{ marginTop: 0 }}><strong>Role:</strong> {cur.role}</p>
+        <p className="u1i-note"><strong>Example:</strong> {cur.example}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.65rem' }}>
+          {cur.components.map((c) => (
+            <span key={c} className="u1i-badge-ok" style={{ background: 'var(--ifm-color-emphasis-100)', color: 'var(--ifm-font-color-base)' }}>
+              {c}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function BackendArchitectureExplorer() {
+  const [tier, setTier] = useState('server');
+  const tiers = {
+    server: {
+      title: '1. Server Layer',
+      desc: 'Listens on a network port, receives incoming HTTP requests, and sends responses back to clients.',
+      examples: 'Node.js HTTP / Express server listening on port 3000.',
+    },
+    application: {
+      title: '2. Application Layer',
+      desc: 'Processes requests, validates input, applies business rules, and exposes API endpoints.',
+      examples: 'Languages & runtimes: PHP, Java, Python, Node.js (with Bun as alt JS tooling). Frameworks: Express, NestJS, Django, Laravel, Spring.',
+    },
+    database: {
+      title: '3. Database Layer',
+      desc: 'Persists and retrieves structured or semi-structured application data reliably.',
+      examples: 'NoSQL (MongoDB documents, Redis key-value, Neo4j graphs, Cassandra/HBase/Bigtable, CouchDB) vs. SQL (MySQL, Oracle, PostgreSQL, MSSQL).',
+    },
+  };
+  const cur = tiers[tier];
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Interactive Backend Architecture (3-Part Model)</div>
+          <p className="u1i-sub">Click each backend tier to inspect responsibilities, languages, frameworks, and database models.</p>
+        </div>
+      </div>
+      <div className="u1i-steps">
+        {Object.entries(tiers).map(([k, v]) => (
+          <button
+            key={k}
+            type="button"
+            className={`u1i-step ${tier === k ? 'is-active' : ''}`}
+            onClick={() => setTier(k)}
+          >
+            <div style={{ fontWeight: 700 }}>{v.title}</div>
+          </button>
+        ))}
+      </div>
+      <div className="u1i-surface">
+        <div className="u1i-kicker">{cur.title}</div>
+        <p className="u1i-note" style={{ marginTop: 0 }}>{cur.desc}</p>
+        <p className="u1i-note"><strong>Technologies:</strong> {cur.examples}</p>
+      </div>
+    </div>
+  );
+}
+
+export function MeanLayersExplorer() {
+  const [layer, setLayer] = useState('M');
+  const layers = {
+    M: { letter: 'M', tech: 'MongoDB', role: 'Database', desc: 'Stores application data (profiles, content, comments, uploads, events) as BSON documents.' },
+    E: { letter: 'E', tech: 'Express.js', role: 'Server Framework', desc: 'Runs on Node.js, maps incoming GET/POST URLs to handlers, validates payloads, and returns JSON.' },
+    A: { letter: 'A', tech: 'Angular (@angular/cli)', role: 'Frontend (MERN: React, MEVN: Vue)', desc: 'Builds dynamic client interfaces, handles form validation, localization, and calls APIs via fetch/XHR.' },
+    N: { letter: 'N', tech: 'Node.js', role: 'Server Runtime', desc: 'Executes JavaScript on the server outside the browser.' },
+  };
+  const cur = layers[layer];
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">MEAN Stack Layer Explorer</div>
+          <p className="u1i-sub">Select any letter in M-E-A-N to inspect its layer, technology, and responsibility.</p>
+        </div>
+        <div className="u1i-seg">
+          {Object.values(layers).map((item) => (
+            <button
+              key={item.letter}
+              type="button"
+              className={`u1i-seg-btn ${layer === item.letter ? 'is-active' : ''}`}
+              onClick={() => setLayer(item.letter)}
+            >
+              {item.letter} &middot; {item.tech.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u1i-surface">
+        <div className="u1i-kicker">{cur.role}</div>
+        <div style={{ fontWeight: 700, fontSize: '0.94rem', marginBottom: '0.25rem' }}>{cur.tech}</div>
+        <p className="u1i-note" style={{ marginTop: 0 }}>{cur.desc}</p>
+      </div>
+    </div>
+  );
+}
+
+export function InteractiveInstallGuide() {
+  const [os, setOs] = useState('windows');
+  const [winTool, setWinTool] = useState('installer');
+  const [distro, setDistro] = useState('deb');
+  const [useNodeSource, setUseNodeSource] = useState(true);
+  const [runtime, setRuntime] = useState('node');
+  const [ssr, setSsr] = useState(false);
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState({});
+  const [copied, setCopied] = useState(false);
+
+  const winOptions = {
+    installer: {
+      label: 'Installer / Script',
+      shell: 'Windows GUI + PowerShell',
+      note: 'Install Node.js LTS (.msi from nodejs.org) and VS Code (.exe from code.visualstudio.com) via GUI wizards.',
+      nodeCmd: '# 1. Run Node.js LTS .msi installer (keep "Add to PATH" enabled)\n# 2. Run VS Code .exe installer',
+      bunCmd: '# In PowerShell, install Bun:\npowershell -c "irm bun.sh/install.ps1 | iex"',
+    },
+    winget: {
+      label: 'winget',
+      shell: 'PowerShell / Command Prompt',
+      note: 'winget is pre-installed on modern Windows 10/11.',
+      nodeCmd: 'winget install OpenJS.NodeJS.LTS\nwinget install Microsoft.VisualStudioCode',
+      bunCmd: 'winget install --id Oven-sh.Bun --exact --source winget',
+    },
+    choco: {
+      label: 'Chocolatey',
+      shell: 'Administrator PowerShell / CMD',
+      note: 'Run in an elevated (Administrator) PowerShell or Command Prompt.',
+      nodeCmd: 'choco install nodejs-lts vscode -y',
+      bunCmd: 'choco install bun',
+    },
+    scoop: {
+      label: 'Scoop',
+      shell: 'PowerShell (User Scope)',
+      note: 'Installs in your user directory without administrator rights (VS Code is in the extras bucket).',
+      nodeCmd: 'scoop install nodejs-lts\nscoop bucket add extras\nscoop install vscode',
+      bunCmd: 'scoop install bun',
+    },
+  };
+
+  const linuxOptions = {
+    deb: {
+      label: 'Debian / Ubuntu',
+      shell: 'bash (Debian / Ubuntu)',
+      hasNodeSource: true,
+      nodeCmd: useNodeSource
+        ? '# Add NodeSource repo (/etc/apt/sources.list.d/nodesource.list) for Node.js 22 LTS\nsudo apt update && sudo apt install -y curl\ncurl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -\nsudo apt install -y nodejs'
+        : 'sudo apt update\nsudo apt install -y nodejs npm',
+      bunCmd: 'sudo apt install -y curl unzip\ncurl -fsSL https://bun.sh/install | bash',
+    },
+    arch: {
+      label: 'Arch Linux',
+      shell: 'bash / zsh (Arch Linux)',
+      hasNodeSource: false,
+      nodeCmd: 'sudo pacman -S nodejs npm',
+      bunCmd: 'sudo pacman -S curl unzip\ncurl -fsSL https://bun.sh/install | bash',
+    },
+    fedora: {
+      label: 'Fedora',
+      shell: 'bash (Fedora)',
+      hasNodeSource: true,
+      nodeCmd: useNodeSource
+        ? '# Add NodeSource repo (/etc/yum.repos.d/nodesource-nodejs.repo) for Node.js 22 LTS\ncurl -fsSL https://rpm.nodesource.com/setup_22.x | sudo bash -\nsudo dnf install -y nodejs'
+        : 'sudo dnf install -y nodejs npm',
+      bunCmd: 'sudo dnf install -y curl unzip\ncurl -fsSL https://bun.sh/install | bash',
+    },
+    opensuse: {
+      label: 'openSUSE',
+      shell: 'bash (openSUSE)',
+      hasNodeSource: false,
+      nodeCmd: 'sudo zypper install -y nodejs npm',
+      bunCmd: 'sudo zypper install -y curl unzip\ncurl -fsSL https://bun.sh/install | bash',
+    },
+    alpine: {
+      label: 'Alpine',
+      shell: 'ash / sh (Alpine)',
+      hasNodeSource: false,
+      nodeCmd: '# Run with doas/sudo (or as root)\napk add nodejs npm',
+      bunCmd: '# Bun requires curl, unzip, bash (and gcompat on musl)\napk add curl unzip bash gcompat\ncurl -fsSL https://bun.sh/install | bash',
+    },
+  };
+
+  const getInstallStep = () => {
+    if (os === 'macos') {
+      return {
+        shell: 'zsh (macOS Terminal)',
+        info: 'Install via Homebrew (or download official .pkg / .dmg installers from nodejs.org and code.visualstudio.com). No init-system setup is required.',
+        cmd:
+          runtime === 'node'
+            ? 'brew install node\nbrew install --cask visual-studio-code'
+            : 'brew install node\nbrew install --cask visual-studio-code\nbrew install oven-sh/bun/bun',
+      };
+    }
+    if (os === 'windows') {
+      const w = winOptions[winTool];
+      return {
+        shell: w.shell,
+        info: `${w.note}${runtime === 'bun' ? ' Angular CLI still requires a supported Node.js version alongside Bun.' : ''}`,
+        cmd: runtime === 'node' ? w.nodeCmd : `${w.nodeCmd}\n\n${w.bunCmd}`,
+      };
+    }
+    const d = linuxOptions[distro];
+    return {
+      shell: d.shell,
+      info: `Install using the ${d.label} package manager (and VS Code from code.visualstudio.com). If your distro repo ships an older Node.js than Angular CLI requires, use nvm or nodejs.org.`,
+      cmd: runtime === 'node' ? d.nodeCmd : `${d.nodeCmd}\n\n# Install Bun\n${d.bunCmd}`,
+    };
+  };
+
+  const installInfo = getInstallStep();
+  const ssrFlag = ssr ? ' --ssr' : ' --no-ssr';
+  const runner = runtime === 'node' ? 'npx' : 'bunx';
+  const pm = runtime === 'node' ? 'npm' : 'bun';
+  const defaultShell =
+    os === 'macos'
+      ? 'zsh (macOS Terminal)'
+      : os === 'windows'
+      ? 'PowerShell / Command Prompt'
+      : linuxOptions[distro].shell;
+
+  const steps = [
+    {
+      short: '1. Install Tools',
+      heading: `Step 1: Install Node.js${runtime === 'bun' ? ', Bun,' : ''} & VS Code`,
+      shell: installInfo.shell,
+      desc: installInfo.info,
+      cmd: installInfo.cmd,
+    },
+    {
+      short: '2. Verify CLI',
+      heading: 'Step 2: Verify Installed Versions',
+      shell: defaultShell,
+      desc: 'Open a new terminal window so updated PATH entries take effect, then verify the installed runtime version(s).',
+      cmd: runtime === 'node' ? 'node --version' : 'node --version\nbun --version',
+    },
+    {
+      short: '3. Terminal Setup',
+      heading: 'Step 3: Platform Terminal Check',
+      shell: os === 'windows' ? 'Command Prompt vs. PowerShell' : defaultShell,
+      desc:
+        os === 'windows'
+          ? 'If PowerShell blocks scripts, use Command Prompt (cmd.exe) without changing policy—or run the PowerShell policy command below for your user account only.'
+          : 'Use Terminal or VS Code integrated terminal. No PowerShell execution-policy change is needed on macOS or Linux.',
+      cmd:
+        os === 'windows'
+          ? '# Recommended: Use Command Prompt (cmd.exe) — no policy change needed\n\n# Alternative (PowerShell only, CurrentUser scope):\nSet-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser'
+          : '# Ready: no execution-policy change required',
+    },
+    {
+      short: '4. Create Project',
+      heading: 'Step 4: Scaffold Angular App (first-app)',
+      shell: defaultShell,
+      desc: `Run inside your parent projects folder. This invokes @angular/cli@latest without a global install and creates a new first-app/ folder (${ssr ? 'with SSR enabled' : 'client-side rendering only'}).`,
+      cmd: `${runner} @angular/cli@latest new first-app --style=css --package-manager=${pm}${ssrFlag}`,
+    },
+    {
+      short: '5. Run Server',
+      heading: 'Step 5: Check ng version & Start Dev Server',
+      shell: defaultShell,
+      desc: 'Move into first-app/, check the installed Angular CLI tooling, and start the local development server (open http://localhost:4200/).',
+      cmd: `cd first-app\n${runner} ng version\n${runner} ng serve`,
+    },
+  ];
+
+  const cur = steps[step];
+  const progressPct = ((step + 1) / steps.length) * 100;
+
+  const copyCurrent = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(cur.cmd).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    }
+  };
+
+  return (
+    <div className="u1i-box">
+      <div className="u1i-head">
+        <div>
+          <div className="u1i-title">Interactive Step-by-Step Installation Guide</div>
+          <p className="u1i-sub">Pick your OS, package manager/distro, and JS tooling, then walk through each step.</p>
+        </div>
+        <span className="u1i-note" style={{ margin: 0, fontWeight: 700 }}>
+          Step {step + 1} / {steps.length}
+        </span>
+      </div>
+
+      <div className="u1i-row">
+        <span className="u1i-label">OS</span>
+        <div className="u1i-seg">
+          {[
+            ['macos', 'macOS'],
+            ['windows', 'Windows'],
+            ['linux', 'Linux'],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u1i-seg-btn ${os === k ? 'is-active' : ''}`}
+              onClick={() => {
+                setOs(k);
+                setCopied(false);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {os === 'windows' && (
+        <div className="u1i-row">
+          <span className="u1i-label">Windows</span>
+          <div className="u1i-seg">
+            {Object.entries(winOptions).map(([k, v]) => (
+              <button
+                key={k}
+                type="button"
+                className={`u1i-seg-btn ${winTool === k ? 'is-active' : ''}`}
+                onClick={() => {
+                  setWinTool(k);
+                  setCopied(false);
+                }}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {os === 'linux' && (
+        <>
+          <div className="u1i-row">
+            <span className="u1i-label">Linux Distro</span>
+            <div className="u1i-seg">
+              {Object.entries(linuxOptions).map(([k, v]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`u1i-seg-btn ${distro === k ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setDistro(k);
+                    setCopied(false);
+                  }}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {linuxOptions[distro].hasNodeSource && (
+            <div className="u1i-row">
+              <span className="u1i-label">Repo Source</span>
+              <div className="u1i-seg">
+                <button
+                  type="button"
+                  className={`u1i-seg-btn ${useNodeSource ? 'is-active' : ''}`}
+                  onClick={() => setUseNodeSource(true)}
+                >
+                  NodeSource 22 LTS Repo (Recommended)
+                </button>
+                <button
+                  type="button"
+                  className={`u1i-seg-btn ${!useNodeSource ? 'is-active' : ''}`}
+                  onClick={() => setUseNodeSource(false)}
+                >
+                  Default Distro Repo
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="u1i-row">
+        <span className="u1i-label">JS Runtime</span>
+        <div className="u1i-seg">
+          <button
+            type="button"
+            className={`u1i-seg-btn ${runtime === 'node' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRuntime('node');
+              setCopied(false);
+            }}
+          >
+            Node.js (npm / npx)
+          </button>
+          <button
+            type="button"
+            className={`u1i-seg-btn ${runtime === 'bun' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRuntime('bun');
+              setCopied(false);
+            }}
+          >
+            Bun (bun / bunx)
+          </button>
+        </div>
+        <label className="u1i-check">
+          <input type="checkbox" checked={ssr} onChange={(e) => setSsr(e.target.checked)} />
+          Include SSR (--ssr)
+        </label>
+      </div>
+
+      <div className="u1i-progress" aria-hidden="true">
+        <div className="u1i-progress-fill" style={{ width: `${progressPct}%` }} />
+      </div>
+
+      <div className="u1i-steps">
+        {steps.map((s, idx) => (
+          <button
+            key={s.short}
+            type="button"
+            className={`u1i-step ${step === idx ? 'is-active' : ''} ${done[idx] ? 'u1i-step-done' : ''}`}
+            onClick={() => {
+              setStep(idx);
+              setCopied(false);
+            }}
+          >
+            <div style={{ fontWeight: 700 }}>
+              {done[idx] ? '✓ ' : ''}
+              {s.short}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="u1i-surface">
+        <div className="u1i-kicker">{cur.heading}</div>
+        <p className="u1i-note" style={{ marginTop: 0, marginBottom: '0.6rem' }}>
+          {cur.desc}
+        </p>
+        <div className="u1i-term">
+          <div className="u1i-term-bar">
+            <span className="u1i-term-dots">
+              <span className="u1i-term-dot" />
+              <span className="u1i-term-dot" />
+              <span className="u1i-term-dot" />
+              <span style={{ marginLeft: '0.35rem' }}>{cur.shell}</span>
+            </span>
+            <button type="button" className="u1i-copy" onClick={copyCurrent}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <pre className="u1i-term-body">{cur.cmd}</pre>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginTop: '0.8rem' }}>
+        <button
+          type="button"
+          className="u1i-btn"
+          disabled={step === 0}
+          onClick={() => {
+            setStep((i) => Math.max(0, i - 1));
+            setCopied(false);
+          }}
+        >
+          Previous Step
+        </button>
+
+        <label className="u1i-check">
+          <input
+            type="checkbox"
+            checked={Boolean(done[step])}
+            onChange={(e) => setDone((d) => ({ ...d, [step]: e.target.checked }))}
+          />
+          Mark step complete
+        </label>
+
+        <button
+          type="button"
+          className="u1i-btn u1i-btn-primary"
+          disabled={step === steps.length - 1}
+          onClick={() => {
+            setDone((d) => ({ ...d, [step]: true }));
+            setStep((i) => Math.min(steps.length - 1, i + 1));
+            setCopied(false);
+          }}
+        >
+          Complete &amp; Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+<Unit1Styles />
+
+# Unit - 1
+:::info[TITLE]
+## Intro to Web Dev & MEAN Stack
+:::
+
+## 1. Introduction to Web Development
+
+### 1.1 Definition
+
+**Web development** is the creation and maintenance of websites and applications accessed over the web. It includes web design, publishing, programming, and database management. **Web** refers to web pages and services delivered over a network; **development** is the work of building and maintaining them.
+
+- **HTML (HyperText Markup Language):** Structures page content.
+- **CSS (Cascading Style Sheets):** Controls presentation and layout.
+- **JavaScript:** Adds behavior and interactivity.
+
+### 1.2 Classification
+
+<FrontendBackendCompare />
+
+```mermaid
+flowchart TD
+    User["User in browser"] --> Frontend["Frontend: HTML, CSS, JavaScript"]
+    Frontend -->|"HTTP request"| Backend["Backend: application on server"]
+    Backend --> Database["Database"]
+    Database --> Backend
+    Backend -->|"HTTP response"| Frontend
+```
+
+<WebLayerPlayground />
+
+## 2. Frontend Development Roadmap
+
+### 2.1 Bootstrap and Responsive Design
+
+**Bootstrap** is an open-source CSS framework for building responsive, mobile-first interfaces. Its layout and UI components help pages adapt to desktop, tablet, and phone screen sizes. The slides mention **Bootstrap 4** and **Bootstrap 5** as versions; select one version consistently rather than mixing their component APIs.
+
+<ResponsiveGridDemo />
+
+## 3. Backend Development and Databases
+
+### 3.1 Backend Architecture, Languages, Frameworks & Databases
+
+<BackendArchitectureExplorer />
+
+**Bun** is a JavaScript runtime and package manager, but is not part of the **MEAN** acronym. In the setup below, it is an alternative **package manager for Angular tooling**, not a replacement for the Node.js server in this stack.
+
+:::note[Classification]
+“NoSQL” does not mean that every listed product is a document database: for example, MongoDB stores documents, Redis is primarily key-value, and Neo4j stores graphs.
+:::
+
+<TechStackFilter />
+
+## 4. MEAN Stack
+
+### 4.1 Definition and Components
+
+<MeanLayersExplorer />
+
+The slides also name **MERN** (React replaces Angular) and **MEVN** (Vue replaces Angular) as variations.
+
+### 4.2 Motivation and Requirements
+
+The slides ask for **fast response times**, **navigation without full-page reloads**, and a **mobile-responsive layout**. These are design goals, not automatic guarantees of using MEAN: performance, client-side routing, and responsive CSS still need to be implemented and tested.
+
+### 4.3 Angular Frontend
+
+**Angular** (created and served with `@angular/cli`) powers the frontend interface—handling dynamic components and templates, **form validation**, **localization**, and **communication with backend services**.
+
+### 4.4 Express and Node.js Server
+
+**Express** runs in **Node.js** and maps an incoming URL and HTTP method to a handler. A browser can send `GET` requests to retrieve data or `POST` requests to submit it; the server validates the request, invokes application logic, and sends a response. The slides mention XHR; modern clients may also use `fetch` for the same HTTP communication.
+
+### 4.5 MongoDB and End-to-End Data Flow
+
+The slides use **profiles, content, comments, uploads, and events** as examples of application data. A frontend sends data to an Express API; the server **validates it before writing** to MongoDB and later reads it back for display. JavaScript objects can be serialized as JSON over HTTP; MongoDB stores documents in **BSON**, so storing an incoming JSON payload is not automatically safe or literally an unchanged JSON write.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Angular frontend
+    participant E as Express on Node.js
+    participant M as MongoDB
+    U->>A: Submit or request data
+    A->>E: HTTP request (JSON for submitted data)
+    E->>E: Validate and process
+    E->>M: Write or query document
+    M-->>E: Result
+    E-->>A: HTTP response with JSON
+    A-->>U: Update interface
+```
+
+<MeanFlowSimulator />
+
+## 5. Setting Up the Angular Development Environment
+
+The slides use **Node.js**, **npm**, **Visual Studio Code**, and the **Angular CLI** (`@angular/cli`) to create `first-app`. Note that the slides cite Node.js `20.10.0`, which is incompatible with `@latest` Angular CLI—verify against Angular's [official version compatibility table](https://angular.dev/reference/versions). For Bun workflows, install **Bun as well as supported Node.js**, since Angular CLI relies on Node.js.
+
+<InteractiveInstallGuide />
+
+## 6. Conclusion: Basic Page-Design Principles
+
+A useful web page needs more than working code. The slides highlight these design considerations:
+
+- **Color contrast:** Keep text readable against its background.
+- **Text organization:** Use a clear hierarchy and scannable sections.
+- **Font selection:** Choose legible type and consistent sizes.
+- **Layout and page size:** Arrange content for different viewports.
+- **Graphics:** Use relevant visuals without obscuring content.
+- **Consistency:** Reuse navigation, spacing, and visual patterns throughout the site.
+
+<DesignPrinciplesDemo />
+
+<Unit1SelfCheck />
+
+:::tip[EXAM REVIEW]
+Remember the separation of responsibilities: **Angular renders the frontend**, **Express handles API routes**, **Node.js runs the server code**, and **MongoDB persists documents**. A request travels from the browser to the API to the database, and the response travels back.
+:::

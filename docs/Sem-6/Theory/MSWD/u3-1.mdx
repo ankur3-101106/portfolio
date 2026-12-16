@@ -1,0 +1,1378 @@
+---
+title: Unit - 3 (Interactive)
+sidebar_position: 3
+description: Interactive study notes on Node.js architecture, live event loop and libuv execution, NPM, modules, live Express.js middleware and routing simulation, Promises, async/await, and Passport.js.
+keywords:
+  - Node.js
+  - Express.js
+  - event loop and libuv
+  - Express middleware
+  - Express routing
+  - Promises and async await
+  - Passport.js
+---
+
+{/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
+{/* Self-contained interactive MDX: all React state and scoped CSS live inside this file with zero src/ dependencies. */}
+
+import { useState } from 'react';
+
+export function Unit3Styles() {
+  return (
+    <style>{`
+      .u3i-box {
+        margin: 1.15rem 0 1.65rem;
+        padding: 1.1rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-surface-color, var(--ifm-card-background-color));
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+      }
+      html[data-theme='dark'] .u3i-box {
+        border-color: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+      .u3i-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.9rem;
+      }
+      .u3i-title {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ifm-heading-color);
+      }
+      .u3i-sub {
+        margin: 0.18rem 0 0;
+        font-size: 0.83rem;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u3i-seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 10px;
+        background: var(--ifm-color-emphasis-100);
+        border: 1px solid var(--ifm-color-emphasis-200);
+      }
+      html[data-theme='dark'] .u3i-seg {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .u3i-seg-btn {
+        appearance: none;
+        border: none;
+        border-radius: 7px;
+        padding: 0.35rem 0.72rem;
+        font-size: 0.79rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: transparent;
+        color: var(--ifm-color-emphasis-700);
+        cursor: pointer;
+        transition: background 0.16s ease, color 0.16s ease;
+      }
+      .u3i-seg-btn:hover {
+        color: var(--ifm-color-primary);
+      }
+      .u3i-seg-btn.is-active {
+        background: var(--ifm-background-color);
+        color: var(--ifm-color-primary);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      }
+      html[data-theme='dark'] .u3i-seg-btn.is-active {
+        background: rgba(59, 196, 246, 0.14);
+        color: var(--ifm-color-primary);
+        box-shadow: none;
+      }
+      .u3i-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.65rem;
+      }
+      .u3i-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        min-width: 88px;
+        color: var(--ifm-color-emphasis-600);
+      }
+      .u3i-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 0.85rem;
+      }
+      .u3i-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.65rem;
+      }
+      .u3i-surface {
+        border-radius: 9px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        padding: 0.8rem 0.9rem;
+      }
+      html[data-theme='dark'] .u3i-surface {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .u3i-kicker {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--ifm-color-primary);
+        margin-bottom: 0.42rem;
+      }
+      .u3i-code {
+        margin: 0;
+        padding: 0.72rem 0.85rem;
+        border-radius: 8px;
+        background: var(--ifm-code-background);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.78rem;
+        line-height: 1.56;
+        font-variant-ligatures: none;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u3i-term {
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        background: #0d1117;
+        color: #e6edf3;
+      }
+      html[data-theme='dark'] .u3i-term {
+        border-color: rgba(255, 255, 255, 0.12);
+        background: #05080c;
+      }
+      .u3i-term-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.4rem 0.75rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.73rem;
+        color: #9da7b3;
+      }
+      .u3i-term-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+      .u3i-term-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .u3i-term-body {
+        margin: 0;
+        padding: 0.8rem 0.9rem;
+        background: transparent;
+        color: #e6edf3;
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.79rem;
+        line-height: 1.58;
+        font-variant-ligatures: none;
+        min-height: 76px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      .u3i-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: var(--ifm-color-emphasis-700);
+      }
+      .u3i-btn {
+        appearance: none;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        border-radius: 7px;
+        padding: 0.38rem 0.8rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        cursor: pointer;
+      }
+      .u3i-btn:hover:not(:disabled) {
+        border-color: var(--ifm-color-primary);
+        color: var(--ifm-color-primary);
+      }
+      .u3i-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .u3i-btn-primary {
+        border-color: var(--ifm-color-primary);
+        background: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+      html[data-theme='dark'] .u3i-btn-primary {
+        color: #06131a;
+      }
+      .u3i-stack-item {
+        padding: 0.38rem 0.55rem;
+        border-radius: 6px;
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        font-size: 0.75rem;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-color-emphasis-100);
+        margin-bottom: 0.35rem;
+      }
+      html[data-theme='dark'] .u3i-stack-item {
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .u3i-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 0.45rem;
+        margin-bottom: 0.8rem;
+      }
+      .u3i-step {
+        appearance: none;
+        text-align: left;
+        border-radius: 8px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        padding: 0.5rem 0.65rem;
+        font-size: 0.78rem;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .u3i-step.is-active {
+        border-color: var(--ifm-color-primary);
+        background: rgba(194, 65, 12, 0.07);
+      }
+      html[data-theme='dark'] .u3i-step.is-active {
+        background: rgba(59, 196, 246, 0.1);
+      }
+      .u3i-badge-ok {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(22, 163, 74, 0.14);
+        color: #16a34a;
+      }
+      .u3i-badge-warn {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(234, 179, 8, 0.16);
+        color: #ca8a04;
+      }
+      .u3i-badge-err {
+        display: inline-block;
+        padding: 0.14rem 0.48rem;
+        border-radius: 5px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(220, 38, 38, 0.14);
+        color: #dc2626;
+      }
+      .u3i-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .u3i-quiz-item + .u3i-quiz-item {
+        margin-top: 0.9rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--ifm-color-emphasis-200);
+      }
+      .u3i-opt {
+        appearance: none;
+        display: block;
+        width: 100%;
+        text-align: left;
+        margin-top: 0.38rem;
+        padding: 0.48rem 0.72rem;
+        border-radius: 7px;
+        border: 1px solid var(--ifm-color-emphasis-200);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        font-size: 0.84rem;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .u3i-opt:hover {
+        border-color: var(--ifm-color-primary);
+      }
+      .u3i-opt.is-right {
+        border-color: #16a34a;
+        background: rgba(22, 163, 74, 0.12);
+      }
+      .u3i-opt.is-wrong {
+        border-color: #dc2626;
+        background: rgba(220, 38, 38, 0.12);
+      }
+      .u3i-input {
+        padding: 0.36rem 0.58rem;
+        border-radius: 6px;
+        border: 1px solid var(--ifm-color-emphasis-300);
+        background: var(--ifm-background-color);
+        color: var(--ifm-font-color-base);
+        font-size: 0.82rem;
+        font-family: 'JetBrains Mono', var(--ifm-font-family-monospace), monospace;
+        min-width: 110px;
+      }
+      .u3i-copy {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 5px;
+        padding: 0.16rem 0.52rem;
+        font-size: 0.71rem;
+        font-weight: 600;
+        font-family: inherit;
+        background: rgba(255, 255, 255, 0.06);
+        color: #e6edf3;
+        cursor: pointer;
+      }
+      .u3i-copy:hover {
+        border-color: var(--ifm-color-primary);
+        color: #ffffff;
+      }
+    `}</style>
+  );
+}
+
+export function EventLoopSimulator() {
+  const [withFileIo, setWithFileIo] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const baseTicks = [
+    {
+      label: 'Initial State',
+      explain: 'Script loaded into V8. main() is pushed onto the Call Stack.',
+      stack: ['main()'],
+      apis: [],
+      queue: [],
+      out: [],
+    },
+    {
+      label: 'console.log("Start")',
+      explain: 'Synchronous statement executes immediately on the Call Stack and prints "Start".',
+      stack: ['main()', 'console.log("Start")'],
+      apis: [],
+      queue: [],
+      out: ['Start'],
+    },
+    {
+      label: 'Register Timers (0ms & 2000ms)',
+      explain: 'Both setTimeout() calls are handed off to Node APIs (libuv timers); 0ms timer finishes immediately and queues its callback.',
+      stack: ['main()', 'setTimeout(..., 0)', 'setTimeout(..., 2000)'],
+      apis: ['Timer(2000ms running)'],
+      queue: ['cb("Zero Second Timeout!")'],
+      out: ['Start'],
+    },
+    {
+      label: 'console.log("End")',
+      explain: 'Synchronous "End" runs BEFORE queued callbacks because the Call Stack is not empty yet!',
+      stack: ['main()', 'console.log("End")'],
+      apis: ['Timer(2000ms running)'],
+      queue: ['cb("Zero Second Timeout!")'],
+      out: ['Start', 'End'],
+    },
+    {
+      label: 'Event Loop -> 0ms Callback',
+      explain: 'main() finishes and Call Stack becomes empty. Event Loop dequeues cb("Zero Second Timeout!") into V8.',
+      stack: ['cb("Zero Second Timeout!")'],
+      apis: ['Timer(2000ms running)'],
+      queue: [],
+      out: ['Start', 'End', 'Zero Second Timeout!'],
+    },
+    {
+      label: 'Event Loop -> 2000ms Callback',
+      explain: 'After 2000ms, libuv moves the second timer callback to the Callback Queue, and the Event Loop pushes it to V8.',
+      stack: ['cb("Two Second Timeout!")'],
+      apis: [],
+      queue: [],
+      out: ['Start', 'End', 'Zero Second Timeout!', 'Two Second Timeout!'],
+    },
+  ];
+
+  const ioTicks = [
+    baseTicks[0],
+    baseTicks[1],
+    {
+      label: 'Register Timers + fs.readFile()',
+      explain: 'Timers go to Node APIs and blocking fs.readFile() is offloaded to a libuv Worker Thread so V8 stays non-blocking.',
+      stack: ['main()', 'setTimeout(...)', 'fs.readFile("data.txt")'],
+      apis: ['Timer(2000ms)', 'libuv Worker: fs.readFile()'],
+      queue: ['cb("Zero Second Timeout!")'],
+      out: ['Start'],
+    },
+    {
+      label: 'console.log("End")',
+      explain: 'V8 continues running synchronous code without waiting for disk I/O or timers.',
+      stack: ['main()', 'console.log("End")'],
+      apis: ['Timer(2000ms)', 'libuv Worker: fs.readFile()'],
+      queue: ['cb("Zero Second Timeout!")'],
+      out: ['Start', 'End'],
+    },
+    {
+      label: 'Event Loop -> 0ms Callback',
+      explain: 'Call Stack is empty; Event Loop executes the queued 0ms timer callback while libuv finishes reading data.txt.',
+      stack: ['cb("Zero Second Timeout!")'],
+      apis: ['Timer(2000ms)'],
+      queue: ['cb("File Read Done (libuv)")'],
+      out: ['Start', 'End', 'Zero Second Timeout!'],
+    },
+    {
+      label: 'Event Loop -> libuv I/O Callback',
+      explain: 'libuv Worker Thread completes disk read and queues its callback; Event Loop pushes it to V8.',
+      stack: ['cb("File Read Done (libuv)")'],
+      apis: ['Timer(2000ms)'],
+      queue: [],
+      out: ['Start', 'End', 'Zero Second Timeout!', 'File Read Done (libuv)'],
+    },
+    {
+      label: 'Event Loop -> 2000ms Callback',
+      explain: '2000ms timer expires and its callback runs last.',
+      stack: ['cb("Two Second Timeout!")'],
+      apis: [],
+      queue: [],
+      out: ['Start', 'End', 'Zero Second Timeout!', 'File Read Done (libuv)', 'Two Second Timeout!'],
+    },
+  ];
+
+  const timeline = withFileIo ? ioTicks : baseTicks;
+  const safeTick = Math.min(tick, timeline.length - 1);
+  const state = timeline[safeTick];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Live Node.js Event Loop &amp; libuv Architecture Simulator</div>
+          <p className="u3i-sub">Step through execution to watch V8 Call Stack, libuv Worker Threads, Callback Queue, and output in real time.</p>
+        </div>
+        <label className="u3i-check">
+          <input
+            type="checkbox"
+            checked={withFileIo}
+            onChange={(e) => {
+              setWithFileIo(e.target.checked);
+              setTick(0);
+            }}
+          />
+          Include libuv fs.readFile()
+        </label>
+      </div>
+
+      <div className="u3i-row">
+        <button type="button" className="u3i-btn" disabled={safeTick === 0} onClick={() => setTick((t) => t - 1)}>
+          Previous Tick
+        </button>
+        <button
+          type="button"
+          className="u3i-btn u3i-btn-primary"
+          disabled={safeTick === timeline.length - 1}
+          onClick={() => setTick((t) => t + 1)}
+        >
+          Next Tick
+        </button>
+        <button type="button" className="u3i-btn" onClick={() => setTick(0)}>
+          Reset
+        </button>
+        <span className="u3i-note" style={{ margin: 0, fontWeight: 700 }}>
+          Tick {safeTick + 1} / {timeline.length}: {state.label}
+        </span>
+      </div>
+
+      <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.75rem' }}>{state.explain}</p>
+
+      <div className="u3i-grid-4">
+        <div className="u3i-surface">
+          <div className="u3i-kicker">Call Stack (V8)</div>
+          {state.stack.length === 0 ? (
+            <div className="u3i-note">(empty)</div>
+          ) : (
+            state.stack.map((item) => (
+              <div key={item} className="u3i-stack-item">{item}</div>
+            ))
+          )}
+        </div>
+        <div className="u3i-surface">
+          <div className="u3i-kicker">Node APIs / libuv</div>
+          {state.apis.length === 0 ? (
+            <div className="u3i-note">(idle)</div>
+          ) : (
+            state.apis.map((item) => (
+              <div key={item} className="u3i-stack-item">{item}</div>
+            ))
+          )}
+        </div>
+        <div className="u3i-surface">
+          <div className="u3i-kicker">Callback Queue</div>
+          {state.queue.length === 0 ? (
+            <div className="u3i-note">(empty)</div>
+          ) : (
+            state.queue.map((item) => (
+              <div key={item} className="u3i-stack-item">{item}</div>
+            ))
+          )}
+        </div>
+        <div className="u3i-term">
+          <div className="u3i-term-bar">
+            <span className="u3i-term-dots">
+              <span className="u3i-term-dot" />
+              <span className="u3i-term-dot" />
+              <span className="u3i-term-dot" />
+              <span style={{ marginLeft: '0.3rem' }}>node app.js</span>
+            </span>
+          </div>
+          <pre className="u3i-term-body">
+            {state.out.length === 0 ? '// waiting for output...' : state.out.join('\n')}
+          </pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ExpressMiddlewareLab() {
+  const [routeKey, setRouteKey] = useState('dashboard');
+  const [isAuthed, setIsAuthed] = useState(true);
+  const [throwErr, setThrowErr] = useState(false);
+  const [stage, setStage] = useState(3);
+
+  const routes = {
+    home: { label: 'GET /', method: 'GET', url: '/', needsAuth: false, response: 'HTTP 200 OK -> "Hello, World!"' },
+    dashboard: { label: 'GET /dashboard', method: 'GET', url: '/dashboard', needsAuth: true, response: 'HTTP 200 OK -> res.render("dashboard")' },
+    postUser: { label: 'POST /users', method: 'POST', url: '/users', needsAuth: false, response: 'HTTP 201 Created -> "Creating a new user"' },
+    paramUser: { label: 'GET /users/42', method: 'GET', url: '/users/42', needsAuth: false, response: 'HTTP 200 OK -> "User ID: 42"' },
+    redirect: { label: 'GET /old-route', method: 'GET', url: '/old-route', needsAuth: false, response: 'HTTP 302 Found -> Location: /new-route' },
+  };
+
+  const r = routes[routeKey];
+
+  const pipelineStages = (() => {
+    const logLine = `[2026-03-16T10:15:00.000Z] ${r.method} ${r.url}`;
+    const m1 = {
+      title: '1. Built-in Body Parser',
+      detail: r.method === 'POST'
+        ? 'express.json() parses JSON payload into req.body, then calls next().'
+        : 'express.json() inspects request (no JSON body for GET) and calls next().',
+      log: 'express.json() -> next()',
+      badge: 'next()',
+      badgeType: 'ok',
+    };
+    const m2 = {
+      title: '2. Logger Middleware',
+      detail: 'Application-level logger prints timestamp, HTTP method, and URL, then calls next().',
+      log: logLine,
+      badge: 'next()',
+      badgeType: 'ok',
+    };
+
+    if (throwErr) {
+      return [
+        m1,
+        m2,
+        {
+          title: '3. Route / Auth Throws Error',
+          detail: 'Middleware passes next(new Error("DB timeout")), skipping normal route handlers.',
+          log: `${logLine}\nError: DB timeout -> next(err)`,
+          badge: 'next(err)',
+          badgeType: 'err',
+        },
+        {
+          title: '4. Error Middleware (4 args)',
+          detail: '(err, req, res, next) catches the error and ends the cycle.',
+          log: `${logLine}\nError: DB timeout\n<- HTTP 500 Internal Server Error: "Something went wrong!"`,
+          badge: '500 Error',
+          badgeType: 'err',
+        },
+      ];
+    }
+
+    if (r.needsAuth && !isAuthed) {
+      return [
+        m1,
+        m2,
+        {
+          title: '3. Auth Middleware (Blocked)',
+          detail: 'req.isAuthenticated() is false! Middleware ends the cycle with res.redirect("/login") and never calls next().',
+          log: `${logLine}\nauthenticate(): unauthenticated -> res.redirect("/login")`,
+          badge: '302 Redirect',
+          badgeType: 'warn',
+        },
+        {
+          title: '4. Route Handler (Skipped)',
+          detail: 'Skipped because authenticate() already sent a redirect response.',
+          log: `${logLine}\n<- HTTP 302 Found -> Location: /login`,
+          badge: 'Skipped',
+          badgeType: 'warn',
+        },
+      ];
+    }
+
+    return [
+      m1,
+      m2,
+      {
+        title: r.needsAuth ? '3. Auth Middleware (Passed)' : '3. Route Match',
+        detail: r.needsAuth
+          ? 'req.isAuthenticated() is true -> calls next() into dashboard handler.'
+          : `Express matches ${r.method} ${r.url} (extracting req.params if present).`,
+        log: `${logLine}\n${r.needsAuth ? 'authenticate(): verified -> next()' : `Matched ${r.method} ${r.url}`}`,
+        badge: 'next()',
+        badgeType: 'ok',
+      },
+      {
+        title: '4. Route Handler Response',
+        detail: 'Route handler sends the final HTTP response back to the client.',
+        log: `${logLine}\n<- ${r.response}`,
+        badge: '200 / Sent',
+        badgeType: 'ok',
+      },
+    ];
+  })();
+
+  const safeStage = Math.min(stage, pipelineStages.length - 1);
+  const cur = pipelineStages[safeStage];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Live Express Middleware &amp; Routing Simulator</div>
+          <p className="u3i-sub">Send different requests, toggle authentication or errors, and trace the (req, res, next) chain.</p>
+        </div>
+      </div>
+
+      <div className="u3i-row">
+        <span className="u3i-label">Request</span>
+        <div className="u3i-seg">
+          {Object.entries(routes).map(([k, item]) => (
+            <button
+              key={k}
+              type="button"
+              className={`u3i-seg-btn ${routeKey === k ? 'is-active' : ''}`}
+              onClick={() => {
+                setRouteKey(k);
+                setStage(3);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="u3i-row">
+        <span className="u3i-label">Flags</span>
+        <label className="u3i-check">
+          <input type="checkbox" checked={isAuthed} onChange={(e) => setIsAuthed(e.target.checked)} />
+          req.isAuthenticated() = true
+        </label>
+        <label className="u3i-check">
+          <input type="checkbox" checked={throwErr} onChange={(e) => setThrowErr(e.target.checked)} />
+          Trigger next(err)
+        </label>
+      </div>
+
+      <div className="u3i-steps">
+        {pipelineStages.map((s, idx) => (
+          <button
+            key={s.title}
+            type="button"
+            className={`u3i-step ${safeStage === idx ? 'is-active' : ''}`}
+            onClick={() => setStage(idx)}
+          >
+            <div style={{ fontWeight: 700 }}>{s.title}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="u3i-surface">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+          <div className="u3i-kicker" style={{ margin: 0 }}>{cur.title}</div>
+          <span
+            className={
+              cur.badgeType === 'ok'
+                ? 'u3i-badge-ok'
+                : cur.badgeType === 'warn'
+                ? 'u3i-badge-warn'
+                : 'u3i-badge-err'
+            }
+          >
+            {cur.badge}
+          </span>
+        </div>
+        <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.6rem' }}>{cur.detail}</p>
+        <div className="u3i-term">
+          <div className="u3i-term-bar">
+            <span className="u3i-term-dots">
+              <span className="u3i-term-dot" />
+              <span className="u3i-term-dot" />
+              <span className="u3i-term-dot" />
+              <span style={{ marginLeft: '0.3rem' }}>node index.js — Express Server Log</span>
+            </span>
+          </div>
+          <pre className="u3i-term-body">{cur.log}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AsyncPromiseLab() {
+  const [styleMode, setStyleMode] = useState('async');
+  const [promiseState, setPromiseState] = useState('idle');
+  const [output, setOutput] = useState('// Click "Run fetchData()" to execute the Promise');
+
+  const runPromise = (mode) => {
+    setPromiseState('pending');
+    setOutput('Promise <pending>... waiting 600ms');
+    setTimeout(() => {
+      const fail = mode === 'reject' ? true : mode === 'resolve' ? false : Math.random() < 0.2;
+      if (fail) {
+        setPromiseState('rejected');
+        setOutput(
+          styleMode === 'async'
+            ? 'catch (error) caught:\nError: Failed to fetch data'
+            : '.catch((error) => ...):\nFailed to fetch data'
+        );
+      } else {
+        setPromiseState('fulfilled');
+        setOutput(
+          styleMode === 'async'
+            ? 'await fetchData() resolved:\nData fetched successfully'
+            : '.then((data) => ...):\nData fetched successfully'
+        );
+      }
+    }, 600);
+  };
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Live Promise &amp; async/await Runner</div>
+          <p className="u3i-sub">Observe Promise state transitions (pending &rarr; fulfilled / rejected) with .then/.catch vs. try/catch.</p>
+        </div>
+        <div className="u3i-seg">
+          <button
+            type="button"
+            className={`u3i-seg-btn ${styleMode === 'async' ? 'is-active' : ''}`}
+            onClick={() => setStyleMode('async')}
+          >
+            async / await + try/catch
+          </button>
+          <button
+            type="button"
+            className={`u3i-seg-btn ${styleMode === 'then' ? 'is-active' : ''}`}
+            onClick={() => setStyleMode('then')}
+          >
+            .then() / .catch()
+          </button>
+        </div>
+      </div>
+
+      <div className="u3i-row">
+        <button type="button" className="u3i-btn u3i-btn-primary" disabled={promiseState === 'pending'} onClick={() => runPromise('resolve')}>
+          Run (Resolve)
+        </button>
+        <button type="button" className="u3i-btn" disabled={promiseState === 'pending'} onClick={() => runPromise('reject')}>
+          Run (Reject)
+        </button>
+        <button type="button" className="u3i-btn" disabled={promiseState === 'pending'} onClick={() => runPromise('random')}>
+          Run (20% Random Reject)
+        </button>
+        <span
+          className={
+            promiseState === 'fulfilled'
+              ? 'u3i-badge-ok'
+              : promiseState === 'rejected'
+              ? 'u3i-badge-err'
+              : 'u3i-badge-warn'
+          }
+        >
+          State: {promiseState}
+        </span>
+      </div>
+
+      <div className="u3i-term">
+        <div className="u3i-term-bar">
+          <span>node async-demo.js ({styleMode === 'async' ? 'try / catch' : '.then / .catch'})</span>
+        </div>
+        <pre className="u3i-term-body">{output}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function NodeExpressSetupLab() {
+  const [runtime, setRuntime] = useState('node');
+  const [step, setStep] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const isNode = runtime === 'node';
+  const steps = [
+    {
+      short: '1. HTTP Server',
+      title: 'Step 1: Create Basic Node.js HTTP Server (main.js)',
+      desc: 'Import core http module, create server with http.createServer(), and bind port 3000.',
+      cmd: isNode ? 'node main.js' : 'bun main.js',
+      code: `const http = require('http');\nconst hostname = '127.0.0.1';\nconst port = 3000;\n\nconst server = http.createServer((req, res) => {\n  res.writeHead(200, { 'Content-Type': 'text/plain' });\n  res.end('Server running\\n');\n});\n\nserver.listen(port, hostname, () => {\n  console.log(\`Server running at http://\${hostname}:\${port}/\`);\n});`,
+    },
+    {
+      short: '2. NPM Packages',
+      title: 'Step 2: Local vs. Global Package Installation',
+      desc: 'NPM manages dependencies, version control, package.json "scripts", and local vs. global installs.',
+      cmd: isNode
+        ? '# Local install (recorded in package.json)\nnpm install package-name\n\n# Global CLI install\nnpm install -g package-name'
+        : '# Local install (recorded in package.json)\nbun add package-name\n\n# Global CLI install\nbun add -g package-name',
+      code: '{\n  "name": "mswd-api",\n  "scripts": {\n    "start": "node index.js"\n  }\n}',
+    },
+    {
+      short: '3. Express App',
+      title: 'Step 3: Install & Run First Express App (index.js)',
+      desc: 'Express provides minimal routing and middleware utilities on top of Node.js.',
+      cmd: isNode ? 'npm install express\nnode index.js' : 'bun add express\nbun index.js',
+      code: `const express = require('express');\nconst app = express();\nconst port = 3000;\n\napp.get('/', (req, res) => {\n  res.send('Hello, World!');\n});\n\napp.listen(port, () => {\n  console.log(\`Server running at http://localhost:\${port}\`);\n});`,
+    },
+    {
+      short: '4. Forms & MongoDB',
+      title: 'Step 4: Install Form Parsers & Mongoose',
+      desc: 'Use body-parser (or built-in express.json/urlencoded) for JSON/forms, multer for multipart uploads, and mongoose for MongoDB modeling.',
+      cmd: isNode ? 'npm install body-parser multer mongoose' : 'bun add body-parser multer mongoose',
+      code: '// Mongoose Model -> Document workflow\nconst User = mongoose.model("User", userSchema);\nconst doc = new User({ name: "Asha" });',
+    },
+  ];
+  const cur = steps[step];
+
+  const handleCopy = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(cur.cmd).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    }
+  };
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Interactive Node.js &amp; Express Setup Guide</div>
+          <p className="u3i-sub">Switch between Node.js (npm) and Bun and step through server &amp; package setup.</p>
+        </div>
+        <div className="u3i-seg">
+          <button type="button" className={`u3i-seg-btn ${isNode ? 'is-active' : ''}`} onClick={() => setRuntime('node')}>
+            Node.js (npm)
+          </button>
+          <button type="button" className={`u3i-seg-btn ${!isNode ? 'is-active' : ''}`} onClick={() => setRuntime('bun')}>
+            Bun
+          </button>
+        </div>
+      </div>
+      <div className="u3i-steps">
+        {steps.map((s, idx) => (
+          <button key={s.short} type="button" className={`u3i-step ${step === idx ? 'is-active' : ''}`} onClick={() => { setStep(idx); setCopied(false); }}>
+            <div style={{ fontWeight: 700 }}>{s.short}</div>
+          </button>
+        ))}
+      </div>
+      <div className="u3i-grid-2">
+        <div className="u3i-surface">
+          <div className="u3i-kicker">{cur.title}</div>
+          <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.desc}</p>
+          <pre className="u3i-code">{cur.code}</pre>
+        </div>
+        <div className="u3i-term">
+          <div className="u3i-term-bar">
+            <span>{isNode ? 'bash — Node.js / npm' : 'bash — Bun'}</span>
+            <button type="button" className="u3i-copy" onClick={handleCopy}>{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          <pre className="u3i-term-body">{cur.cmd}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ModuleSystemExplorer() {
+  const [modType, setModType] = useState('core');
+  const types = {
+    core: {
+      label: '1. Core Modules',
+      how: "require('moduleName') (built into Node.js; no path needed)",
+      desc: 'Provide essential built-in functionality such as fs (file system), http (HTTP server/client), and path (path manipulation).',
+      code: "const fs = require('fs');\nconst path = require('path');",
+    },
+    local: {
+      label: '2. Local Modules',
+      how: "require('./relativePath')",
+      desc: 'Custom JavaScript files created inside your project and exported via module.exports.',
+      code: "// myModule.js\nconst myFunction = () => console.log('This is a custom module function.');\nmodule.exports = myFunction;\n\n// app.js\nconst myModule = require('./myModule');\nmyModule();",
+    },
+    third: {
+      label: '3. Third-Party Modules',
+      how: "require('package-name') (installed via npm / bun)",
+      desc: 'External community libraries shared via the npm registry—such as express for web apps or lodash for utilities.',
+      code: "const express = require('express');\nconst _ = require('lodash');",
+    },
+  };
+  const cur = types[modType];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Node.js Module Types Explorer</div>
+          <p className="u3i-sub">Inspect how Core, Local, and Third-Party modules are exported and loaded.</p>
+        </div>
+        <div className="u3i-seg">
+          {Object.entries(types).map(([k, v]) => (
+            <button key={k} type="button" className={`u3i-seg-btn ${modType === k ? 'is-active' : ''}`} onClick={() => setModType(k)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u3i-surface">
+        <div className="u3i-kicker">{cur.how}</div>
+        <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.desc}</p>
+        <pre className="u3i-code">{cur.code}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function MiddlewareTypesExplorer() {
+  const [mType, setMType] = useState('app');
+  const types = {
+    app: {
+      label: 'Application-Level',
+      desc: 'Bound to the app object via app.use() or app.METHOD(); runs for matching requests across the app.',
+      code: 'app.use(function (req, res, next) {\n  // Application-wide logic\n  next();\n});',
+    },
+    router: {
+      label: 'Router-Level',
+      desc: 'Bound to an express.Router() instance; executes only for routes mounted on that router.',
+      code: 'const router = express.Router();\nrouter.use(function (req, res, next) {\n  // Router-specific logic\n  next();\n});',
+    },
+    error: {
+      label: 'Error-Handling (4 args)',
+      desc: 'Defined with four parameters (err, req, res, next); runs when next(err) is called or an error is thrown.',
+      code: "app.use(function (err, req, res, next) {\n  res.status(500).send('Something went wrong!');\n});",
+    },
+    builtin: {
+      label: 'Built-in',
+      desc: 'Included with Express: express.json(), express.urlencoded(), and express.static() for serving static files.',
+      code: "app.use(express.json());\napp.use(express.urlencoded({ extended: true }));\napp.use(express.static('public'));",
+    },
+    third: {
+      label: 'Third-Party',
+      desc: 'Community packages plugged into the stack (e.g., body-parser for JSON/forms, multer for multipart uploads).',
+      code: "const bodyParser = require('body-parser');\napp.use(bodyParser.json());",
+    },
+  };
+  const cur = types[mType];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">5 Types of Express.js Middleware</div>
+          <p className="u3i-sub">Select a middleware category to view its signature and behavior.</p>
+        </div>
+      </div>
+      <div className="u3i-seg" style={{ marginBottom: '0.75rem' }}>
+        {Object.entries(types).map(([k, v]) => (
+          <button key={k} type="button" className={`u3i-seg-btn ${mType === k ? 'is-active' : ''}`} onClick={() => setMType(k)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      <div className="u3i-surface">
+        <div className="u3i-kicker">{cur.label} Middleware</div>
+        <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.desc}</p>
+        <pre className="u3i-code">{cur.code}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function ExpressRouterTester() {
+  const [pattern, setPattern] = useState('multi');
+  const [category, setCategory] = useState('cyber');
+  const [userId, setUserId] = useState('42');
+
+  const safeCat = category.trim() || 'general';
+  const safeId = userId.trim() || '1';
+
+  const patterns = {
+    get: {
+      label: 'GET /',
+      method: 'GET',
+      url: '/',
+      params: {},
+      code: "app.get('/', (req, res) => {\n  res.send('Hello, this is the homepage!');\n});",
+      res: '200 OK -> "Hello, this is the homepage!"',
+    },
+    post: {
+      label: 'POST /users',
+      method: 'POST',
+      url: '/users',
+      params: {},
+      code: "app.post('/users', (req, res) => {\n  res.send('Creating a new user');\n});",
+      res: '201 Created -> "Creating a new user"',
+    },
+    put: {
+      label: 'PUT /users/:id',
+      method: 'PUT',
+      url: `/users/${safeId}`,
+      params: { id: safeId },
+      code: "app.put('/users/:id', (req, res) => {\n  res.send(`Updating user ${req.params.id}`);\n});",
+      res: `200 OK -> "Updating user ${safeId}"`,
+    },
+    del: {
+      label: 'DELETE /users/:id',
+      method: 'DELETE',
+      url: `/users/${safeId}`,
+      params: { id: safeId },
+      code: "app.delete('/users/:id', (req, res) => {\n  res.send(`Deleting user ${req.params.id}`);\n});",
+      res: `200 OK -> "Deleting user ${safeId}"`,
+    },
+    multi: {
+      label: 'GET /users/:category/:id',
+      method: 'GET',
+      url: `/users/${safeCat}/${safeId}`,
+      params: { category: safeCat, id: safeId },
+      code: "app.get('/users/:category/:id', (req, res) => {\n  const { category, id } = req.params;\n  res.send(`Category: ${category}, User ID: ${id}`);\n});",
+      res: `200 OK -> "Category: ${safeCat}, User ID: ${safeId}"`,
+    },
+    router: {
+      label: 'express.Router()',
+      method: 'GET',
+      url: '/about',
+      params: {},
+      code: "const router = express.Router();\nrouter.get('/about', (req, res) => res.send('About page'));\nmodule.exports = router;",
+      res: '200 OK -> "About page"',
+    },
+    redirect: {
+      label: 'res.redirect()',
+      method: 'GET',
+      url: '/old-route',
+      params: {},
+      code: "app.get('/old-route', (req, res) => {\n  res.redirect('/new-route');\n});",
+      res: '302 Found -> Location: /new-route',
+    },
+  };
+  const cur = patterns[pattern];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Live Express HTTP Methods &amp; Routing Tester</div>
+          <p className="u3i-sub">Pick an HTTP verb / route pattern and edit dynamic URL parameters to inspect <code>req.params</code> and response.</p>
+        </div>
+      </div>
+      <div className="u3i-seg" style={{ marginBottom: '0.75rem' }}>
+        {Object.entries(patterns).map(([k, v]) => (
+          <button key={k} type="button" className={`u3i-seg-btn ${pattern === k ? 'is-active' : ''}`} onClick={() => setPattern(k)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {(pattern === 'multi' || pattern === 'put' || pattern === 'del') && (
+        <div className="u3i-row">
+          {pattern === 'multi' && (
+            <>
+              <span className="u3i-label">:category</span>
+              <input type="text" className="u3i-input" value={category} onChange={(e) => setCategory(e.target.value)} />
+            </>
+          )}
+          <span className="u3i-label">:id</span>
+          <input type="text" className="u3i-input" value={userId} onChange={(e) => setUserId(e.target.value)} />
+        </div>
+      )}
+      <div className="u3i-grid-2">
+        <div className="u3i-surface">
+          <div className="u3i-kicker">Route Handler</div>
+          <pre className="u3i-code">{cur.code}</pre>
+        </div>
+        <div className="u3i-term">
+          <div className="u3i-term-bar"><span>{cur.method} {cur.url}</span></div>
+          <pre className="u3i-term-body">{`req.params = ${JSON.stringify(cur.params)}\n\n<- ${cur.res}`}</pre>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PassportAuthLab() {
+  const [strategy, setStrategy] = useState('local');
+  const strategies = {
+    local: {
+      name: 'passport-local (Username & Password)',
+      flow: 'Verifies submitted credentials from a login form against stored user records.',
+      code: "app.post('/login', passport.authenticate('local', { failureRedirect: '/login' }), (req, res) => {\n  res.redirect('/dashboard');\n});",
+    },
+    jwt: {
+      name: 'passport-jwt (Bearer Token API Auth)',
+      flow: 'Extracts and verifies a signed JWT from the Authorization header for stateless REST APIs.',
+      code: "app.get('/api/profile', passport.authenticate('jwt', { session: false }), (req, res) => {\n  res.json({ user: req.user });\n});",
+    },
+    oauth: {
+      name: 'OAuth 2.0 (Google / GitHub)',
+      flow: 'Delegates sign-in to an external provider and receives a verified user profile callback.',
+      code: "app.get('/auth/github', passport.authenticate('github'));",
+    },
+  };
+  const cur = strategies[strategy];
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Passport.js Strategy Preview</div>
+          <p className="u3i-sub">Inspect how Passport strategies plug into Express and populate <code>req.user</code> / <code>req.isAuthenticated()</code>.</p>
+        </div>
+        <div className="u3i-seg">
+          {[
+            ['local', 'Local'],
+            ['jwt', 'JWT'],
+            ['oauth', 'OAuth'],
+          ].map(([k, label]) => (
+            <button key={k} type="button" className={`u3i-seg-btn ${strategy === k ? 'is-active' : ''}`} onClick={() => setStrategy(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="u3i-surface">
+        <div className="u3i-kicker">{cur.name}</div>
+        <p className="u3i-note" style={{ marginTop: 0, marginBottom: '0.55rem' }}>{cur.flow}</p>
+        <pre className="u3i-code">{cur.code}</pre>
+      </div>
+    </div>
+  );
+}
+
+export function Unit3SelfCheck() {
+  const [picked, setPicked] = useState({});
+  const questions = [
+    {
+      q: 'What executes blocking file/network I/O in Node.js while V8 continues running JavaScript?',
+      opts: ['CSSOM', 'libuv Worker Threads & Event Loop', 'MongoDB BSON parser', 'Bootstrap Grid'],
+      ans: 1,
+      why: 'libuv handles asynchronous I/O and worker threads, queuing callbacks back to V8 via the Event Loop.',
+    },
+    {
+      q: 'How many parameters does Express error-handling middleware take?',
+      opts: ['2 (req, res)', '3 (req, res, next)', '4 (err, req, res, next)', '1 (err)'],
+      ans: 2,
+      why: 'Error-handling middleware in Express requires four parameters: (err, req, res, next).',
+    },
+    {
+      q: 'In `console.log("A"); setTimeout(() => console.log("B"), 0); console.log("C");`, what prints?',
+      opts: ['A, B, C', 'A, C, B', 'B, A, C', 'C, B, A'],
+      ans: 1,
+      why: 'Synchronous logs ("A" and "C") finish on the Call Stack before the Event Loop runs the 0ms callback ("B").',
+    },
+  ];
+  const score = questions.reduce((sum, item, idx) => (picked[idx] === item.ans ? sum + 1 : sum), 0);
+
+  return (
+    <div className="u3i-box">
+      <div className="u3i-head">
+        <div>
+          <div className="u3i-title">Quick Self-Check</div>
+          <p className="u3i-sub">Score: {score} / {questions.length}</p>
+        </div>
+        <button type="button" className="u3i-btn" onClick={() => setPicked({})}>Reset</button>
+      </div>
+      {questions.map((item, qIdx) => {
+        const ansIdx = picked[qIdx];
+        return (
+          <div key={item.q} className="u3i-quiz-item">
+            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{qIdx + 1}. {item.q}</div>
+            {item.opts.map((opt, oIdx) => {
+              let cls = 'u3i-opt';
+              if (ansIdx !== undefined) {
+                if (oIdx === item.ans) cls += ' is-right';
+                else if (oIdx === ansIdx) cls += ' is-wrong';
+              }
+              return (
+                <button key={opt} type="button" className={cls} onClick={() => setPicked((p) => ({ ...p, [qIdx]: oIdx }))}>
+                  {opt}
+                </button>
+              );
+            })}
+            {ansIdx !== undefined && <p className="u3i-note">{item.why}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+<Unit3Styles />
+
+# Unit - 3
+:::info[TITLE]
+## Node.js & Express.js
+:::
+
+## 1. Introduction to Node.js
+
+### 1.1 Definition and Overview
+
+**Node.js** is an open-source, cross-platform **JavaScript runtime environment** built on **Chrome's V8 JavaScript engine** for executing JavaScript code outside a web browser.
+
+$$\text{Node.js} = \text{Runtime Environment} + \text{JavaScript Library}$$
+
+- **Not a Language or Framework:** Node.js is neither a programming language nor a web framework—it is a **runtime environment** used to build server-side services such as web and mobile **APIs**.
+- **Execution Model:** Uses **event-driven, non-blocking (asynchronous) I/O**, making it well-suited for scalable, data-intensive, and real-time applications.
+- **Industry Adoption:** Used in production by companies such as PayPal, Uber, Netflix, and Walmart.
+
+:::note[RUNTIME VS. FRAMEWORK]
+**Node.js is not a framework or programming language**—it is a **JavaScript runtime environment**. Web frameworks such as **Express.js** are built on top of Node.js.
+:::
+
+### 1.2 Why Use Node.js?
+
+- **Fast Execution (V8 Engine):** Built on Google Chrome's V8 engine, compiling JavaScript directly to machine code.
+- **Rich Ecosystem (npm):** Access to tens of thousands of reusable open-source packages (the slides cite 50,000+ bundles) so developers do not have to build common utilities from scratch.
+- **Non-Blocking I/O:** Does not wait idly for an API, file, or database call to finish before handling the next request.
+- **Unified Language (Client + Server):** Uses JavaScript on both frontend and backend, easing code sharing and speeding up media/data handling.
+- **Easy Onboarding:** Familiar syntax for developers who already know JavaScript.
+
+### 1.3 Key Features of Node.js
+
+1. **Asynchronous and Event-Driven:** All Node.js library APIs are non-blocking; the server continues accepting requests and uses an event-notification mechanism to process results when operations complete.
+2. **Very Fast:** Powered by Chrome's V8 JavaScript engine.
+3. **Single-Threaded but Highly Scalable:** Uses a single-threaded event loop to handle many concurrent requests efficiently, unlike traditional servers that allocate a limited pool of OS threads per request (such as traditional Apache HTTP Server models).
+4. **No Buffering:** Streams/outputs data in chunks rather than buffering entire payloads in memory.
+5. **Real-Time Web Apps:** Ideal for chat, gaming, live social feeds, collaboration tools, and live tracking apps.
+6. **Cross-Platform Compatibility:** Runs on Windows, Linux, macOS, and Unix systems.
+
+### 1.4 Node.js Architecture and Event Loop
+
+Node.js coordinates JavaScript execution in **V8** with asynchronous I/O handled by **libuv**:
+
+```mermaid
+flowchart TD
+    App["Application (JavaScript)"] --> V8["V8 JavaScript Engine"]
+    V8 --> Bindings["Node.js Bindings (Node API)"]
+    Bindings --> EQ["Event Queue"]
+    EQ --> EL["Event Loop"]
+    EL -->|"Blocking I/O (File System, Network, Process)"| WT["libuv Worker Threads"]
+    WT -->|"Execute Callback"| EL
+    EL -->|"Return Result"| V8
+```
+
+<EventLoopSimulator />
+
+- **Working of the Event Loop:**
+  1. Synchronous statements run immediately on the **Call Stack**.
+  2. Asynchronous calls (such as `setTimeout`, file reads, or network I/O) are offloaded to **Node APIs / libuv**.
+  3. Once an async operation completes, its callback is placed in the **Callback Queue (Event Queue)**.
+  4. The **Event Loop** continuously checks whether the Call Stack is empty and pushes queued callbacks onto the Call Stack for execution.
+
+```javascript
+console.log("Start");
+setTimeout(() => console.log("Zero Second Timeout!"), 0);
+setTimeout(() => console.log("Two Second Timeout!"), 2000);
+console.log("End");
+// Execution order: "Start" -> "End" -> "Zero Second Timeout!" -> "Two Second Timeout!"
+```
+
+### 1.5 Creating a Basic Node.js HTTP Application, NPM & Modules
+
+Building a Node.js & Express application moves through creating an HTTP server (`main.js`), managing dependencies with **NPM** (or **Bun**), and organizing code into reusable **modules**.
+
+<NodeExpressSetupLab />
+
+## 2. Node.js Modules
+
+A **module** is a reusable block of code encapsulating related functionality to keep applications modular and maintainable.
+
+<ModuleSystemExplorer />
+
+## 3. Express.js Middleware, HTTP Methods & Routing
+
+### 3.1 Middleware Concept and Request-Response Cycle
+
+**Middleware** functions execute **after the server receives a request and before the response is sent to the client**. They are arranged in a sequential chain and have access to `(req, res, next)`:
+
+- **`req`:** The incoming HTTP request object.
+- **`res`:** The HTTP response object.
+- **`next`:** Callback that passes control to the next middleware function in the stack (if not called and no response is sent, the request hangs).
+
+```mermaid
+flowchart TD
+    Req["Incoming HTTP Request"] --> M1["Middleware 1: Parse Body / Log"]
+    M1 -->|"next()"| M2["Middleware 2: Auth / Validation"]
+    M2 -->|"next()"| Route["Route Handler (req, res)"]
+    Route --> Res["HTTP Response to Client"]
+    M2 -->|"Unauthorized / Error"| Err["Error Handler or Redirect"]
+```
+
+<ExpressMiddlewareLab />
+
+### 3.2 Types of Express.js Middleware
+
+<MiddlewareTypesExplorer />
+
+:::note[BUILT-IN `express.json()` VS. `body-parser`]
+In Express 4.16+, `express.json()` and `express.urlencoded()` are built into Express itself, so installing `body-parser` separately is usually only needed for legacy setups.
+:::
+
+### 3.3 Express.js HTTP Methods & Routing
+
+**Routing** defines how an application responds to client requests for specific URIs and HTTP methods (`GET`, `POST`, `PUT`, `DELETE`). In Node.js, routing can be written manually on `http.createServer()` or cleanly with **Express.js** (`app` methods and `express.Router()`).
+
+<ExpressRouterTester />
+
+## 4. Asynchronous JavaScript & Error Handling
+
+### 4.1 Promises, `async` / `await` & `try` / `catch`
+
+A **Promise** represents the eventual completion or failure of an async operation (`pending` &rarr; `fulfilled` or `rejected`). Using `async` / `await` with `try` / `catch` lets asynchronous code read like synchronous code while handling rejections cleanly.
+
+<AsyncPromiseLab />
+
+## 5. Authentication and Security with Passport.js
+
+{/* Note: The presentation includes only a section title slide for Passport.js; the summary below provides essential syllabus-level context without expanding beyond course scope. */}
+
+**Passport.js** plugs into Express via `passport.initialize()` / `passport.session()`, authenticates requests with modular **strategies**, and populates `req.user` and `req.isAuthenticated()`.
+
+<PassportAuthLab />
+
+<Unit3SelfCheck />
+
+:::tip[EXAM REVIEW]
+Focus on: **(1)** Node.js architecture (**V8 + libuv + Event Loop**) and core/local/third-party modules, **(2)** Express **HTTP methods** (`GET`, `POST`, `PUT`, `DELETE`), **routing** (`req.params`, `express.Router()`, `res.redirect()`), **(3)** the 5 **middleware types** including 4-argument error-handling middleware `(err, req, res, next)`, and **(4)** **Promises** (`pending`/`fulfilled`/`rejected`) vs. **`async`/`await` with `try`/`catch`**.
+:::

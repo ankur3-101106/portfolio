@@ -210,9 +210,15 @@ Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](htt
   <TabItem value="linux" label="Linux">
     <Tabs groupId="mswd-u1-linux-distro">
       <TabItem value="deb" label="Debian / Ubuntu">
-        ```bash
+        ```bash showLineNumbers
+        # Option A: Default distro repository
         sudo apt update
         sudo apt install -y nodejs npm
+
+        # Option B: NodeSource repository for Node.js 22 LTS (writes /etc/apt/sources.list.d/nodesource.list)
+        sudo apt install -y curl
+        curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+        sudo apt install -y nodejs
 
         # Optional (if using Bun)
         sudo apt install -y curl unzip
@@ -229,8 +235,13 @@ Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](htt
         ```
       </TabItem>
       <TabItem value="fedora" label="Fedora">
-        ```bash
+        ```bash showLineNumbers
+        # Option A: Default distro repository
         sudo dnf install -y nodejs npm
+
+        # Option B: NodeSource repository for Node.js 22 LTS (writes /etc/yum.repos.d/nodesource-nodejs.repo)
+        curl -fsSL https://rpm.nodesource.com/setup_22.x | sudo bash -
+        sudo dnf install -y nodejs
 
         # Optional (if using Bun)
         sudo dnf install -y curl unzip
@@ -248,10 +259,11 @@ Download Node.js from [nodejs.org](https://nodejs.org/en), Bun from [bun.sh](htt
       </TabItem>
       <TabItem value="alpine" label="Alpine">
         ```sh
-        sudo apk add nodejs npm
+        # Run with doas/sudo (or as root)
+        apk add nodejs npm
 
-        # Optional (if using Bun)
-        sudo apk add curl unzip bash
+        # Optional (if using Bun; requires curl, unzip, bash, and gcompat on musl)
+        apk add curl unzip bash gcompat
         curl -fsSL https://bun.sh/install | bash
         ```
       </TabItem>

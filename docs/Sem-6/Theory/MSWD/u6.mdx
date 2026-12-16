@@ -1,18 +1,825 @@
 ---
 title: Unit - 6
 sidebar_position: 6
-description: Deployment & Best Practices
+description: Deployment and production best practices for MEAN applications covering Angular builds, Express serving, PaaS/VPS/Docker hosting, Nginx reverse proxy, TLS, security hardening, performance optimization, Git workflows, and GitHub Actions CI/CD.
 keywords:
-  - security misconfiguration
-  - ssrf attack
-  - file inclusion lfi rfi
-  - insecure deserialization
-  - web vulnerabilities
+  - Angular production build
+  - Nginx reverse proxy and Certbot
+  - Docker and Docker Compose
+  - Express security Helmet and rate limit
+  - Core Web Vitals and caching
+  - GitHub Actions CI/CD
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 6
-:::info[Title]
+:::info[TITLE]
 ## Deployment & Best Practices
 :::
+
+## 1. Introduction to Deployment
+
+### 1.1 What Is Deployment and Best Practices
+
+**Deployment** moves an application from a local development machine to an internet-accessible server so real users can access it (like moving from practicing recipes at home to opening a live restaurant).
+
+Production best practices keep a live application:
+- **Safe:** Protected against common web attacks and secret leaks.
+- **Fast:** Small payloads, caching, and tuned database queries.
+- **Reliable:** Automated checks, process supervision, monitoring, and rollback readiness.
+
+### 1.2 Deployment Life Cycle
+
+```mermaid
+flowchart TD
+    A["1. Code (Git commits and branches)"] --> B["2. Build (ng build optimized bundle)"]
+    B --> C["3. Test (Automated unit, integration, E2E checks)"]
+    C --> D["4. Deploy (Publish to server or PaaS)"]
+    D --> E["5. Monitor (Logs, uptime checks, alerts)"]
+    E -->|"New feature or bug fix"| A
+```
+
+1. Write and version code in **Git**.
+2. Create an optimized **build** (`ng build`).
+3. Run automated **tests** to catch regressions.
+4. **Deploy** to the hosting server/platform.
+5. **Monitor** logs, health endpoints, and alerts, then repeat for updates.
+
+### 1.3 Development versus Production
+
+| Aspect | Development (Local PC) | Production (Live Server) |
+| --- | --- | --- |
+| **Address / Transport** | `localhost` (typically HTTP) | Public domain over **HTTPS** |
+| **Error output** | Detailed stack traces for debugging | Short, safe messages (`Something went wrong`) |
+| **Data & secrets** | Test records and dev credentials | Live user data and strong, rotated secrets |
+| **Code format** | Unminified, easy to inspect | Minified, tree-shaken, optimized |
+| **Audience** | Single developer | Concurrent real users |
+
+:::warning[NEVER TEST ON PRODUCTION]
+Never experiment with untested changes directly against the production server or live database. Validate on a separate test database or **staging** copy first.
+:::
+
+## 2. Preparing the Application for Deployment
+
+### 2.1 Pre-Deployment Checklist
+
+1. **Clean code:** Remove leftover `console.log`, test snippets, and unused files.
+2. **Tests pass:** Unit and integration suites are green.
+3. **Production build:** Angular compiled via `ng build`.
+4. **Externalized secrets:** Keys and DB URLs stored in environment variables, never in source files.
+5. **Database ready:** Cloud cluster, IP rules, connection string, and backups configured.
+6. **CORS & URLs:** Updated from `localhost` to the live domains.
+7. **Error handling & logging:** Central Express handler and request/error logs active.
+8. **HTTPS enabled:** TLS certificates active on frontend and API.
+9. **`.gitignore`:** Excludes `node_modules/`, `.env`, and `dist/`.
+10. **Rollback plan:** Tested way to revert if a release breaks.
+
+### 2.2 Angular Production Build and Serving from Express
+
+Run `ng build` to generate optimized static files (in Angular 17+, under `dist/my-app/browser`):
+
+- **Minification:** Strips whitespace and shortens identifiers to shrink file sizes.
+- **Tree-shaking:** Drops unused code from final bundles.
+- **AOT (Ahead-of-Time) compilation:** Pre-compiles HTML templates before the browser downloads them.
+- **Content-hashed filenames:** Names like `main-A1B2C3.js` allow long-term caching while forcing downloads when content changes.
+- **Bundle budgets:** `angular.json` warns or errors if bundle sizes exceed configured limits.
+
+A simple single-server deployment lets Express serve both `/api` and the compiled Angular files (eliminating CORS because both share one origin):
+
+```javascript showLineNumbers
+const path = require('path');
+const dist = path.join(__dirname, '../frontend/dist/my-app/browser');
+
+app.use('/api', apiRoutes);       // 1. Match API routes first
+app.use(express.static(dist));    // 2. Serve built JS, CSS, and asset files
+app.use((req, res) => {           // 3. SPA fallback for Angular client routes
+  res.sendFile(path.join(dist, 'index.html'));
+});
+```
+
+Step 3 ensures refreshing a deep URL such as `/dashboard` returns `index.html` so Angular's router can render the page.
+
+### 2.3 Environment Variables, `.env`, and Production Mode
+
+Store environment-specific values outside code in `.env` (never commit `.env` to Git):
+
+```ini
+# .env (do not commit)
+PORT=3000
+MONGO_URL=mongodb+srv://user:pass@cluster.mongodb.net/mydb
+JWT_SECRET=a-very-long-random-string
+CLIENT_URL=https://myapp.com
+```
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    # Option A: dotenv package (require('dotenv').config())
+    npm install dotenv
+    node server.js
+
+    # Option B: Built-in flag in Node.js 20.6+
+    node --env-file=.env server.js
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    # Bun loads .env automatically without dotenv
+    bun server.js
+    ```
+  </TabItem>
+</Tabs>
+
+Set `NODE_ENV=production` so Node.js and Express optimize performance and hide sensitive error internals:
+
+```javascript showLineNumbers
+// Express CORS restricted to live frontend URL
+app.use(cors({ origin: process.env.CLIENT_URL }));
+
+// Hide internal error messages/stack traces in production
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(err.status || 500).json({
+    message: process.env.NODE_ENV === 'production' ? 'Something went wrong' : err.message
+  });
+});
+```
+
+```typescript
+// Angular: src/environments/environment.prod.ts (used by ng build)
+export const environment = { production: true, apiUrl: 'https://myapp.com/api' };
+```
+
+### 2.4 Cloud Database, `package.json`, `.gitignore`, and PM2
+
+**Cloud database setup (e.g., MongoDB Atlas):**
+1. Create a cluster and database user with a strong password.
+2. Restrict the network access list to your server's IP address (avoid open access in production).
+3. Put the Atlas connection string into `MONGO_URL`.
+4. Enable automatic **backups**.
+5. Add **indexes** on frequently queried fields (such as `email`), and keep a separate database for testing.
+
+```json
+// backend/package.json excerpts
+"scripts": {
+  "start": "node server.js",
+  "dev": "nodemon server.js",
+  "test": "jest"
+},
+"engines": { "node": ">=20" }
+```
+
+```gitignore
+# .gitignore
+node_modules/
+.env
+dist/
+```
+
+Commit `package-lock.json` (or `bun.lock` / `bun.lockb`) so every machine gets identical dependency versions, and install clean dependencies on the server:
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm ci --omit=dev
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun install --frozen-lockfile --production
+    ```
+  </TabItem>
+</Tabs>
+
+Running `node server.js` directly stops the app if the terminal closes or an uncaught error crashes the process. **PM2** runs Node.js in the background, restarts on crashes, supports multi-core clustering, and registers OS startup hooks (`pm2 startup` generates the unit/script for `systemd`, OpenRC, etc.):
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash showLineNumbers
+    npm install -g pm2
+    pm2 start server.js --name myapi   # Start in background
+    pm2 start server.js -i max         # Cluster mode across CPU cores
+    pm2 list                           # Check running processes
+    pm2 logs myapi                     # Inspect logs
+    pm2 restart myapi                  # Restart after update
+    pm2 startup && pm2 save            # Auto-start after server reboot
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash showLineNumbers
+    bun install -g pm2
+    pm2 start server.js --interpreter bun --name myapi
+    pm2 list
+    pm2 logs myapi
+    pm2 restart myapi
+    pm2 startup && pm2 save
+    ```
+  </TabItem>
+</Tabs>
+
+## 3. Hosting and Server Setup Options
+
+### 3.1 Hosting Models and Cloud Tiers
+
+| Model / Tier | Control & Analogy | Typical Examples | Best Fit |
+| --- | --- | --- | --- |
+| **Shared Hosting** | Many sites share one server | Basic cPanel hosts | Simple PHP/WordPress; poor fit for Node.js |
+| **VPS (IaaS)** | Full OS, firewall, Nginx, SSL control (*you get the kitchen and cook*) | AWS EC2, DigitalOcean, Linode | Full control and server administration learning |
+| **PaaS** | Upload/push code; platform manages OS & HTTPS (*ready pizza base*) | Render, Railway, Azure App Service, App Engine | Fast deployment for student projects and small teams |
+| **Containers** | Portable Docker image runs anywhere | Google Cloud Run, AWS ECS | Consistent environments and scalable services |
+| **Static Hosting** | Serves compiled Angular assets via CDN | Netlify, Vercel, Firebase Hosting, GitHub Pages | Angular frontend builds |
+| **SaaS** | Ready-to-use software (*finished pizza*) | Gmail, Google Docs | End-user tools rather than custom code hosting |
+
+| VPS (IaaS) | PaaS |
+| --- | --- |
+| Full control over OS, Nginx, firewall, and updates | Platform manages OS, scaling, and built-in HTTPS |
+| Higher setup/maintenance effort; flexible and low cost | Deploy with a Git push; less OS-level control |
+
+Common student setup: **Angular** on Netlify/Firebase + **Express API** on Render + **MongoDB Atlas**.
+
+### 3.2 Deploying Frontend (Static) and Backend (PaaS)
+
+**Frontend (Netlify / Vercel):**
+- Build command: `ng build`
+- Publish directory: `dist/my-app/browser`
+- Set `apiUrl` in `src/environments/environment.prod.ts` to the live API URL before building.
+- Add SPA rewrite rules so browser refreshes work (for Netlify, `_redirects`):
+
+```text
+/*    /index.html   200
+```
+
+**Frontend via Firebase Hosting CLI:**
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install -g firebase-tools
+    firebase login
+    firebase init hosting   # public dir: dist/my-app/browser, SPA: Yes
+    ng build && firebase deploy
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun install -g firebase-tools
+    firebase login
+    firebase init hosting   # public dir: dist/my-app/browser, SPA: Yes
+    ng build && firebase deploy
+    ```
+  </TabItem>
+</Tabs>
+
+**Backend on PaaS (Render / Railway):**
+1. Push backend code to GitHub and connect the repo as a Web Service.
+2. Build command: `npm ci` (or `bun install --frozen-lockfile`); start command: `npm start`.
+3. Configure environment variables (`MONGO_URL`, `JWT_SECRET`, `CLIENT_URL`) in the platform dashboard.
+4. Bind `app.listen(process.env.PORT || 3000)` so the host can inject its port.
+5. Deploy to get a public HTTPS URL, set it in Angular's `environment.prod.ts`, and set the frontend URL in `CLIENT_URL` for CORS.
+
+### 3.3 Linux VPS Setup, Nginx Reverse Proxy, DNS, and HTTPS
+
+**1. Install Nginx and Git on the Linux VPS (by distro):**
+
+<Tabs groupId="mswd-u6-linux-distro">
+  <TabItem value="debian" label="Debian / Ubuntu">
+    ```bash
+    sudo apt update
+    sudo apt install -y nginx git
+    ```
+  </TabItem>
+  <TabItem value="arch" label="Arch Linux">
+    ```bash
+    sudo pacman -Syu --needed nginx git
+    ```
+  </TabItem>
+  <TabItem value="fedora" label="Fedora / RHEL">
+    ```bash
+    sudo dnf install -y nginx git
+    ```
+  </TabItem>
+  <TabItem value="opensuse" label="openSUSE">
+    ```bash
+    sudo zypper install -y nginx git
+    ```
+  </TabItem>
+  <TabItem value="alpine" label="Alpine">
+    ```sh
+    apk add --no-cache nginx git
+    ```
+  </TabItem>
+</Tabs>
+
+**2. Clone code, install production packages, configure `.env`, and run under PM2:**
+
+```bash
+ssh ubuntu@YOUR_SERVER_IP
+# Install Node.js (e.g., via nvm or NodeSource), then:
+git clone https://github.com/you/my-app.git
+cd my-app/backend && npm ci --omit=dev
+nano .env
+pm2 start server.js --name myapi
+```
+
+- **Firewall rule:** Open only ports **22 (SSH)**, **80 (HTTP)**, and **443 (HTTPS)**; keep port `3000` and MongoDB ports closed to the public internet.
+
+**3. Configure Nginx as a reverse proxy** (serves Angular static assets fast, terminates HTTPS, and forwards `/api/` to Express on `localhost:3000`):
+
+```nginx showLineNumbers
+server {
+    listen 80;
+    server_name example.com;
+    root /var/www/myapp/browser;                       # Angular build files
+
+    location / { try_files $uri $uri/ /index.html; }   # SPA client routing fallback
+
+    location /api/ {
+        proxy_pass http://localhost:3000;              # Forward API traffic to Express
+        proxy_set_header Host $host;
+    }
+}
+```
+
+For Socket.IO, add a `location /socket.io/` block with `proxy_http_version 1.1;` plus `Upgrade` and `Connection` headers.
+
+**4. DNS records & Let's Encrypt HTTPS/TLS:**
+- **A record:** Maps root domain to server IPv4 (`myapp.com` → `203.0.113.10`).
+- **CNAME record:** Maps alias hostname to another name (`www.myapp.com` → `myapp.com`).
+- **TTL:** Cache lifetime in seconds controlling how fast DNS changes propagate.
+- **HTTPS (TLS):** Encrypts traffic in transit (a sealed envelope vs a readable postcard) so credentials and tokens are protected and browser features such as service workers function.
+
+<Tabs groupId="mswd-u6-certbot-distro">
+  <TabItem value="debian" label="Debian / Ubuntu">
+    ```bash
+    sudo apt install -y certbot python3-certbot-nginx
+    sudo certbot --nginx -d example.com -d www.example.com
+    sudo certbot renew --dry-run
+    ```
+  </TabItem>
+  <TabItem value="arch" label="Arch Linux">
+    ```bash
+    sudo pacman -S certbot certbot-nginx
+    sudo certbot --nginx -d example.com -d www.example.com
+    sudo certbot renew --dry-run
+    ```
+  </TabItem>
+  <TabItem value="fedora" label="Fedora / RHEL">
+    ```bash
+    sudo dnf install -y certbot python3-certbot-nginx
+    sudo certbot --nginx -d example.com -d www.example.com
+    sudo certbot renew --dry-run
+    ```
+  </TabItem>
+  <TabItem value="opensuse" label="openSUSE">
+    ```bash
+    sudo zypper install -y certbot python3-certbot-nginx
+    sudo certbot --nginx -d example.com -d www.example.com
+    sudo certbot renew --dry-run
+    ```
+  </TabItem>
+  <TabItem value="alpine" label="Alpine">
+    ```sh
+    apk add certbot certbot-nginx
+    certbot --nginx -d example.com -d www.example.com
+    certbot renew --dry-run
+    ```
+  </TabItem>
+</Tabs>
+
+Certbot updates Nginx and renews 90-day certificates automatically; PaaS hosts provide HTTPS out of the box.
+
+### 3.4 Docker, Docker Compose, CDN, Serverless, and Selection Guide
+
+**Docker** packages the runtime, dependencies, and app so it behaves identically across machines (**Image** = recipe/package; **Container** = running instance):
+
+```dockerfile
+# Dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+```bash
+docker build -t myapi .
+docker run -p 3000:3000 --env-file .env myapi
+```
+
+**Docker Compose** starts and networks multi-container stacks (`docker compose up -d`), where services reach each other by service name (`mongo`):
+
+```yaml showLineNumbers
+# docker-compose.yml
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/mydb
+    depends_on:
+      - mongo
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db   # Persist DB data across restarts
+volumes:
+  mongo-data:
+```
+
+- **CDN (Content Delivery Network):** Edge servers distributed globally cache static JS, CSS, and images close to users (built into Netlify, Vercel, Firebase Hosting, Cloudflare).
+- **Serverless (AWS Lambda, Cloud Functions, Netlify Functions):** Event-driven functions billed by execution time without server management; good for small APIs, scheduled jobs, or email triggers, but **not ideal for long-running jobs or persistent WebSocket connections**.
+- **Hosting choice criteria:** Expected traffic, required OS control, budget, maintenance time, and need for WebSockets/background workers (Student project → Netlify/Firebase + Render + Atlas; Team → PaaS; Control/Learning → VPS + Nginx + PM2; Scale → Docker containers).
+
+## 4. Security Best Practices
+
+### 4.1 Threat Landscape and Secret Management
+
+Once public, servers receive automated scans and attacks continuously. Core threats (from the **OWASP Top 10**): **Injection**, **XSS**, **CSRF**, **Broken Authentication**, **Exposed Secrets**, and **Outdated Packages**. Rule: **Never trust user input.**
+
+- **Do:** Keep secrets in environment variables or a secret manager, add `.env` to `.gitignore`, use long random `JWT_SECRET` values, separate dev/prod secrets, and **rotate** any leaked secret immediately (merely deleting a committed file does not scrub Git history).
+- **Don't:** Hard-code keys (`const key = 'abc123'`), push `.env` to GitHub, or place secrets in Angular code (all frontend code is visible in the browser).
+
+### 4.2 Secure HTTP Headers with Helmet
+
+`helmet()` sets defensive HTTP headers in one middleware call:
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install helmet
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add helmet
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript
+const helmet = require('helmet');
+app.use(helmet());
+```
+
+| Header / Behavior | Protection |
+| --- | --- |
+| `Strict-Transport-Security` | Forces browsers to connect only over HTTPS |
+| `X-Content-Type-Options` | Stops MIME-type sniffing |
+| `Content-Security-Policy` | Restricts allowed script and asset origins |
+| `X-Frame-Options` / `frame-ancestors` | Blocks hidden-iframe **clickjacking** |
+| Removes `X-Powered-By` | Avoids broadcasting that the server uses Express |
+
+### 4.3 Input Validation and Injection Prevention
+
+Always validate types, lengths, and formats **on the server** (Angular validators are only UX and can be bypassed with `curl`/Postman):
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install express-validator express-mongo-sanitize
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add express-validator express-mongo-sanitize
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript showLineNumbers
+const { body, validationResult } = require('express-validator');
+
+app.post('/api/auth/register',
+  body('email').isEmail().normalizeEmail(),
+  body('password').isLength({ min: 8 }),
+  (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty())
+      return res.status(400).json({ errors: errors.array() });
+    // Safe validated input...
+  }
+);
+```
+
+- **NoSQL Injection:** Attackers send JSON objects instead of strings (e.g., `{"email": {"$ne": null}, "password": {"$ne": null}}`) to make `User.findOne(...)` match any user. Prevent by checking `typeof email === 'string'`, stripping `$` and `.` keys with `express-mongo-sanitize`, validating inputs (`express-validator`, `Joi`), and hashing passwords with `bcrypt` rather than querying plaintext passwords. (In SQL databases, use **parameterized queries**.)
+
+### 4.4 XSS, CSRF, and Rate Limiting
+
+- **XSS (Cross-Site Scripting):** Malicious JS injected into pages runs in victims' browsers and can read `localStorage` tokens.
+  - Angular auto-escapes `{{ }}` interpolation; avoid `[innerHTML]` on untrusted input, avoid `bypassSecurityTrustHtml()`, and never build HTML via string concatenation.
+  - Add Helmet `Content-Security-Policy`, sanitize server inputs, and prefer **`HttpOnly` cookies** so JS cannot read auth tokens.
+- **CSRF (Cross-Site Request Forgery):** A malicious site triggers a browser request to a site where the victim has an active session cookie (because browsers attach cookies automatically).
+  - Mitigate cookie auth with `SameSite=Lax` or `Strict`, CSRF tokens, and strict CORS origins.
+  - Sending JWTs in the `Authorization` header resists classic CSRF (browsers do not add custom headers automatically), which makes XSS protection critical.
+- **Rate Limiting:** Throttles brute-force password guessing and request floods:
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install express-rate-limit
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add express-rate-limit
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript showLineNumbers
+const rateLimit = require('express-rate-limit');
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5,                 // Max 5 login attempts per IP
+  message: { message: 'Too many attempts. Try again later.' }
+});
+
+app.set('trust proxy', 1); // Needed behind Nginx/PaaS proxy to see real client IP
+app.use('/api/auth/login', loginLimiter);
+```
+
+### 4.5 Auth Hardening, Dependency Audits, and Security Checklist
+
+- Follow the **principle of least privilege**: grant users and services only necessary permissions, enforce roles on Express routes (hiding buttons in Angular is not security), use short-lived access tokens + refresh tokens over HTTPS, return uniform login error messages, and never place sensitive data inside JWT payloads.
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm audit       # List known dependency vulnerabilities
+    npm audit fix   # Apply compatible security updates
+    npm outdated    # Inspect stale packages
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun audit       # List known dependency vulnerabilities
+    bun outdated    # Inspect stale packages
+    ```
+  </TabItem>
+</Tabs>
+
+Also enable GitHub **Dependabot**, keep OS packages patched, use SSH keys (not passwords), avoid running Node.js as `root`, and keep databases off the public internet.
+
+| Application Security | Project & Server Security |
+| --- | --- |
+| HTTPS everywhere + Helmet headers | Secrets in `.env`; `.env` in `.gitignore` |
+| Server-side validation & NoSQL/XSS/CSRF defenses | Regular `npm audit` and lockfile commits |
+| `bcrypt` hashes, short JWT expiry, rate limiting | CORS locked to own domain; firewall + SSH keys |
+| Safe production error messages | Database backups, monitoring, and logs |
+
+## 5. Performance Optimization and Pre-Release Testing
+
+### 5.1 Core Web Vitals and Frontend Speed
+
+Rule: **measure first, then optimize** using Chrome DevTools (Network/Performance), **Lighthouse**, and PageSpeed Insights.
+
+| Core Web Vital | Measures | Target |
+| --- | --- | --- |
+| **LCP** (Largest Contentful Paint) | Time until main content appears | `< 2.5 s` |
+| **INP** (Interaction to Next Paint) | Responsiveness to user input | `< 200 ms` |
+| **CLS** (Cumulative Layout Shift) | Visual layout stability while loading | `< 0.1` |
+
+**Angular Lazy Loading (`app.routes.ts`):** Defers route bundles (such as admin or report pages) until navigated to:
+
+```typescript showLineNumbers
+export const routes: Routes = [
+  { path: 'login', component: LoginComponent },
+  {
+    path: 'admin',
+    loadComponent: () => import('./admin/admin.component').then(m => m.AdminComponent)
+  },
+  {
+    path: 'shop',
+    loadChildren: () => import('./shop/shop.routes').then(m => m.SHOP_ROUTES)
+  }
+];
+```
+
+Additional frontend speed tips: always deploy `ng build` output, inspect bundle sizes, compress images as WebP with `NgOptimizedImage` (`ngSrc`), always provide `track` in `@for` (`trackBy` in `*ngFor`), use `ChangeDetectionStrategy.OnPush`, unsubscribe / use `async` pipe, debounce search inputs, and load only needed fonts/scripts.
+
+### 5.2 Backend Compression, Caching, and Database Tuning
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install compression
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add compression
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript showLineNumbers
+const compression = require('compression');
+app.use(compression()); // Gzip JSON and text responses
+
+// Cache hashed JS/CSS bundles long-term; avoid caching index.html long-term
+app.use(express.static(dist, { maxAge: '1y' }));
+```
+
+**Caching** reuses expensive read-heavy results that rarely change (remember to invalidate cache on writes; multi-server production apps share caches via **Redis**):
+
+```javascript
+let cache = { data: null, time: 0 };
+app.get('/api/products', async (req, res) => {
+  if (cache.data && Date.now() - cache.time < 60000) return res.json(cache.data);
+  const data = await Product.find().lean();
+  cache = { data, time: Date.now() };
+  res.json(data);
+});
+```
+
+**Database tuning (MongoDB / Mongoose):**
+1. **Indexes** avoid full collection scans (`userSchema.index({ email: 1 });`).
+2. **Pagination** limits payload size (`.skip((page - 1) * 10).limit(10)`).
+3. **Field projection & `.lean()`** return only needed fields as plain JS objects:
+
+```javascript
+const page = Number(req.query.page) || 1;
+const users = await User.find()
+  .select('name email')
+  .skip((page - 1) * 10)
+  .limit(10)
+  .lean();
+```
+
+### 5.3 Load Testing, Monitoring, and Pre-Release Checks
+
+**Load testing** simulates concurrent users against a **staging** copy (never live production) using `autocannon`, Artillery, k6, or Apache JMeter, inspecting **requests/sec**, **p95/p99 latency**, and **error rate**:
+
+<Tabs groupId="mswd-u6-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    # 100 concurrent users for 20 seconds
+    npx autocannon -c 100 -d 20 http://localhost:3000/api/students
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bunx autocannon -c 100 -d 20 http://localhost:3000/api/students
+    ```
+  </TabItem>
+</Tabs>
+
+**Monitoring & Logging (`morgan` + `/health`):**
+
+```javascript
+// npm install morgan (or bun add morgan)
+app.use(morgan('combined'));
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+```
+
+Keep logs (Winston, PM2 logs, host logs) free of passwords/tokens, and configure uptime monitoring (e.g., UptimeRobot), error tracking (e.g., Sentry), and alerts.
+
+**Pre-release verification stack:**
+1. Unit & integration tests (`Jest`, `Supertest`, `Jasmine`)
+2. Staging deployment with test data
+3. **Smoke test** after deploy (site loads, login works, `/health` returns `ok`)
+4. **Regression tests** on existing features
+5. **UAT (User Acceptance Testing)**
+6. Cross-browser and mobile testing
+7. Load & security checks
+
+## 6. Version Control and CI/CD
+
+### 6.1 Git Workflow, Branching, and Collaboration
+
+Git tracks changes across three areas: **Working folder** (edited files) → **Staging area** (`git add`) → **Repository** (`git commit`). Git runs locally; GitHub, GitLab, and Bitbucket host remote repositories.
+
+```bash showLineNumbers
+git init                                    # Initialize repository once
+git status                                  # Inspect modified/staged files
+git add .                                   # Stage changes
+git commit -m "Add login page"              # Save snapshot
+git log --oneline                           # View commit history
+git diff                                    # View unstaged changes
+
+git switch -c feature/login                 # Create and switch to feature branch
+# Edit, git add ., and git commit...
+git switch main                             # Return to main
+git merge feature/login                     # Merge feature (resolve conflicts if any)
+git branch -d feature/login                 # Delete merged branch
+
+git remote add origin https://github.com/you/my-app.git
+git push -u origin main                     # Upload branch to remote
+git pull                                    # Fetch + merge remote commits
+git clone https://github.com/you/my-app.git
+```
+
+**Pull Request (PR) workflow:** Create branch and push → open PR → peer code review → automated CI tests run → merge into protected `main` branch.
+
+- **Good Git practices:** Commit small logical changes, use clear/Conventional Commit messages (`feat:`, `fix:`, `docs:`), pull before starting work, use one branch per task (`feature/...`, `bugfix/...`), never commit secrets, maintain `.gitignore` and `README.md`, tag releases (`git tag v1.0.0`), and undo pushed commits safely with `git revert` (creating a new commit without rewriting shared history).
+
+### 6.2 Continuous Integration / Deployment (CI/CD) and GitHub Actions
+
+```mermaid
+flowchart TD
+    A["Push or PR to main"] --> B["CI: Backend job (npm ci + npm test)"]
+    A --> C["CI: Frontend job (npm ci + ng build)"]
+    B --> D{"All CI checks pass?"}
+    C --> D
+    D -->|"Yes (on main)"| E["CD: Trigger deploy hook using GitHub Secrets"]
+    D -->|"No"| F["Stop pipeline and report failure"]
+```
+
+- **CI (Continuous Integration):** Automatically builds and tests every push/PR so defects surface within minutes.
+- **CD (Continuous Delivery / Deployment):** Automatically deploys passing builds from `main`. Store passwords and deploy URLs in **GitHub Secrets** (**Settings → Secrets**), never in workflow YAML.
+
+```yaml showLineNumbers
+# .github/workflows/ci.yml
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+
+  deploy:
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -X POST ${{ secrets.DEPLOY_HOOK_URL }}
+```
+
+### 6.3 Deployment Strategies, Rollback, and End-to-End Release Flow
+
+| Strategy | How It Works | Trade-off |
+| --- | --- | --- |
+| **Recreate** | Stop old version, start new version | Simple, brief downtime |
+| **Rolling update** | Replace server instances one by one | Zero downtime; mixed versions briefly |
+| **Blue-Green** | Run identical live (**Blue**) and new (**Green**) environments, switch traffic | Instant rollback back to Blue; doubles capacity |
+| **Canary** | Route a small share (e.g., `5%`) of users first, then expand | Lowers blast radius before full rollout |
+
+Always prepare a **rollback** path (redeploy previous release or `git revert`) before releasing.
+
+**Complete MEAN release flow:** Create `feature/...` branch → push & open PR → CI builds and tests → teammate reviews → merge to `main` → CD deploys API (Render/VPS) & Angular build (Netlify/Firebase/Nginx) → run smoke test on `/health` and login → monitor logs/uptime → roll back immediately if issues appear.
+
+## 7. Summary and References
+
+### 7.1 Unit 6 Quick Revision
+
+:::tip[QUICK REVISION]
+- **Prep:** `ng build` (`dist/.../browser`), Express SPA fallback or separate host, `.env` secrets, `NODE_ENV=production`, MongoDB Atlas + backups + indexes, `.gitignore`, `npm ci`, PM2.
+- **Hosting:** Shared, VPS (Nginx + PM2 + Certbot HTTPS), PaaS (Render/Railway + Netlify/Firebase/Vercel), Docker & Docker Compose, CDN, Serverless.
+- **Security:** Helmet, `express-validator`, NoSQL sanitization, Angular XSS escaping + CSP, CSRF `SameSite`/tokens, rate limiting (`trust proxy`), `bcrypt`, `npm audit`, least privilege.
+- **Performance & Testing:** Core Web Vitals (`LCP`, `INP`, `CLS`), lazy loading, `OnPush`, `compression`, static/Redis caching, DB indexes/pagination/`.lean()`, `autocannon`, `/health` + `morgan`, smoke & regression tests.
+- **Git & CI/CD:** Branches, PRs, Conventional Commits, GitHub Actions CI/CD with Secrets, Recreate/Rolling/Blue-Green/Canary releases, and rollback readiness.
+:::
+
+### 7.2 Practice Questions and References
+
+1. Compare serving the Angular build directly from Express versus hosting Angular on Netlify/Firebase and Express on Render.
+2. Explain the role of `.env`, `NODE_ENV=production`, `pm2`, and Nginx reverse proxy rules (`try_files` and `proxy_pass`) in a MEAN deployment.
+3. Describe how NoSQL injection, XSS, and CSRF work in a MEAN application and how to prevent each.
+4. Explain Core Web Vitals (`LCP`, `INP`, `CLS`) and list frontend, backend, and MongoDB optimizations used in production.
+5. Write a GitHub Actions CI/CD workflow for a MEAN project and compare Blue-Green vs Canary deployment strategies.
+
+Official references from the slides:
+1. [Angular Deployment Guide](https://angular.dev/tools/cli/deployment)
+2. [Express Security Best Practices](https://expressjs.com/en/advanced/best-practice-security.html)
+3. [Express Performance Best Practices](https://expressjs.com/en/advanced/best-practice-performance.html)
+4. [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+5. [GitHub Actions Docs](https://docs.github.com/en/actions)
+6. [Git Documentation](https://git-scm.com/doc)
+7. [Docker Getting Started](https://docs.docker.com/get-started/)

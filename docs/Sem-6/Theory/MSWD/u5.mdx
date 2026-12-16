@@ -1,18 +1,921 @@
 ---
 title: Unit - 5
 sidebar_position: 5
-description: Integration
+description: Full-stack integration notes covering Angular and Express.js communication, CORS, JWT authentication and RBAC, real-time Socket.IO WebSockets, centralized error handling, and full-stack testing.
 keywords:
-  - security misconfiguration
-  - ssrf attack
-  - file inclusion lfi rfi
-  - insecure deserialization
-  - web vulnerabilities
+  - Angular Express integration
+  - CORS and proxy configuration
+  - JWT authentication and bcrypt
+  - Socket.IO WebSockets
+  - centralized error handling
+  - Jest Supertest and Angular TestBed
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 5
-:::info[Title]
+:::info[TITLE]
 ## Integration
 :::
+
+## 1. Introduction to Integration
+
+### 1.1 Full-Stack Architecture and Analogy
+
+**Integration** connects the frontend, backend, and database so they operate as one cohesive system:
+
+- **Frontend (Angular):** Renders the UI and handles user interactions in the browser.
+- **Backend (Express.js API):** Enforces business/security rules and mediates all database access.
+- **Database (MongoDB):** Persists application data.
+
+:::note[RESTAURANT ANALOGY]
+**Customer** = Angular, **Waiter** = HTTP request/response, **Kitchen** = Express.js API, **Store room** = MongoDB. Angular never connects to MongoDB directly; it always requests data through the Express API.
+:::
+
+### 1.2 Request-Response Cycle and Project Structure
+
+```mermaid
+flowchart TD
+    UI["Angular Frontend (Port 4200)"] -->|"1. HTTP GET /api/students"| API["Express.js API (Port 3000)"]
+    API -->|"2. Query data"| DB["MongoDB Database"]
+    DB -->|"3. Records"| API
+    API -->|"4. JSON Response"| UI
+```
+
+1. User clicks **Show Students** in Angular.
+2. Angular sends an HTTP `GET` request to `http://localhost:3000/api/students`.
+3. Express processes the route, queries the database, and receives matching records.
+4. Express returns **JSON** text (e.g., `{ "name": "Aman", "course": "CSE" }`) and Angular updates the view.
+
+Keep the frontend and backend in **two separate folders** running on two separate servers and ports:
+
+```text showLineNumbers
+my-app/
+├── frontend/                   # Angular (ng serve -> http://localhost:4200)
+│   └── src/app/
+│       ├── services/           # student.service.ts, auth.service.ts
+│       ├── interceptors/       # auth.interceptor.ts
+│       └── guards/             # auth.guard.ts
+└── backend/                    # Express (port 3000)
+    ├── server.js
+    ├── routes/                 # auth.js, students.js
+    ├── middleware/             # auth.js, errorHandler.js
+    └── models/                 # User.js
+```
+
+Because `4200` and `3000` are different ports, the browser treats them as **different origins**, triggering CORS rules.
+
+## 2. Integrating Angular with an Express.js API
+
+### 2.1 Step 1: Express REST API and CRUD Routes
+
+Initialize the backend folder and install `express` and `cors`:
+
+<Tabs groupId="mswd-u5-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm init -y
+    npm install express cors
+    node server.js
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun init -y
+    bun add express cors
+    bun server.js
+    ```
+  </TabItem>
+</Tabs>
+
+Each HTTP method maps a route to one CRUD operation (`GET` = read, `POST` = create, `PUT` = update, `DELETE` = remove):
+
+```javascript showLineNumbers
+// backend/server.js
+const express = require('express');
+const cors = require('cors');
+
+const app = express();
+app.use(cors({ origin: 'http://localhost:4200' }));
+app.use(express.json()); // Parse JSON request bodies from Angular
+
+let students = [{ id: 1, name: 'Aman', course: 'CSE' }];
+
+app.get('/api/students', (req, res) => res.json(students));
+
+app.post('/api/students', (req, res) => {
+  const student = { id: Date.now(), ...req.body };
+  students.push(student);
+  res.status(201).json(student); // 201 = Created
+});
+
+app.put('/api/students/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const i = students.findIndex(s => s.id === id);
+  if (i === -1) return res.status(404).json({ message: 'Student not found' });
+  students[i] = { ...students[i], ...req.body };
+  res.json(students[i]);
+});
+
+app.delete('/api/students/:id', (req, res) => {
+  students = students.filter(s => s.id !== Number(req.params.id));
+  res.status(204).send(); // 204 = No Content
+});
+
+app.listen(3000, () => console.log('API running on port 3000'));
+```
+
+### 2.2 Same-Origin Policy, CORS Errors, and Fixes
+
+- **Origin** = `protocol + domain + port`. `http://localhost:4200` and `http://localhost:3000` have different ports, so they are different origins.
+- **Same-Origin Policy:** By default, the browser blocks scripts on one origin from reading responses from another origin (`Access to XMLHttpRequest at 'http://localhost:3000/api/students' from origin 'http://localhost:4200' has been blocked by CORS policy`).
+- **CORS (Cross-Origin Resource Sharing):** Server headers telling the browser which frontend origins are permitted.
+
+| Approach | Setup | When to use |
+| --- | --- | --- |
+| **Express `cors` middleware** | `app.use(cors({ origin: 'http://localhost:4200' }))` | Development and production (restrict to known frontend URLs) |
+| **Angular dev proxy** | Configure `proxy.conf.json` and call relative `/api/students` | Local development only; browser sees a single origin |
+
+```json
+// frontend/proxy.conf.json (run: ng serve --proxy-config proxy.conf.json)
+{
+  "/api": {
+    "target": "http://localhost:3000",
+    "secure": false
+  }
+}
+```
+
+:::warning[AVOID WILDCARD ORIGINS]
+Avoid `cors({ origin: '*' })` in real projects—explicitly allow only your intended frontend origin(s). When using `proxy.conf.json`, frontend services must call relative URLs such as `/api/students` rather than `http://localhost:3000/...`.
+:::
+
+### 2.3 Step 2: Enabling `HttpClient` in Angular
+
+Register `provideHttpClient()` once in `src/app/app.config.ts` (Angular 17+ standalone apps; legacy NgModule apps import `HttpClientModule` in `AppModule`):
+
+```typescript
+// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideHttpClient()]
+};
+```
+
+### 2.4 Steps 3–5: Service, Component, and Template
+
+Keep HTTP calls inside an injectable service, subscribe from the component, and bind data in HTML:
+
+```typescript showLineNumbers
+// src/app/services/student.service.ts
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface Student { id?: number; name: string; course: string; }
+
+@Injectable({ providedIn: 'root' })
+export class StudentService {
+  private http = inject(HttpClient);
+  private api = 'http://localhost:3000/api/students';
+
+  getAll(): Observable<Student[]> {
+    return this.http.get<Student[]>(this.api);
+  }
+  add(s: Student) { return this.http.post<Student>(this.api, s); }
+  remove(id: number) { return this.http.delete(`${this.api}/${id}`); }
+}
+```
+
+```typescript showLineNumbers
+// src/app/students/students.component.ts
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Student, StudentService } from '../services/student.service';
+
+@Component({
+  selector: 'app-students',
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './students.component.html'
+})
+export class StudentsComponent implements OnInit {
+  private service = inject(StudentService);
+  students: Student[] = [];
+  name = '';
+
+  ngOnInit() { this.load(); }
+  load() { this.service.getAll().subscribe(data => this.students = data); }
+  add() {
+    this.service.add({ name: this.name, course: 'CSE' })
+      .subscribe(() => { this.name = ''; this.load(); });
+  }
+}
+```
+
+```html
+<!-- students.component.html -->
+<input [(ngModel)]="name" placeholder="Student name">
+<button (click)="add()">Add</button>
+<ul>
+  @for (s of students; track s.id) {
+    <li>{{ s.name }} - {{ s.course }}</li>
+  }
+</ul>
+```
+
+- `[(ngModel)]` performs two-way binding (`FormsModule`), `(click)` binds events, `@for` (or `*ngFor` in older Angular) repeats list items, and `{{ }}` interpolates values.
+
+### 2.5 Observables, `async` Pipe, and Environment Settings
+
+`HttpClient` methods return a **cold Observable**—calling `this.http.get(url)` alone sends no network request until `.subscribe()` (or an `async` pipe) consumes it:
+
+```typescript
+this.service.getAll().subscribe({
+  next: (data) => this.students = data,
+  error: (err) => console.log(err),
+  complete: () => console.log('Done')
+});
+```
+
+- **Simpler alternative (`async` pipe):** Define `students$ = this.service.getAll();` and loop with `@for (s of students$ | async; track s.id)` so Angular subscribes and unsubscribes automatically.
+- **Environment files:** Avoid hard-coding URLs in every service. Generate config files with `ng generate environments`:
+
+```typescript
+// src/environments/environment.ts (use environment.prod.ts for production URLs)
+export const environment = { apiUrl: 'http://localhost:3000/api' };
+
+// In StudentService:
+private api = environment.apiUrl + '/students';
+```
+
+**Integration Recap:** 1. Build Express REST API → 2. Configure CORS or proxy → 3. Enable `HttpClient` → 4. Create service → 5. Call service in component → 6. Render in template.
+
+## 3. Authentication and User Management
+
+### 3.1 Authentication versus Authorization
+
+| Aspect | Authentication | Authorization |
+| --- | --- | --- |
+| **Core question** | Who are you? | What are you allowed to do? |
+| **Order** | Happens first (login via email + password, OTP, etc.) | Happens after login (checks roles such as `user`, `admin`) |
+| **Failure status** | `401 Unauthorized` | `403 Forbidden` |
+| **Analogy** | Showing ID at the airport entrance | Boarding pass allowing entry only to your flight gate |
+
+### 3.2 JSON Web Tokens (JWT) and Login Flow
+
+A **JWT** is a signed compact token issued after login with **3 dot-separated parts** (`xxxxx.yyyyy.zzzzz`):
+
+- **Header:** Token type (`JWT`) and signing algorithm (e.g., `HS256`).
+- **Payload:** Claims such as user `id`, `role`, and expiry (`exp`). Payload data is Base64Url-encoded, **not encrypted**—anyone can decode and read it, so never store passwords or secrets here.
+- **Signature:** Created using the server's secret key; if the payload is tampered with, verification fails and the server rejects the request.
+
+```mermaid
+flowchart TD
+    A["1. User submits email + password in Angular"] --> B["2. Express verifies credentials and signs JWT"]
+    B --> C["3. Angular stores token (e.g., localStorage)"]
+    C --> D["4. Interceptor attaches Authorization: Bearer token"]
+    D --> E{"5. Express verifies JWT"}
+    E -->|"Valid"| F["Returns protected data"]
+    E -->|"Invalid or expired"| G["Returns 401 Unauthorized"]
+```
+
+### 3.3 Password Hashing (`bcrypt`) and Mongoose `User` Schema
+
+**Never store plain-text passwords.** `bcrypt` applies one-way salted hashing so identical passwords still produce different hashes (e.g., `$2a$10$N9qo8uLOickgx2ZMRZoMye...`).
+
+<Tabs groupId="mswd-u5-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install bcryptjs jsonwebtoken mongoose
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add bcryptjs jsonwebtoken mongoose
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript showLineNumbers
+// models/User.js
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  name:     { type: String, required: true },
+  email:    { type: String, required: true, unique: true },
+  password: { type: String, required: true }, // Stores bcrypt hash
+  role:     { type: String, enum: ['user', 'admin'], default: 'user' }
+});
+
+module.exports = mongoose.model('User', userSchema);
+```
+
+```javascript
+// Registration route
+app.post('/api/auth/register', async (req, res) => {
+  const { name, email, password } = req.body;
+  const hash = await bcrypt.hash(password, 10); // 10 = salt rounds / cost factor
+  const user = await User.create({ name, email, password: hash });
+  res.status(201).json({ message: 'Registered', id: user._id });
+});
+```
+
+### 3.4 Express Login, Token Middleware, and Role-Based Access
+
+Return the **same `401` error message** for unknown emails and wrong passwords so attackers cannot enumerate registered emails. Store `JWT_SECRET` in `.env` and set an expiry such as `expiresIn: '1h'`:
+
+```javascript showLineNumbers
+app.post('/api/auth/login', async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+  if (!user) return res.status(401).json({ message: 'Invalid email or password' });
+
+  const ok = await bcrypt.compare(password, user.password);
+  if (!ok) return res.status(401).json({ message: 'Invalid email or password' });
+
+  const token = jwt.sign(
+    { id: user._id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: '1h' }
+  );
+  res.json({ token, user: { name: user.name, role: user.role } });
+});
+```
+
+Protect routes using `verifyToken` middleware and restrict admin routes with `allowRoles(...roles)`. Always exclude `password` when returning user documents via `.select('-password')`:
+
+```javascript showLineNumbers
+function verifyToken(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.split(' ')[1];
+  if (!token) return res.status(401).json({ message: 'No token' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (err) {
+    res.status(401).json({ message: 'Invalid or expired token' });
+  }
+}
+
+function allowRoles(...roles) {
+  return (req, res, next) =>
+    roles.includes(req.user.role)
+      ? next()
+      : res.status(403).json({ message: 'Access denied' });
+}
+
+app.get('/api/users/me', verifyToken, async (req, res) =>
+  res.json(await User.findById(req.user.id).select('-password'))
+);
+
+app.get('/api/users', verifyToken, allowRoles('admin'), async (req, res) =>
+  res.json(await User.find().select('-password'))
+);
+
+app.delete('/api/users/:id', verifyToken, allowRoles('admin'), async (req, res) => {
+  await User.findByIdAndDelete(req.params.id);
+  res.status(204).send();
+});
+```
+
+### 3.5 Angular Authentication Integration
+
+| Token Storage | Pros | Risks / Requirements |
+| --- | --- | --- |
+| **`localStorage`** | Simple API; persists across page refreshes (used in Unit 5 slides) | Readable by JavaScript—vulnerable to **XSS** token theft |
+| **`HttpOnly` Cookie** | Inaccessible to JavaScript (safer from XSS); sent automatically | Needs **CSRF** protection, `withCredentials: true`, and CORS credentials |
+
+1. **`AuthService`:** Centralizes `login()`, `register()`, `logout()`, `token`, and `isLoggedIn()`.
+2. **Functional Interceptor (`auth.interceptor.ts`):** Clones outgoing requests with `req.clone(...)` (requests are immutable) to attach `Authorization: Bearer ...` and registers via `provideHttpClient(withInterceptors([authInterceptor]))`.
+3. **Route Guard (`auth.guard.ts`):** `CanActivateFn` checks `auth.isLoggedIn()` and redirects unauthenticated users with `router.createUrlTree(['/login'])`.
+
+```typescript showLineNumbers
+// src/app/services/auth.service.ts
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private http = inject(HttpClient);
+  private api = 'http://localhost:3000/api/auth';
+
+  login(email: string, password: string) {
+    return this.http.post<{ token: string }>(`${this.api}/login`, { email, password })
+      .pipe(tap(res => localStorage.setItem('token', res.token)));
+  }
+  register(data: any) { return this.http.post(`${this.api}/register`, data); }
+  logout() { localStorage.removeItem('token'); }
+  get token() { return localStorage.getItem('token'); }
+  isLoggedIn() { return !!this.token; }
+}
+```
+
+```typescript showLineNumbers
+// src/app/interceptors/auth.interceptor.ts
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token;
+  if (token) {
+    req = req.clone({
+      setHeaders: { Authorization: `Bearer ${token}` }
+    });
+  }
+  return next(req);
+};
+
+// src/app/guards/auth.guard.ts
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);
+};
+```
+
+```typescript showLineNumbers
+// src/app/login/login.component.ts
+export class LoginComponent {
+  private auth = inject(AuthService);
+  private router = inject(Router);
+  email = ''; password = ''; error = '';
+
+  onLogin() {
+    this.auth.login(this.email, this.password).subscribe({
+      next: () => this.router.navigate(['/dashboard']),
+      error: (err) => this.error = err.error?.message || 'Login failed'
+    });
+  }
+}
+```
+
+```html
+<!-- login.component.html (import FormsModule) -->
+<input [(ngModel)]="email" name="email" placeholder="Email">
+<input [(ngModel)]="password" name="password" type="password">
+<button (click)="onLogin()">Login</button>
+@if (error) { <p class="error">{{ error }}</p> }
+```
+
+## 4. Real-Time Data with WebSockets
+
+### 4.1 Polling versus WebSockets
+
+Standard HTTP is strictly **client-initiated** (`request -> response`). Repeatedly asking the server for updates (**polling**) wastes bandwidth and delays updates. A **WebSocket** maintains a persistent, **full-duplex (two-way)** connection over `ws://` (or `wss://` when encrypted):
+
+1. Browser sends an HTTP request with header `Upgrade: websocket` (handshake).
+2. Server responds with **`101 Switching Protocols`**.
+3. The connection stays open so either side can push messages at any time until closed.
+
+| Feature | HTTP (REST) | WebSocket |
+| --- | --- | --- |
+| **Initiation** | Client always initiates | Both client and server can push anytime |
+| **Connection** | Request/response per call with full headers | Single persistent open channel; minimal framing |
+| **Best for** | Login, forms, page loads, CRUD APIs | Chat, live scores, notifications, multiplayer games, live tickers |
+
+Use **both together**: HTTP for normal CRUD/auth and WebSockets for live updates.
+
+### 4.2 Socket.IO with Express and Message Targeting
+
+**Socket.IO** wraps WebSockets in Node.js with automatic reconnection, named events (e.g., `'chat:send'`), rooms/broadcasting, and HTTP long-polling fallback. Because Socket.IO adds its own protocol layer, both server (`socket.io`) and client (`socket.io-client`) must use Socket.IO.
+
+<Tabs groupId="mswd-u5-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    # Backend
+    npm install socket.io
+    # Frontend
+    npm install socket.io-client
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    # Backend
+    bun add socket.io
+    # Frontend
+    bun add socket.io-client
+    ```
+  </TabItem>
+</Tabs>
+
+Socket.IO attaches to Node's `http.createServer(app)`, so call `server.listen(3000)` instead of `app.listen(3000)`:
+
+```javascript showLineNumbers
+const http = require('http');
+const { Server } = require('socket.io');
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: 'http://localhost:4200' }
+});
+
+io.on('connection', (socket) => {
+  console.log('User connected:', socket.id);
+
+  socket.on('chat:send', (msg) => {
+    io.emit('chat:receive', msg); // Broadcast to every connected client
+  });
+
+  socket.on('disconnect', () => console.log('User left:', socket.id));
+});
+
+server.listen(3000);
+```
+
+| Emit / Room Call | Recipients |
+| --- | --- |
+| `socket.emit('hello', data)` | Only this connected client |
+| `io.emit('hello', data)` | Every connected client |
+| `socket.broadcast.emit('hello', data)` | Everyone **except** the sender (e.g., `"Raj is typing..."`) |
+| `socket.join('room1')` + `io.to('room1').emit('hello', data)` | Only clients inside `'room1'` (e.g., one group chat) |
+
+### 4.3 Angular `SocketService`, Live Chat, and Live Dashboard
+
+Wrap the single Socket.IO client connection in an injectable service using RxJS `fromEvent`:
+
+```typescript showLineNumbers
+// src/app/services/socket.service.ts
+import { io, Socket } from 'socket.io-client';
+import { fromEvent, Observable } from 'rxjs';
+import { Injectable } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class SocketService {
+  private socket: Socket = io('http://localhost:3000');
+
+  emit(event: string, data?: any) {
+    this.socket.emit(event, data);
+  }
+
+  listen<T>(event: string): Observable<T> {
+    return fromEvent<T>(this.socket, event);
+  }
+}
+```
+
+Always **unsubscribe in `ngOnDestroy()`** to avoid duplicate listeners and duplicate messages when a component re-mounts:
+
+```typescript showLineNumbers
+// ChatComponent
+export class ChatComponent implements OnInit, OnDestroy {
+  private socket = inject(SocketService);
+  messages: string[] = [];
+  text = '';
+  private sub?: Subscription;
+
+  ngOnInit() {
+    this.sub = this.socket.listen<string>('chat:receive')
+      .subscribe(msg => this.messages.push(msg));
+  }
+  send() { this.socket.emit('chat:send', this.text); this.text = ''; }
+  ngOnDestroy() { this.sub?.unsubscribe(); }
+}
+```
+
+```html
+<input [(ngModel)]="text"> <button (click)="send()">Send</button>
+@for (m of messages; track $index) { <p>{{ m }}</p> }
+```
+
+For live dashboards (e.g., stock prices pushed every 2 seconds via `setInterval` on Express), Angular listens and updates a **signal** without polling or refreshing:
+
+```typescript
+// Express push: setInterval(() => io.emit('price:update', { symbol: 'TCS', price }), 2000);
+price = signal('--');
+ngOnInit() {
+  this.socket.listen<{ symbol: string; price: string }>('price:update')
+    .subscribe(d => this.price.set(d.price));
+}
+// Template: <h2>TCS: {{ price() }}</h2>
+```
+
+### 4.4 Securing WebSockets with JWT and Real-Time Flow
+
+Authenticate socket connections during the **handshake** using `io.use(...)` on the server and `auth: { token }` on the client:
+
+```javascript showLineNumbers
+// Express handshake middleware
+io.use((socket, next) => {
+  try {
+    const token = socket.handshake.auth.token;
+    socket.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (err) {
+    next(new Error('Unauthorized'));
+  }
+});
+
+// Angular connection with JWT
+const socket = io('http://localhost:3000', {
+  auth: { token: localStorage.getItem('token') }
+});
+```
+
+```mermaid
+flowchart TD
+    A["Angular Client A"] <-->|"emit / receive events"| S["Express + Socket.IO Server (JWT checked at handshake)"]
+    S <-->|"io.emit / room broadcast"| B["Angular Client B"]
+```
+
+**Real-world use cases:** Chat/group messaging, live notifications, live sports/stock tickers, multiplayer games, collaborative editing, and live order tracking.
+
+## 5. Error Handling
+
+### 5.1 Error Categories and HTTP Status Codes
+
+Common full-stack failure categories: **Validation** (bad/missing input), **Authentication** (not logged in / expired token), **Authorization** (insufficient role), **Not found** (wrong URL or ID), **Server** (backend/DB failure), and **Network** (offline/CORS/unreachable).
+
+| Status Code | Meaning | Typical Cause |
+| --- | --- | --- |
+| `200 OK` / `201 Created` | Success / Resource created | Valid `GET`/`PUT` or `POST` creation (`2xx` = success) |
+| `400 Bad Request` | Invalid or missing request payload | Validation failure (`4xx` = client mistake) |
+| `401 Unauthorized` | Unauthenticated | Missing, invalid, or expired JWT |
+| `403 Forbidden` | Authenticated but unauthorized | Role check failed (e.g., non-admin hitting admin route) |
+| `404 Not Found` | Resource or route missing | Unknown URL or non-existent record ID |
+| `409 Conflict` | Resource state conflict | Duplicate unique field (e.g., email already registered) |
+| `500 Internal Server Error` / `503` | Server failure / Unavailable | Unhandled backend bug or overloaded/down service (`5xx`) |
+| `Status 0` (Angular) | No HTTP response received | Server down, no internet, or blocked by CORS |
+
+### 5.2 Express Central Error Handler, Validation, and Async Errors
+
+Place a `404` catch-all after all routes and a **4-parameter error middleware** `(err, req, res, next)` last. Call `next(err)` from routes to forward errors centrally:
+
+```javascript showLineNumbers
+// Validation error forwarding
+app.post('/api/students', (req, res, next) => {
+  const { name, course } = req.body;
+  if (!name || !course) {
+    const err = new Error('Name and course are required');
+    err.status = 400;
+    return next(err);
+  }
+  // Save student...
+});
+
+// Express 4 async wrapper (Express 5 forwards rejected async routes automatically)
+const asyncHandler = fn => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+
+app.get('/api/users', asyncHandler(async (req, res) => { /* ... */ }));
+
+// 1. Unknown URL handler (after all routes)
+app.use((req, res) => {
+  res.status(404).json({ message: 'Route not found' });
+});
+
+// 2. Central error handler (must be last, with 4 parameters)
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(err.status || 500).json({
+    message: err.message || 'Something went wrong'
+  });
+});
+```
+
+### 5.3 Angular `catchError`, Global Error Interceptor, Retry, and Loading State
+
+Use `catchError` inside services to map `HttpErrorResponse` into user-friendly messages, and register a global `errorInterceptor` for shared responses such as `401`:
+
+```typescript showLineNumbers
+// Service-level catchError
+getAll(): Observable<Student[]> {
+  return this.http.get<Student[]>(this.api).pipe(
+    catchError((err: HttpErrorResponse) => {
+      const msg = err.status === 0
+        ? 'Server not reachable. Check your internet.'
+        : err.error?.message || 'Something went wrong';
+      return throwError(() => new Error(msg));
+    })
+  );
+}
+
+// Global 401 interceptor
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return next(req).pipe(
+    catchError((err: HttpErrorResponse) => {
+      if (err.status === 401) {
+        auth.logout();
+        router.navigate(['/login']);
+      }
+      return throwError(() => err);
+    })
+  );
+};
+```
+
+- **Register both interceptors:** `provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))`.
+- **Retry safely:** Apply `.pipe(retry(2), catchError(...))` **only to idempotent `GET` requests**, never to `POST`/`PUT`/`DELETE` mutations that could duplicate actions.
+- **Loading state & UI rules:** Set `loading = true` before subscribing and clear it in both `next` and `error`; display clear messages to users while keeping stack traces in console/server logs only.
+
+## 6. Testing
+
+### 6.1 Testing Pyramid and Tools
+
+Automated tests catch regressions early and build confidence when changing code:
+
+1. **Unit tests (Fast, many):** Test isolated functions, services, or components with dependencies mocked/spied.
+2. **Integration tests (Medium):** Test cooperating pieces together (e.g., Express route + middleware + validation).
+3. **End-to-End / E2E tests (Slow, few):** Automate a real browser across Angular + Express + MongoDB.
+
+| Layer | Tools |
+| --- | --- |
+| **Backend (Express)** | **Jest + Supertest** |
+| **Frontend (Angular)** | **Jasmine/Karma** (or **Vitest** in newer Angular releases) with `TestBed` |
+| **End-to-End (E2E)** | **Cypress** or **Playwright** |
+
+### 6.2 Express API Testing with Jest and Supertest
+
+Export `app` from `app.js` separately from `listen()` in `server.js` so **Supertest** can test routes in memory without binding a port:
+
+<Tabs groupId="mswd-u5-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npm install --save-dev jest supertest
+    npx jest
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bun add --dev jest supertest
+    bunx jest
+    ```
+  </TabItem>
+</Tabs>
+
+```javascript showLineNumbers
+// app.js ends with: module.exports = app;
+// server.js runs:   require('./app').listen(3000);
+
+const request = require('supertest');
+const jwt = require('jsonwebtoken');
+const app = require('./app');
+
+process.env.JWT_SECRET = 'testsecret';
+
+describe('API integration tests', () => {
+  it('returns a list of students', async () => {
+    const res = await request(app).get('/api/students');
+    expect(res.statusCode).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('rejects an empty student with 400', async () => {
+    const res = await request(app).post('/api/students').send({});
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBeDefined();
+  });
+
+  it('blocks /api/profile without a token (401)', async () => {
+    const res = await request(app).get('/api/profile');
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('allows /api/profile with a valid token', async () => {
+    const token = jwt.sign({ id: '1', role: 'user' }, 'testsecret');
+    const res = await request(app).get('/api/profile')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.statusCode).toBe(200);
+  });
+});
+```
+
+### 6.3 Angular Testing (`TestBed`, Services, and Components)
+
+`describe` groups tests, `it` defines one test, and `expect` asserts results. `TestBed` creates an isolated Angular testing module:
+
+- **Testing an `HttpClient` service:** Provide `provideHttpClient()` and `provideHttpClientTesting()`, use `HttpTestingController` to intercept requests without real network calls, respond with `req.flush(...)`, and verify no unexpected calls remain via `httpMock.verify()`.
+
+```typescript showLineNumbers
+describe('StudentService', () => {
+  let service: StudentService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
+    service = TestBed.inject(StudentService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  it('gets students', () => {
+    service.getAll().subscribe(data => expect(data.length).toBe(1));
+    const req = httpMock.expectOne('http://localhost:3000/api/students');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, name: 'Aman', course: 'CSE' }]);
+  });
+
+  afterEach(() => httpMock.verify());
+});
+```
+
+- **Testing a component with a spy/mock:** Replace `AuthService` with `jasmine.createSpyObj` (or `jest.fn()` under Jest) so tests do not hit the live API:
+
+```typescript showLineNumbers
+beforeEach(async () => {
+  authSpy = jasmine.createSpyObj('AuthService', ['login']);
+  await TestBed.configureTestingModule({
+    imports: [LoginComponent],
+    providers: [{ provide: AuthService, useValue: authSpy }, provideRouter([])]
+  }).compileComponents();
+  fixture = TestBed.createComponent(LoginComponent);
+});
+
+it('shows an error for a wrong login', () => {
+  authSpy.login.and.returnValue(
+    throwError(() => ({ error: { message: 'Invalid email or password' } }))
+  );
+  fixture.componentInstance.onLogin();
+  expect(fixture.componentInstance.error).toBe('Invalid email or password');
+});
+```
+
+### 6.4 WebSocket Testing and End-to-End (E2E) Testing
+
+- **WebSocket test:** Spin up an ephemeral HTTP + Socket.IO server (`server.listen()` on a random port via `server.address().port`), connect `socket.io-client`, verify events (`ping` → `pong`) with `done()`, and close both in `afterAll`:
+
+```javascript showLineNumbers
+const { createServer } = require('http');
+const { Server } = require('socket.io');
+const Client = require('socket.io-client').io;
+
+let io, server, clientSocket;
+
+beforeAll((done) => {
+  server = createServer();
+  io = new Server(server);
+  server.listen(() => {
+    clientSocket = Client(`http://localhost:${server.address().port}`);
+    io.on('connection', (s) => s.on('ping', () => s.emit('pong')));
+    clientSocket.on('connect', done);
+  });
+});
+
+afterAll(() => { io.close(); clientSocket.close(); });
+
+test('server replies pong', (done) => {
+  clientSocket.on('pong', () => done());
+  clientSocket.emit('ping');
+});
+```
+
+- **E2E test (Cypress):** Exercises the real Angular UI, Express API, and database in a browser:
+
+```javascript
+describe('Login page', () => {
+  it('logs in and opens the dashboard', () => {
+    cy.visit('http://localhost:4200/login');
+    cy.get('input[name=email]').type('aman@test.com');
+    cy.get('input[name=password]').type('123456');
+    cy.contains('button', 'Login').click();
+    cy.url().should('include', '/dashboard');
+  });
+});
+```
+
+<Tabs groupId="mswd-u5-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    npx jest          # Backend unit & integration tests
+    ng test           # Angular unit tests
+    npx cypress open  # E2E browser tests
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    bunx jest         # Backend unit & integration tests
+    ng test           # Angular unit tests
+    bunx cypress open # E2E browser tests
+    ```
+  </TabItem>
+</Tabs>
+
+## 7. Summary and References
+
+### 7.1 Unit 5 Quick Revision
+
+:::tip[QUICK REVISION]
+- **Angular + Express:** Express REST API → allow CORS (or dev proxy) → `provideHttpClient()` → Angular service → component (`subscribe` / `async` pipe) → template.
+- **Authentication & RBAC:** Hash passwords with `bcrypt` → login signs JWT → Angular stores token (`localStorage` vs `HttpOnly` cookie) → interceptor attaches header → `verifyToken` & `allowRoles()` protect Express routes + Angular `CanActivateFn` guards UI routes.
+- **WebSockets:** Persistent full-duplex connection (`101 Switching Protocols`); Socket.IO (`emit`/`on`, `io.emit`, `broadcast`, rooms) authenticated via JWT in `socket.handshake.auth`.
+- **Error Handling:** Meaningful HTTP status codes (`400`, `401`, `403`, `404`, `409`, `500`, Angular `0`) → Express 4-arg error middleware + `asyncHandler` → Angular `catchError`, global `401` interceptor, safe `GET` retries, and `loading` state.
+- **Testing:** Keep many unit tests, moderate integration tests, and few E2E tests (`Jest + Supertest`, `TestBed + HttpTestingController`, `Cypress/Playwright`).
+:::
+
+### 7.2 Practice Questions and References
+
+1. Explain why running Angular on port `4200` and Express on port `3000` causes a CORS error, and compare fixing it via Express `cors` middleware vs an Angular dev proxy.
+2. Distinguish authentication (`401`) from authorization (`403`), trace a JWT login request, and compare `localStorage` vs `HttpOnly` cookies.
+3. Explain the WebSocket upgrade handshake, compare HTTP polling vs WebSockets, and distinguish `socket.emit`, `io.emit`, `socket.broadcast.emit`, and `io.to(room).emit`.
+4. Write a 4-parameter Express central error middleware and an Angular `catchError` / `401` interceptor, explaining why `retry()` should only be used on safe `GET` requests.
+5. Draw the testing pyramid and explain how `Supertest`, `HttpTestingController`, and `Cypress` test different layers of a MEAN application.
+
+Official references from the slides:
+1. [Angular HTTP Guide](https://angular.dev/guide/http)
+2. [Angular Testing Guide](https://angular.dev/guide/testing)
+3. [Express Error Handling](https://expressjs.com/en/guide/error-handling.html)
+4. [Socket.IO v4 Docs](https://socket.io/docs/v4/)
+5. [JWT Introduction](https://jwt.io/introduction)
+6. [Supertest](https://github.com/ladjs/supertest)

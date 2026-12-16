@@ -1,18 +1,211 @@
 ---
 title: Unit - 7
 sidebar_position: 7
-description: Final Project
+description: Final Project guide for MEA(R)N Stack Web Development covering end-to-end project architecture, MongoDB-Express-Angular implementation checklist, testing, deployment, and viva deliverables.
 keywords:
-  - security misconfiguration
-  - ssrf attack
-  - file inclusion lfi rfi
-  - insecure deserialization
-  - web vulnerabilities
+  - MEAN stack final project
+  - full-stack architecture
+  - MongoDB Express Angular Node
+  - REST API and JWT integration
+  - project testing and deployment
+  - Git workflow and documentation
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
-# Unit - 5
-:::info[Title]
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Unit - 7
+:::info[TITLE]
 ## Final Project
+:::
+
+:::note[SYLLABUS SCOPE]
+In the course syllabus (**303105385 — MEA(R)N Stack Web Development**), Unit 7 is dedicated to the **Final Project** (**10% weightage**, **4 teaching hours**) with no separate slide deck. This guide consolidates the end-to-end architecture, implementation checklist, testing, and deployment deliverables from Units 1–6.
+:::
+
+## 1. Project Scope and Objectives
+
+### 1.1 Course Alignment and Goals
+
+The final project applies every layer of the **MEAN** stack (**MongoDB**, **Express.js**, **Angular**, **Node.js**) to build a working, maintainable full-stack web application suitable for a developer portfolio:
+
+1. **Data persistence (Unit 2):** Design normalized/embedded MongoDB collections, indexes, and Mongoose schemas.
+2. **REST API & security (Units 3 & 6):** Build a modular Node.js + Express backend with authentication, validation, and centralized error handling.
+3. **Interactive SPA (Unit 4):** Build an Angular frontend using components, services, reactive forms, routing, and `HttpClient`.
+4. **Full-stack integration & testing (Unit 5):** Connect frontend and backend cleanly, optionally add real-time Socket.IO updates, and cover critical paths with automated tests.
+5. **Production readiness (Unit 6):** Manage code in Git, externalize secrets via `.env`, and deploy frontend, backend, and cloud database.
+
+### 1.2 Suggested Project Features
+
+Pick a domain with clear user roles and CRUD workflows (for example: **Student Portal**, **Course/Task Tracker**, **Event Registration System**, or **Inventory Manager**):
+
+- **Authentication & roles:** Register, login with JWT + `bcrypt`, and role-based actions (`user` vs `admin`).
+- **Core CRUD:** Create, list (with search/filter/pagination), edit, and delete domain records stored in MongoDB.
+- **Validation & feedback:** Client-side reactive form validation, server-side validation (`400`), loading indicators, and user-friendly error banners.
+- **Optional real-time feature:** Live notifications, chat, or status updates using Socket.IO with JWT handshake verification.
+
+## 2. System Architecture and Project Structure
+
+### 2.1 End-to-End Architecture
+
+```mermaid
+flowchart TD
+    User["Browser User"] --> Angular["Angular SPA (Components, Forms, Router, Guards)"]
+    Angular -->|"HttpInterceptor attaches JWT"| API["Express.js API (Helmet, CORS, Rate Limit, Routes)"]
+    API -->|"Mongoose ODM"| DB["MongoDB / MongoDB Atlas"]
+    DB --> API
+    API -->|"JSON / HTTP Status Codes"| Angular
+    Angular <-.->|"Optional Socket.IO (JWT Handshake)"| API
+```
+
+### 2.2 Recommended Repository Layout
+
+```text showLineNumbers
+mean-final-project/
+├── README.md                       # Setup steps, env vars, scripts, API summary
+├── .gitignore                      # node_modules/, .env, dist/
+├── .github/workflows/ci.yml        # Automated backend tests + frontend ng build
+├── frontend/                       # Angular workspace (http://localhost:4200)
+│   ├── proxy.conf.json             # Optional dev proxy (/api -> localhost:3000)
+│   └── src/
+│       ├── environments/           # environment.ts & environment.prod.ts
+│       └── app/
+│           ├── models/             # TypeScript interfaces
+│           ├── services/           # AuthService, domain HTTP/Socket services
+│           ├── interceptors/       # authInterceptor, errorInterceptor
+│           ├── guards/             # authGuard (CanActivateFn)
+│           └── components/         # Feature, list, form, login pages
+└── backend/                        # Node.js + Express API (http://localhost:3000)
+    ├── .env.example                # Safe template (PORT, MONGO_URL, JWT_SECRET, CLIENT_URL)
+    ├── app.js                      # Express app exported for Supertest
+    ├── server.js                   # DB connect + server.listen(process.env.PORT || 3000)
+    ├── models/                     # Mongoose schemas & indexes
+    ├── routes/                     # Modular Express routers (auth, domain resources)
+    ├── middleware/                 # verifyToken, allowRoles, central errorHandler
+    └── tests/                      # Jest + Supertest integration tests
+```
+
+## 3. Implementation Checklist (Units 2–6)
+
+### 3.1 Database and Backend Checklist
+
+| Component | Minimum Requirement |
+| --- | --- |
+| **MongoDB / Mongoose** | Define schemas with `required`, `unique` (e.g., `email`), `enum` roles, and indexes on queried fields; connect using `process.env.MONGO_URL`. |
+| **Authentication** | Hash passwords with `bcrypt` (`bcryptjs`), sign short-lived JWTs with `process.env.JWT_SECRET`, and return uniform `401` errors on invalid login. |
+| **Authorization** | Protect API endpoints with `verifyToken` and `allowRoles('admin')` (`403`); strip password fields via `.select('-password')`. |
+| **Security middleware** | Enable `helmet()`, `cors({ origin: process.env.CLIENT_URL })`, `express.json()`, input validation (`express-validator`), NoSQL sanitization, and login rate limiting. |
+| **Error handling & health** | Place a `404` route fallback, a 4-parameter `(err, req, res, next)` handler hiding stack traces in `production`, and `GET /health` returning `{ status: 'ok' }`. |
+
+### 3.2 Frontend (Angular) Checklist
+
+| Component | Minimum Requirement |
+| --- | --- |
+| **App config** | Register `provideRouter(routes)` and `provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))`. |
+| **Services & models** | Type API payloads with interfaces; keep `HttpClient` calls and `catchError` handling in services rather than components. |
+| **Forms & UX** | Use `ReactiveFormsModule` (`Validators.required`, `email`, `minLength`), disable invalid submits, and display touched field errors plus loading/API error messages. |
+| **Routing & guards** | Configure list, add, edit (`:id`), login, and `**` wildcard routes; lazy-load feature/admin routes with `loadComponent`; protect pages with `authGuard`. |
+| **Production build** | Use `environment.prod.ts` for the live API URL and verify `ng build` succeeds cleanly. |
+
+## 4. Running, Testing, and Verifying Locally
+
+### 4.1 Start Database, Backend, and Frontend
+
+Ensure MongoDB is running (via local service/daemon as covered in Unit 2 OS tabs or a MongoDB Atlas connection string in `.env`), then start the backend and Angular dev server in separate terminals:
+
+<Tabs groupId="mswd-u7-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    # Terminal 1 — Backend API
+    cd backend
+    npm install
+    node --env-file=.env server.js
+
+    # Terminal 2 — Angular Frontend
+    cd frontend
+    npm install
+    ng serve --open
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    # Terminal 1 — Backend API
+    cd backend
+    bun install
+    bun server.js
+
+    # Terminal 2 — Angular Frontend
+    cd frontend
+    bun install
+    ng serve --open
+    ```
+  </TabItem>
+</Tabs>
+
+### 4.2 Automated Tests and Smoke Verification
+
+Verify critical backend endpoints, Angular services/components, and the production build before submission or deployment:
+
+<Tabs groupId="mswd-u7-js">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    # Backend Jest + Supertest suite
+    cd backend && npx jest
+
+    # Angular unit tests & production build check
+    cd frontend && ng test && ng build
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    # Backend Jest + Supertest suite
+    cd backend && bunx jest
+
+    # Angular unit tests & production build check
+    cd frontend && ng test && ng build
+    ```
+  </TabItem>
+</Tabs>
+
+- **Manual smoke pass:** Register → login → create record → refresh route (`/dashboard` or `/items`) → edit → delete → test unauthorized access (`401`/`403`) → confirm `/health` returns `200`.
+
+## 5. Deployment, Documentation, and Viva Preparation
+
+### 5.1 Git, CI/CD, and Hosting Checklist
+
+- **Version control:** Develop on feature branches (`feature/...`), open Pull Requests into `main`, commit `package-lock.json` (or Bun lockfile), and tag the release (`git tag v1.0.0`).
+- **Repository hygiene:** Never commit `.env`, `node_modules/`, or `dist/`; provide a `.env.example` listing required variable names without real secrets.
+- **Hosting:** Deploy MongoDB on **MongoDB Atlas** (IP allowlist + backups), Express on a **PaaS** (e.g., Render/Railway) or **VPS** (Nginx + PM2 + Let's Encrypt HTTPS), and Angular on **Netlify/Vercel/Firebase** (with SPA `_redirects` / rewrite rules).
+- **CI workflow:** Include `.github/workflows/ci.yml` to run backend tests and `ng build` on every push/PR.
+
+### 5.2 `README.md` Template and Evaluation Checklist
+
+Document how to configure and run the project cleanly in `README.md`:
+
+```markdown showLineNumbers
+# Project Title
+
+## Tech Stack
+- Frontend: Angular, TypeScript
+- Backend: Node.js, Express.js, Mongoose
+- Database: MongoDB / MongoDB Atlas
+
+## Environment Variables (`backend/.env`)
+- `PORT=3000`
+- `MONGO_URL=<your-mongodb-uri>`
+- `JWT_SECRET=<random-secret>`
+- `CLIENT_URL=http://localhost:4200`
+
+## Run Locally
+1. Backend: `cd backend && npm install && npm start`
+2. Frontend: `cd frontend && npm install && ng serve`
+```
+
+:::tip[VIVA & SUBMISSION CHECKLIST]
+Be ready to demonstrate:
+1. **Live end-to-end flow:** UI action → Angular service/interceptor → Express route/middleware → MongoDB document update → UI refresh.
+2. **Security enforcement:** Explain why Angular guards and validators are UX-only while `bcrypt`, `verifyToken`, `allowRoles`, and server validation enforce security.
+3. **Production readiness:** Explain CORS vs single-origin serving, `.env` secrets, SPA `index.html` fallback on page refresh, and how automated tests run.
 :::

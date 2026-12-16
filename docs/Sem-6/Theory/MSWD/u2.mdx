@@ -171,11 +171,24 @@ MongoDB stores records as **documents** grouped into **collections**:
   <TabItem value="linux" label="Linux">
     <Tabs groupId="mswd-u2-linux-distro">
       <TabItem value="deb" label="Debian / Ubuntu">
-        Add the official MongoDB `apt` repository for your release, then install `mongodb-org`:
+        Import the official MongoDB GPG key, create the repository list under `/etc/apt/sources.list.d/`, and install `mongodb-org`:
 
-        ```bash
-        sudo apt update
-        sudo apt install -y mongodb-org
+        ```bash showLineNumbers
+        # 1. Install prerequisites & import MongoDB 8.0 GPG key
+        sudo apt-get update
+        sudo apt-get install -y gnupg curl
+        curl -fsSL https://pgp.mongodb.com/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
+
+        # 2. Add the repository file (pick ONE matching your distro)
+        # Ubuntu 24.04 (Noble) — replace 'noble' with 'jammy' for 22.04:
+        echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+
+        # Debian 12 (Bookworm):
+        echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+
+        # 3. Reload package index & install MongoDB
+        sudo apt-get update
+        sudo apt-get install -y mongodb-org
         ```
       </TabItem>
       <TabItem value="arch" label="Arch Linux">
@@ -186,16 +199,29 @@ MongoDB stores records as **documents** grouped into **collections**:
         ```
       </TabItem>
       <TabItem value="fedora" label="Fedora">
-        Configure the official MongoDB `.repo` file under `/etc/yum.repos.d/`, then install via `dnf`:
+        Create `/etc/yum.repos.d/mongodb-org-8.0.repo` pointing to the official MongoDB RPM repository (use `9` if `$releasever` does not map directly on Fedora), then install via `dnf`:
 
-        ```bash
+        ```bash showLineNumbers
+        # 1. Write the official MongoDB .repo file
+        sudo tee /etc/yum.repos.d/mongodb-org-8.0.repo << 'EOF'
+        [mongodb-org-8.0]
+        name=MongoDB Repository
+        baseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/8.0/x86_64/
+        gpgcheck=1
+        enabled=1
+        gpgkey=https://www.mongodb.org/static/pgp/server-8.0.asc
+        EOF
+
+        # 2. Install MongoDB
         sudo dnf install -y mongodb-org
         ```
       </TabItem>
       <TabItem value="opensuse" label="openSUSE">
-        Add the official MongoDB SUSE repository, refresh, and install via `zypper`:
+        Import the official MongoDB GPG key, add the SUSE repository, refresh, and install via `zypper`:
 
         ```bash
+        sudo rpm --import https://pgp.mongodb.com/server-8.0.asc
+        sudo zypper addrepo --gpgcheck "https://repo.mongodb.org/zypper/suse/15/mongodb-org/8.0/x86_64/" mongodb
         sudo zypper refresh
         sudo zypper install -y mongodb-org
         ```

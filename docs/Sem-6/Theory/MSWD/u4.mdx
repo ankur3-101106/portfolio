@@ -1,18 +1,533 @@
 ---
 title: Unit - 4
 sidebar_position: 4
-description: Angular
+description: Angular fundamentals, project setup, components and services, templates, forms, routing, HTTP and RxJS, and a MEAN student-manager frontend.
 keywords:
-  - cross site scripting
-  - xss attacks
-  - csrf vulnerabilities
-  - dom xss
-  - web application attacks
+  - Angular standalone components
+  - Angular data binding
+  - reactive forms validation
+  - Angular router and guards
+  - HttpClient and RxJS observables
+  - MEAN stack student CRUD
 ---
 
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Unit - 4
-:::info[Title]
+:::info[TITLE]
 ## Angular
 :::
+
+## 1. Introduction to Angular
+
+### 1.1 Definition, Purpose, and Single-Page Applications
+
+**Angular** is Google's open-source, TypeScript-based frontend framework. It structures large browser applications with reusable components, services, routing, forms, and HTTP support. Unlike hand-written DOM manipulation, Angular updates the view when bound application state changes.
+
+A **single-page application (SPA)** initially loads an HTML shell, then changes the displayed view through JavaScript and client-side routing instead of requesting an entire new document on every navigation. A SPA still makes network requests for data and can perform a full reload on refresh or on navigation outside the app.
+
+| Traditional navigation | Client-side SPA navigation |
+| --- | --- |
+| Server returns another HTML document for a link | Router selects another component in the existing page |
+| Browser reloads the document | Browser URL and visible view change without a full document reload |
+
+### 1.2 AngularJS versus Angular
+
+| AngularJS | Modern Angular |
+| --- | --- |
+| Angular 1.x, originally released in 2010 | Rewrite introduced as Angular 2 in 2016 |
+| JavaScript controllers and `$scope` | TypeScript, components, dependency injection, and standalone APIs |
+| No longer supported | Actively developed; version-specific features depend on release |
+
+**Angular CLI** (`ng new`) creates a modern Angular project, not an AngularJS application. The slides sometimes use older Angular filenames; generated file names can vary by CLI version.
+
+### 1.3 Features and TypeScript
+
+- **Components / templates:** Reusable UI, with HTML, styles, and TypeScript logic.
+- **Binding, directives, pipes, signals:** Display and update values, control the view, format output, and track reactive state.
+- **Dependency injection (DI) / services:** Share logic without constructing dependencies manually.
+- **Router, forms, HttpClient, CLI:** Navigation, validation, backend requests, and project tooling.
+
+**TypeScript** adds static types to JavaScript; Angular tooling compiles it to browser-executable JavaScript. Types catch many mistakes at development time, but do **not** validate data arriving from an API at runtime.
+
+```typescript
+interface Student { name: string; age: number }
+const student: Student = { name: 'Raj', age: 20 };
+// student.age = 'twenty'; // Type error
+```
+
+### 1.4 Application Startup and MEAN Data Flow
+
+1. The browser loads `src/index.html`, containing the root element (typically `<app-root>`).
+2. `src/main.ts` bootstraps the root component and application configuration.
+3. The root renders child components; components call injected services.
+4. Services use `HttpClient` to call the Express API; the server reads or writes MongoDB and returns a response.
+5. Angular updates the rendered view with the result.
+
+```mermaid
+flowchart TD
+    Browser["Browser loads index.html"] --> Bootstrap["main.ts bootstraps root component"]
+    Bootstrap --> View["Components and templates"]
+    View --> Service["Injected Angular service"]
+    Service -->|"HTTP request"| API["Express API on Node.js"]
+    API --> DB["MongoDB"]
+    DB --> API
+    API -->|"JSON response"| Service
+    Service --> View
+```
+
+Other building blocks: **NgModules** group declarations in older applications; **standalone components** declare their own imports in newer ones; **directives** change DOM behavior, **pipes** format display values, and the **router** maps URLs to views. **Angular never connects directly to MongoDB**; the API mediates database access.
+
+## 2. Setting Up an Angular Application
+
+### 2.1 Requirements and Installation
+
+Install a Node.js release compatible with your Angular CLI version (see the [Angular version compatibility table](https://angular.dev/reference/versions)), a browser, and an editor such as VS Code. Node.js includes npm. **Bun is optional as a package manager; Angular CLI still needs supported Node.js.** The following alternatives install Node.js; check package-manager availability and versions first. Use official [Node.js](https://nodejs.org/en) and [Bun](https://bun.sh) downloads if your repository's version is too old.
+
+<Tabs groupId="mswd-u4-os-install">
+  <TabItem value="macos" label="macOS">
+    **Homebrew:**
+
+    ```bash
+    brew install node
+    ```
+  </TabItem>
+  <TabItem value="windows" label="Windows">
+    Choose **one** of the following methods; reopen the terminal after installation.
+
+    <Tabs groupId="mswd-u4-windows-installer">
+      <TabItem value="official" label="Official installer">
+        Download and run the LTS `.msi` installer from [nodejs.org](https://nodejs.org/en). This also installs npm.
+      </TabItem>
+      <TabItem value="winget" label="winget">
+        ```powershell
+        winget install OpenJS.NodeJS.LTS
+        ```
+      </TabItem>
+      <TabItem value="choco" label="Chocolatey">
+        Run in an administrator shell with Chocolatey already installed.
+
+        ```powershell
+        choco install nodejs-lts -y
+        ```
+      </TabItem>
+      <TabItem value="scoop" label="Scoop">
+        ```powershell
+        scoop install nodejs-lts
+        ```
+      </TabItem>
+    </Tabs>
+
+    If PowerShell blocks `npm.ps1`/`ng.ps1`, use **Command Prompt** instead; change your execution policy only if you understand the implications.
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+    Distribution repositories may contain a Node.js version too old for the latest CLI. Check the version afterward and use a supported LTS release if needed.
+
+    <Tabs groupId="mswd-u4-linux-distro">
+      <TabItem value="debian" label="Debian / Ubuntu">
+        ```bash
+        sudo apt update
+        sudo apt install nodejs npm
+        ```
+      </TabItem>
+      <TabItem value="arch" label="Arch Linux">
+        ```bash
+        sudo pacman -S nodejs npm
+        ```
+      </TabItem>
+      <TabItem value="fedora" label="Fedora / RHEL">
+        ```bash
+        sudo dnf install nodejs npm
+        ```
+      </TabItem>
+      <TabItem value="opensuse" label="openSUSE">
+        ```bash
+        sudo zypper install nodejs npm
+        ```
+      </TabItem>
+      <TabItem value="alpine" label="Alpine">
+        ```sh
+        apk add nodejs npm
+        ```
+      </TabItem>
+    </Tabs>
+  </TabItem>
+</Tabs>
+
+The PDF uses a globally installed CLI. The equivalent commands below also select the matching package manager when generating the project; install Bun from its official site before using the Bun tab. Run `ng new` **outside** an existing Angular workspace.
+
+<Tabs groupId="mswd-u4-js-setup">
+  <TabItem value="node" label="Node.js">
+    ```bash
+    node --version
+    npm --version
+    npm install -g @angular/cli
+    ng version
+    ng new student-app --style=css --ssr=false --package-manager=npm
+    cd student-app
+    ng serve --open
+    ```
+  </TabItem>
+  <TabItem value="bun" label="Bun">
+    ```bash
+    node --version
+    bun --version
+    bun install -g @angular/cli
+    ng version
+    ng new student-app --style=css --ssr=false --package-manager=bun
+    cd student-app
+    ng serve --open
+    ```
+  </TabItem>
+</Tabs>
+
+`ng serve --open` runs a live-reloading development server, normally at `http://localhost:4200/`. In the slides, choosing **CSS** and **No SSR** keeps the first app simple; use SSR if the application actually needs server-side rendering.
+
+### 2.2 Project Structure, First Edit, and CLI
+
+| Path | Role |
+| --- | --- |
+| `node_modules/` | Installed packages; do not edit by hand. |
+| `src/index.html`, `src/main.ts` | Host element and bootstrap entry point. |
+| `src/app/` | Components, services, app configuration, and routes. |
+| `src/styles.css` | Application-wide styles; component styles are local to the component by default. |
+| `public/` (older projects: `src/assets/`) | Static assets. |
+| `angular.json`, `package.json`, `tsconfig.json` | CLI/build configuration, dependencies/scripts, and TypeScript configuration. |
+
+The slides use `app.component.ts` / `app.component.html` and `AppComponent` for the root. Newer Angular CLI projects may instead generate `app.ts` / `app.html` and `App`; **edit the files your CLI generated**. A component's TypeScript class supplies a `title`, and its template can display `Hello, {{ title }}`.
+
+With the globally installed CLI, these commands are identical in either package-manager workflow:
+
+```bash
+ng generate component student
+ng generate service student
+ng generate pipe shorten
+ng generate interface models/student
+ng build
+ng test
+ng version
+```
+
+**Troubleshooting:** If `ng` is not recognized, reopen the terminal and check the CLI installation/PATH. For an occupied port use `ng serve --port 4300`. For a blank page inspect the browser Console; for missing data inspect Network. If dependencies are broken, reinstall with the **same** package manager used to create the lockfile rather than mixing npm and Bun.
+
+## 3. Components, Modules, and Services
+
+### 3.1 Components, Templates, and Communication
+
+A **component** has TypeScript logic, a template, and optional scoped styles (and often a generated test file). The root renders a tree of children; a component's `@Component` metadata defines its **selector**, **template/templateUrl**, **styleUrl**, and **imports** for a standalone component. Use `ng generate component student` to generate one; the selector can then appear in a parent template as `<app-student></app-student>` if the parent imports it.
+
+- **Parent to child:** `@Input() name = ''` on the child; the parent can use `<app-student [name]="studentName" />`. Newer Angular also offers signal-based `input()`.
+- **Child to parent:** `@Output() selected = new EventEmitter<string>()`; the child calls `selected.emit(name)` and the parent listens with `(selected)="onSelect($event)"`. Newer Angular also offers `output()`.
+- **Lifecycle:** `ngOnChanges` reacts to input changes, `ngOnInit` runs after initial inputs are set, `ngAfterViewInit` runs after view initialization, and `ngOnDestroy` is for cleanup. Clean up long-lived subscriptions; one-shot `HttpClient` requests normally complete.
+
+### 3.2 NgModules versus Standalone Components
+
+An **NgModule** can group declarations, imports, providers, and a bootstrap component. Older apps use root, feature, shared, core, and routing modules; feature modules can be lazy-loaded. **Standalone** components list template dependencies in their own `imports` and can be bootstrapped with `bootstrapApplication`—no `AppModule` is necessary. Standalone has been the CLI default since Angular 19; learn NgModules to read existing projects, but follow the generated project's style.
+
+### 3.3 Services and Dependency Injection
+
+A **service** holds reusable data access or business logic without a view. `@Injectable({ providedIn: 'root' })` registers an application-wide service by default. Angular's **DI** supplies dependencies through a constructor or the modern `inject()` function; components need not instantiate a service with `new`.
+
+```typescript showLineNumbers
+import { Component, Injectable, inject } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class StudentService {
+  getStudents(): string[] { return ['Raj', 'Aman', 'Neha']; }
+}
+
+@Component({ selector: 'app-student-list', template: '{{ students.join(", ") }}' })
+export class StudentListComponent {
+  private readonly studentsService = inject(StudentService);
+  students = this.studentsService.getStudents();
+}
+```
+
+**Separation of concerns:** Component = UI; service = shared operations/data; model = data shape. In the complete MEAN app, the service calls HTTP rather than returning a hard-coded array.
+
+## 4. Data Binding and Templates
+
+### 4.1 Four Binding Directions
+
+A **template** is HTML with Angular expressions; it can be inline (`template`) or in a file (`templateUrl`). Binding connects component state to its view.
+
+| Binding | Syntax | Direction | Example |
+| --- | --- | --- | --- |
+| Interpolation | `{{ name }}` | Class → view | Displays text/expression. |
+| Property | `[disabled]="locked"` | Class → element | Sets a DOM property. |
+| Event | `(click)="save()"` | View → class | Invokes code; `$event` carries the event. |
+| Two-way | `[(ngModel)]="name"` | Both directions | Input and model update each other; import `FormsModule`. |
+
+Use `[(ngModel)]` for simple forms; it combines property and `ngModelChange` event binding. In standalone components, put `FormsModule` in `imports`. For example, `<input [(ngModel)]="name" />` and `<p>Hello {{ name }}</p>` display the current input. Angular template expressions are not arbitrary TypeScript statements.
+
+### 4.2 Directives and Control Flow
+
+A **component** is a directive with a template. **Structural control flow** adds/removes views; Angular 17+ uses `@if`, `@for`, and `@switch` (older templates use `*ngIf`/`*ngFor`). **Attribute directives** such as `NgClass` and `NgStyle` change element behavior or styling; in standalone components import what the template uses.
+
+```html showLineNumbers
+@if (marks >= 40) {
+  <p>Pass</p>
+} @else {
+  <p>Fail</p>
+}
+<ul>
+  @for (student of students; track student.id) {
+    <li>{{ $index + 1 }}. {{ student.name }}</li>
+  } @empty {
+    <li>No students found</li>
+  }
+</ul>
+```
+
+`track` identifies items for efficient DOM updates; use a stable unique key when available. `@switch (role)` with `@case ('admin')` / `@default` renders a role-specific view. `[ngClass]` / `[ngStyle]` apply conditional classes/styles; for a single class, `[class.pass]="marks >= 40"` is simpler.
+
+### 4.3 Pipes, Template References, and Signals
+
+**Pipes** format display values without altering source data: `uppercase`, `lowercase`, `currency:'INR'`, `date:'dd/MM/yyyy'`, `percent`, `slice`, `json`. Import built-in or custom pipes in standalone components. A custom `shorten` pipe implements `PipeTransform.transform(value, limit)` and can be called as `{{ title | shorten:7 }}`; generate it with `ng generate pipe shorten`.
+
+A **template reference variable** (e.g. `<input #nameBox />`) lets a nearby event binding read `nameBox.value` without `ngModel`.
+
+A **signal** stores reactive state; **read** it by calling it, **set/update** it with methods, and derive a value with `computed`:
+
+```typescript
+import { signal, computed } from '@angular/core';
+
+export class Counter {
+  count = signal(0);
+  double = computed(() => this.count() * 2);
+  increase() { this.count.update(value => value + 1); }
+  reset() { this.count.set(0); }
+}
+// In a component template: {{ count() }} / {{ double() }}
+```
+
+**Like-counter exercise:** Interpolate a title/like count, use `[class.active]` for the current liked state, and `(click)` to toggle it. This combines interpolation, property, and event binding.
+
+## 5. Forms and Validation
+
+### 5.1 Choosing a Form Approach
+
+| | Template-driven | Reactive |
+| --- | --- | --- |
+| Setup | `FormsModule`, `ngModel`, `NgForm` | `ReactiveFormsModule`, `FormControl`/`FormGroup`/`FormBuilder` |
+| Rules | Mostly template attributes | TypeScript validators |
+| Fit | Smaller, simple forms | Larger, dynamic, testable forms |
+
+**Template-driven:** Assign a `name` to every `[(ngModel)]` control inside a form; use `#f="ngForm"`, `(ngSubmit)`, and `[disabled]="f.invalid"`. Attributes such as `required`, `minlength`, and `email` trigger validation. Show an error after a control becomes **touched** rather than immediately.
+
+```html
+<form #f="ngForm" (ngSubmit)="onSubmit(f)">
+  <input name="email" [(ngModel)]="user.email" required email #email="ngModel" />
+  @if (email.invalid && email.touched) { <small>Enter a valid email</small> }
+  <button type="submit" [disabled]="f.invalid">Register</button>
+</form>
+```
+
+### 5.2 Reactive Forms and Control State
+
+**Reactive forms** define controls and validation in TypeScript and connect the template through `[formGroup]` and `formControlName`:
+
+```typescript showLineNumbers
+import { FormBuilder, Validators } from '@angular/forms';
+import { inject } from '@angular/core';
+
+export class RegistrationComponent {
+  private readonly fb = inject(FormBuilder);
+  form = this.fb.group({
+    name: ['', [Validators.required, Validators.minLength(3)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(6)]],
+  });
+}
+```
+
+A control may be **valid/invalid** (rules pass/fail), **touched/untouched** (focus and blur), or **dirty/pristine** (value modified/not modified). Angular adds classes such as `ng-invalid` and `ng-touched` for styling. Built-in rules include `required`, `minLength`, `maxLength`, `min`, `max`, `email`, and `pattern`.
+
+A **custom validator** receives an `AbstractControl` and returns `null` if valid or an error object if invalid:
+
+```typescript
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
+function noSpaces(control: AbstractControl): ValidationErrors | null {
+  return typeof control.value === 'string' && control.value.includes(' ')
+    ? { noSpaces: true }
+    : null;
+}
+```
+
+- `form.valid`/`form.invalid` gate submit; `form.get('email')?.errors` holds failures.
+- `form.value` may omit disabled controls and have nullable/optional properties; use `getRawValue()` for all controls and validate before sending to an API.
+- `form.setValue(...)` requires every field; `form.patchValue(...)` updates selected fields (useful for edit mode); `form.reset()` clears/resets controls.
+- The slides' registration example displays name/email errors and disables submit while invalid. **Client validation improves UX; validate again on the backend.**
+
+## 6. Routing and Navigation
+
+### 6.1 Routes, Links, and Navigation
+
+The **router** matches URLs to components displayed in ```<router-outlet />```. Standalone apps register routes via `provideRouter(routes)`; NgModule apps can use `RouterModule.forRoot(routes)`. Import `RouterOutlet`, `RouterLink`, and (when used) `RouterLinkActive` in a standalone component.
+
+```typescript
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'students', pathMatch: 'full' },
+  { path: 'students', component: StudentListComponent },
+  { path: 'students/:id', component: StudentDetailComponent },
+  { path: '**', component: NotFoundComponent }, // Keep last.
+];
+```
+
+`routerLink="/students"` navigates without a document reload; `routerLinkActive="active"` applies a CSS class. Use `[routerLinkActiveOptions]="{ exact: true }"` on a home link so `/` does not remain highlighted for every URL. From code, call `router.navigate(['/students'])` or `router.navigateByUrl('/about')`.
+
+### 6.2 Parameters, Nested Routes, Guards, and Lazy Loading
+
+- **Path parameter:** `students/:id` → `route.snapshot.paramMap.get('id')` (string or `null`); use `['/students', id]` with `[routerLink]`.
+- **Query parameter:** `/students?course=cse&page=2` → `route.snapshot.queryParamMap.get('course')`; links can use `[queryParams]`.
+- **Redirect and wildcard:** `pathMatch: 'full'` prevents the empty path matching every URL; `**` is the last fallback route.
+- **Children:** A parent route's `children` render in the parent's own `<router-outlet></router-outlet>`; URLs such as `/dashboard/profile` share the dashboard shell.
+- **Guard:** `CanActivateFn` can return `true` or a `UrlTree` redirecting to `/login`. **A browser guard is not authorization**; Express must check access as well.
+- **Lazy loading:** `loadComponent: () => import('./admin/admin.component').then(m => m.AdminComponent)` defers a standalone component; `loadChildren` defers feature routes. Adjust filenames to match generated output.
+
+Navigation sequence: click `routerLink` → router matches URL → guard runs → matching component renders in outlet → browser URL changes without a full reload. Direct navigation/refresh of a deployed SPA route also needs server-side fallback to `index.html`.
+
+## 7. HTTP and Observables
+
+### 7.1 HttpClient and CRUD
+
+Configure `provideHttpClient()` in `app.config.ts`, then inject `HttpClient` into a **service** (older NgModule apps use `HttpClientModule`). `get`, `post`, `put`/`patch`, and `delete` correspond to **read**, **create**, **update**, and **delete**. A generic type such as `get<Student[]>(url)` describes the expected response to TypeScript; it does not validate server data at runtime.
+
+```typescript showLineNumbers
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+
+interface Student { _id?: string; name: string; email: string; course: string; age: number }
+
+@Injectable({ providedIn: 'root' })
+export class StudentService {
+  private readonly http = inject(HttpClient);
+  private readonly api = 'http://localhost:3000/api/students';
+
+  getAll() { return this.http.get<Student[]>(this.api); }
+  getOne(id: string) { return this.http.get<Student>(`${this.api}/${id}`); }
+  add(student: Student) { return this.http.post<Student>(this.api, student); }
+  update(id: string, student: Student) { return this.http.put<Student>(`${this.api}/${id}`, student); }
+  remove(id: string) { return this.http.delete<void>(`${this.api}/${id}`); }
+}
+```
+
+`HttpClient` requests return **Observables**. Subscribing, consuming with the `async` pipe, or converting to a Promise triggers an HTTP request; a normal HTTP response emits then completes. Handle `next` and `error` to update data, loading state, and error messages.
+
+### 7.2 Observable versus Promise; Async Pipe
+
+| | Promise | RxJS Observable |
+| --- | --- | --- |
+| Values | One eventual result or rejection | Zero, one, or multiple values over time |
+| Execution | Promise executor starts when constructed | Typically lazy; subscription starts the producer (e.g. `HttpClient`) |
+| Cancellation | No general built-in cancellation | Subscription can be unsubscribed; HTTP requests can be aborted |
+| Consumption | `then`/`catch`, `await` | `subscribe`, operators, or template `async` pipe |
+
+`subscribe({ next, error, complete })` handles results, failures, and completion. The **`async` pipe** subscribes and cleans up with the view; import `AsyncPipe` in standalone components. Keep a single subscription per desired HTTP request; multiple subscriptions to the same cold HTTP Observable can send multiple requests. An HTTP request completes automatically, but long-lived streams such as `valueChanges` need cleanup (for example, `takeUntilDestroyed()`).
+
+### 7.3 RxJS Operators, Errors, and Search
+
+**`pipe()`** composes operators: `map` transforms each emission, `filter` drops emissions, `tap` performs side effects, `retry(2)` makes up to two extra attempts, and `catchError` returns a replacement stream or rethrows with `throwError`. To filter **items inside an emitted array**, use `map(list => list.filter(...))`, not RxJS `filter` (which filters whole emissions).
+
+A search field can use `valueChanges.pipe(debounceTime(300), switchMap(text => service.search(text ?? '')))` to wait briefly after typing and cancel an older in-flight search request. Handle errors so one failed request does not permanently stop the search stream.
+
+**Headers and query params:** Use `HttpHeaders` for metadata such as authorization; `HttpParams` constructs encoded queries such as `/api/students?course=cse&page=2`. A **functional interceptor** (`HttpInterceptorFn`) can clone requests to add an auth header; register it with `provideHttpClient(withInterceptors([authInterceptor]))`. Do not send `Bearer null` when no token exists.
+
+### 7.4 CORS and Development Proxy
+
+The browser treats `http://localhost:4200` and `http://localhost:3000` as different **origins**. The backend can explicitly allow the frontend's origin through its CORS configuration; a development-only Angular proxy can instead forward `/api` calls to the backend. A proxy configuration maps `/api` to `http://localhost:3000`, and `ng serve --proxy-config proxy.conf.json` starts the proxied dev server. In that case, call relative URLs such as `/api/students`; a hard-coded `http://localhost:3000` URL **bypasses** the proxy. Configure appropriate origins and credentials for production rather than allowing all callers by default.
+
+## 8. Building a Complete MEAN Frontend: Student Manager
+
+### 8.1 Requirements and Architecture
+
+The PDF's project supports **list, add, edit, and delete** student records. Routes: `/students`, `/students/add`, `/students/edit/:id`. The frontend runs at `localhost:4200`, calls an Express/Node API at `localhost:3000`, and **only the API** talks to MongoDB (via Mongoose in the slides).
+
+| HTTP method and endpoint | Purpose |
+| --- | --- |
+| `GET /api/students` | List students. |
+| `GET /api/students/:id` | Fetch one student. |
+| `POST /api/students` | Create a student. |
+| `PUT /api/students/:id` | Update a student. |
+| `DELETE /api/students/:id` | Delete a student. |
+
+A student has `_id` (created by MongoDB), `name`, `email`, `course`, and `age`. The backend must supply these routes; **the PDF shows only a server setup and endpoint contract, not a complete backend implementation**. Configure Express JSON parsing and a restricted development CORS origin (or a dev proxy), then register the API routes and connect to MongoDB. Do not expose a database connection string or credentials in frontend code.
+
+### 8.2 Generate and Connect Frontend Pieces
+
+Inside the Angular workspace, generate an interface, a service, and list/form components. With the globally installed CLI from Section 2:
+
+```bash
+ng generate interface models/student
+ng generate service services/student
+ng generate component components/student-list
+ng generate component components/student-form
+```
+
+| Piece | Responsibility |
+| --- | --- |
+| `models/student.ts` | `Student` interface; `_id?: string` for records before creation. |
+| `services/student.service.ts` | Five CRUD methods using `HttpClient` (Section 7.1). |
+| `app.config.ts` | `provideRouter(routes)` and `provideHttpClient()`. |
+| `app.routes.ts` | List, add, and edit URLs; default redirect and wildcard last. |
+| Root component | Navigation with `RouterLink`/`RouterLinkActive` and `<router-outlet></router-outlet>`. |
+| Student list | Loading/error state, table, edit link, confirmed delete. |
+| Student form | Reactive controls, validation, add/edit mode. |
+
+**Route plan:** the empty path redirects to `students`; `/students` displays the list; `/students/add` and `/students/edit/:id` share the form component; the wildcard redirects to the list. Order `students/add` **before** any broad `students/:id` route. The exact generated names (`app.component.ts` versus `app.ts`, for example) depend on CLI version.
+
+### 8.3 List and Delete
+
+On initialization, call the service's `getAll()` and subscribe to set `students` and clear `loading`; on error, clear loading and show a visible message. In the table, iterate with `@for (student of students; track student._id)`, link to `['/students/edit', student._id]`, and offer a Delete button. If the user confirms, call `remove(id)`; refresh the list **after** the delete succeeds. Check for a valid `_id` before using it and handle DELETE errors; a confirmation dialog is a UX measure, not authorization.
+
+### 8.4 Add/Edit Form and Validation
+
+Create a `FormBuilder` group for **name** (`required`, minimum length 3), **email** (`required`, email format), **course** (`required`), and **age** (`required`, minimum 16). The form template uses `[formGroup]`, `formControlName`, `(ngSubmit)`, field-level error messages after touch, and `[disabled]="form.invalid"`.
+
+- **Add mode:** No `id` parameter; `POST` the validated values.
+- **Edit mode:** Read `ActivatedRoute.snapshot.paramMap.get('id')`, `GET` the record, then `patchValue` into the form; `PUT` on save.
+- **After success:** Navigate back to `/students`; report loading and save errors. Check `form.invalid` in the submit handler as well as disabling the button.
+- **Type safety:** Avoid treating `form.value as Student` as runtime validation; validate and shape the request, and let the server create/verify `_id`.
+
+The PDF styles the navbar, table, inputs, and `.error` class in global `src/styles.css`; use component-local CSS for isolated views. The CSS classes `ng-invalid` and `ng-touched` can highlight invalid fields.
+
+### 8.5 Run, Build, Debug, and Secure
+
+Run **three separate processes**: MongoDB (or use a configured Atlas database), the Express API (example: `node server.js` in the backend directory), and the Angular frontend (`ng serve` in the workspace). Follow your MongoDB installation's OS-specific service/foreground instructions; database installation, service names, and Linux init commands are **not universal**. Test create → list → edit → delete; browser **Console** shows errors and **Network** shows requests/responses.
+
+Build the Angular app with `ng build`. Output is under `dist/` (often `dist/student-frontend/browser`, depending on build options/version). If Express serves the built SPA, register API routes **before** static files and the SPA fallback; use a relative `/api/students` frontend URL for same-origin requests. A refresh on `/students` needs a server fallback to `index.html`, but unknown `/api` requests must still return API 404s, not the SPA.
+
+| Symptom | First check |
+| --- | --- |
+| CORS error | Express origin policy or dev proxy; is the frontend using a relative URL? |
+| No HTTP request | Is the Observable consumed? Is `provideHttpClient()` registered? |
+| Unknown component/directive | Required standalone `imports` or module imports. |
+| `ngModel`/`formGroup` failure | `FormsModule`/`ReactiveFormsModule`; `name` for `ngModel` in a form. |
+| 404 after refreshing a route | Host SPA fallback, without swallowing `/api` 404s. |
+| Empty/failed data | API URL, port, server state, Console and Network details. |
+
+:::warning[FRONTEND IS NOT A SECURITY BOUNDARY]
+Angular escapes text interpolation by default, but avoid inserting untrusted HTML or bypassing sanitization. Never ship secrets in client code. A route guard does not secure an API: enforce authentication, authorization, input validation, and appropriate HTTPS/CORS rules **on the server**. If using tokens, only attach them to the intended origin and design storage/expiry with XSS and CSRF risks in mind.
+:::
+
+:::tip[QUICK REVISION]
+Angular = **components + services/DI + templates/binding + forms + router + HttpClient/Observables**. In the MEAN project, **Angular UI → Express/Node API → MongoDB**. Explain the four binding forms, standalone vs NgModule, template-driven vs reactive forms, route params/guards, Observable vs Promise, and CRUD methods.
+:::
+
+### 8.6 Practice Questions and References
+
+1. Distinguish AngularJS from Angular and a traditional page from an SPA.
+2. Explain component, NgModule, standalone component, service, and dependency injection.
+3. Give examples of interpolation, property, event, and two-way binding; explain directives, pipes, and signals.
+4. Compare form approaches and control states; write a custom validator.
+5. Explain routes, path/query params, guards, and lazy loading.
+6. Compare an Observable with a Promise; explain the async pipe, `switchMap`, and error handling.
+7. Trace the student CRUD request through Angular, Express, and MongoDB and identify where security checks belong.
+
+Further reading: [Angular](https://angular.dev), [Angular CLI](https://angular.dev/tools/cli), [RxJS](https://rxjs.dev), [TypeScript](https://www.typescriptlang.org/docs/), [Node.js](https://nodejs.org), [Express](https://expressjs.com), [MongoDB](https://www.mongodb.com/docs/), [Mongoose](https://mongoosejs.com), and [MDN](https://developer.mozilla.org).

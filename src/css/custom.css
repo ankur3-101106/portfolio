@@ -97,10 +97,18 @@ html[data-theme='dark'] {
     inset 0 -2px 2px rgba(255, 255, 255, 0.08),
     0 10px 25px rgba(0, 0, 0, 0.15);
 
-  overflow: hidden;
+  overflow: visible;
+  z-index: 1000;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.navbar__search [class*="dropdownMenu"] {
+  z-index: 1100 !important;
+  max-height: min(75vh, 520px);
+  overflow-y: auto;
+  max-width: calc(100vw - 2rem);
 }
 
 html[data-theme='light'] .navbar__inner {
@@ -127,11 +135,13 @@ html[data-theme='light'] .navbar__inner {
   content: "";
   position: absolute;
 
-  left: 0;
+  left: 28px;
   bottom: 0;
 
   height: 2px;
   width: var(--scroll-progress, 0%);
+  max-width: calc(100% - 56px);
+  border-radius: 999px;
 
   background: linear-gradient(90deg, #0088ff68, #00ffff68);
   box-shadow: 0 0 8px rgba(0, 200, 255, 0.6);

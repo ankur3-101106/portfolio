@@ -1,16 +1,156 @@
 ---
 title: Unit - 5
 sidebar_position: 5
-description: Self Defending Malware
+description: Self-defending malware techniques covering packers and unpacking stubs, OEP and tail jumps, entropy detection, anti-disassembly, anti-debugging APIs, and anti-VM artifact bypass.
 keywords:
-  - post exploitation windows
-  - credential harvesting
-  - persistence mechanisms
-  - token manipulation
-  - windows security
+  - packers and unpacking
+  - original entry point
+  - anti-disassembly
+  - anti-debugging
+  - anti-vm techniques
+  - entropy calculation
 ---
 
 # Unit - 5
 :::info[TITLE]
 ## Self Defending Malware
+:::
+
+## 1. Packers and Unpacking
+
+### 1.1 Identifying Packed Programs
+
+Malware authors use packers to compress, encrypt, or transform executables so static analysis fails. Key indicators of a packed binary include:
+
+- **Minimal Imports:** Very few imported functions—often only `LoadLibrary` and `GetProcAddress` (used to dynamically resolve all remaining APIs at runtime).
+- **Minimal Recognized Code in IDA Pro:** Automatic analysis recognizes only a tiny stub of code.
+- **Debugger Warnings:** Tools such as **OllyDbg** alert the analyst that the binary appears packed.
+- **Packer Section Names:** Non-standard PE section names such as `UPX0`, `UPX1`, etc.
+- **Abnormal Section Sizes:** E.g., a `.text` (or packed) section with `Size of Raw Data = 0` on disk and a nonzero `Virtual Size` in memory.
+
+### 1.2 Entropy Calculation
+
+- **Entropy:** A statistical measure of randomness/disorder in binary data.
+- **High Entropy:** Compressed or encrypted data closely resembles random bytes, yielding high entropy.
+- **Low Entropy:** Normal, unencrypted executable code and plaintext data exhibit lower entropy.
+- **Automated Detection:** **Mandiant Red Curtain** scans filesystems and computes a threat score for executables using heuristics including entropy.
+
+### 1.3 How Packers & Unpacking Stubs Work
+
+A packer takes a normal PE executable as input and outputs a packed PE executable (either packing the entire file including resources, or only code/data sections, while optionally adding anti-disassembly, anti-debugging, or anti-VM protections).
+
+```mermaid
+flowchart TD
+    S1["1. Original Executable (Header + Imports + Exports + .text + .data + .rsrc; EP = OEP)"] --> S2["2. Packed on Disk (New Header + Unpacking Stub [EP] + Packed Original Code)"]
+    S2 --> S3["3. Loaded in Memory (Stub Unpacks .text/.data/.rsrc; EP Still at Stub; IAT Invalid)"]
+    S3 --> S4["4. Fully Unpacked (Stub Resolves Imports & Reconstructs IAT; Tail Jump Transfers EP to OEP)"]
+```
+
+#### 1.3.1 Three Steps of the Unpacking Stub
+
+1. **Unpacks** the compressed/encrypted original executable code and data into memory.
+2. **Resolves all imports** of the original executable (reconstructing the **Import Address Table**).
+3. **Transfers execution** to the **Original Entry Point (OEP)**.
+
+#### 1.3.2 The Tail Jump
+
+- **Definition:** The final instruction in the unpacking stub that transfers control to the unpacked program's **OEP**.
+- **Common Form:** A simple `JMP` instruction.
+- **Obfuscated Forms:** To hide the OEP transition from analysts, packers often replace `JMP` with `RET`, `CALL`, or OS control-transfer APIs such as **`NtContinue`** or **`ZwContinue`**.
+
+## 2. Anti-Disassembly
+
+### 2.1 Concept & Purpose
+
+- **Anti-Disassembly:** Specially crafted instruction/data sequences embedded manually or via build tools to trick disassemblers into generating an **incorrect instruction listing**.
+- Exploits disassembler limitations (e.g., assuming each byte belongs to only one instruction) so invalid offsets hide real instructions and delay analysis.
+
+### 2.2 Linear vs. Flow-Oriented Disassembly
+
+| Strategy | Behavior | Vulnerability to Anti-Disassembly |
+| --- | --- | --- |
+| **Linear Disassembly** | Iterates sequentially over code bytes using each instruction's size (used in simple tools/debuggers) | Easily misled by inline junk data bytes placed after jumps |
+| **Flow-Oriented Disassembly** | Traces control flow (`JMP`, `CALL`, branches) and builds a list of reachable code locations (used in **IDA Pro**) | Much more accurate; skips unreachable data bytes |
+
+- **Example (Jump Over Rogue Byte `0xE8`):**
+
+```nasm
+jmp  short loc_3        ; Unconditionally skips the rogue 0xE8 byte
+db   0E8h               ; Never executed; tricks linear sweep into decoding a bogus CALL
+loc_3:
+push 2Ah
+call Sleep
+```
+
+A linear disassembler decodes `0xE8` as the start of a multi-byte `call` instruction (`call near ptr 15FF2A71h`), desynchronizing the byte stream and hiding the real `push 2Ah` + `call Sleep` sequence. A flow-oriented disassembler follows `jmp short loc_3` and displays the true instructions.
+
+## 3. Anti-Debugging
+
+### 3.1 Concept & Purpose
+
+- **Anti-Debugging:** Techniques used by malware to detect whether it is executing under a debugger and subsequently alter control flow, hide payloads, or intentionally crash to slow down analysis.
+- Malware checks Windows APIs, in-memory process structures, or debugger residue on the system.
+
+### 3.2 Windows API Debugger Detection Techniques
+
+| API / Mechanism | DLL / Structure | How It Detects a Debugger |
+| --- | --- | --- |
+| **`IsDebuggerPresent`** | `kernel32.dll` / **PEB** (`IsDebugged`) | Reads `PEB.IsDebugged`; returns `0` if not debugged, nonzero if attached |
+| **`CheckRemoteDebuggerPresent`** | `kernel32.dll` / **PEB** (`IsDebugged`) | Takes a process handle and checks `PEB.IsDebugged` for that **local** process (misleadingly named; does not check remote machines) |
+| **`NtQueryInformationProcess`** | `ntdll.dll` (`ProcessDebugPort = 0x7`) | Queries process info with class `0x7`; returns `0` if no debugger, or a nonzero debug port number if attached |
+| **`OutputDebugString`** + `GetLastError` | `kernel32.dll` | Sets a known error via `SetLastError`; if no debugger is attached, `OutputDebugString` fails and overwrites the error code |
+
+```c showLineNumbers
+DWORD errorValue = 12345;
+SetLastError(errorValue);
+
+OutputDebugString("Test for Debugger");
+
+if (GetLastError() == errorValue)
+{
+    ExitProcess();        // Debugger detected: OutputDebugString succeeded
+}
+else
+{
+    RunMaliciousPayload(); // No debugger: OutputDebugString altered LastError
+}
+```
+
+## 4. Anti-Virtual Machine (Anti-VM) Techniques
+
+### 4.1 Concept & Prevalence
+
+- **Anti-VM:** Detects whether malware is executing inside a virtual machine (analyst sandbox or honeypot) and exits or alters behavior if a VM is found.
+- Most prevalent in widely deployed malware (**bots**, **scareware**, **spyware**) targeting regular consumer machines rather than virtualized environments.
+
+### 4.2 VMware Artifacts
+
+When **VMware Tools** is installed, predictable artifacts exist across processes, services, files, and registry:
+
+- **Running Processes:** `VMwareService.exe`, `VMwareTray.exe`, `VMwareUser.exe`.
+- **Running Services:** Checkable via CLI:
+
+```cmd
+net start | findstr VMware
+```
+
+  (Returns `VMware Physical Disk Helper Service` and `VMware Tools Service`.)
+- **Filesystem Path:** `C:\Program Files\VMware\VMware Tools`.
+- **Registry Entries:** Entries referencing `"VMware"` for virtual disks, network adapters, and virtual mice.
+
+### 4.3 Bypassing VMware Artifact Detection
+
+Defeating artifact checks typically follows a two-step workflow: **identify the check** (e.g., via string search + xrefs) and **patch or remove the artifact**.
+
+- **Case Study (`vmt.exe` checking `"VMwareTray.exe"`):**
+  1. Malware calls `CreateToolhelp32Snapshot`, `Process32FirstW`, and `Process32NextW` to iterate running processes.
+  2. Converts `processentry32.szExeFile` via `WideCharToMultiByte` and calls `strncmp` against `"VMwareTray.exe"`.
+  3. On match (`jz short loc_4010C0`), jumps to `push 0; call ds:exit` (`0x4010C2`).
+- **Three Ways to Bypass Detection:**
+  1. **Patch the Branch:** Modify the conditional jump (`jz` at `0x4010A5`) in a debugger so it is never taken.
+  2. **Hex-Edit the String:** Change `"VMwareTray.exe"` in a hex editor to a nonexistent process string (e.g., `"XXXareTray.exe"`) so `strncmp` fails.
+  3. **Remove VMware Tools:** Uninstall VMware Tools so `VMwareTray.exe` is not running.
+
+:::tip[EXAM TIP]
+Memorize the **5 packed-binary indicators** (`LoadLibrary`/`GetProcAddress` only, little IDA code, OllyDbg warning, `UPX0` sections, `RawSize=0 / VirtualSize>0`), the **3 unpacking stub steps + Tail Jump**, the **`OutputDebugString` + `SetLastError` anti-debugging pattern**, and the **3 VMware artifact bypass methods**.
 :::

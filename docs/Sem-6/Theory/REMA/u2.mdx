@@ -1,16 +1,163 @@
 ---
 title: Unit - 2
 sidebar_position: 2
-description: Basic Static Analysis
+description: Basic static malware analysis covering antivirus scanning, cryptographic hashing, ASCII/Unicode string analysis, packing, Windows PE structure, DOS headers, and DLLs.
 keywords:
-  - metasploit components
-  - msfconsole
-  - metasploit modules
-  - exploit payloads
-  - auxiliary modules
+  - static malware analysis
+  - malware hashing
+  - string analysis
+  - PE structure
+  - DOS header
+  - dynamic link library
 ---
 
 # Unit - 2
 :::info[TITLE]
 ## Basic Static Analysis
+:::
+
+## 1. Static Malware Analysis Overview
+
+- **Definition:** Collecting metadata and structural information about a suspicious binary **without executing it**.
+- **Objective:** Extract as much intelligence as possible—such as file hashes, embedded strings, imports, and **Portable Executable (PE)** headers—to identify known malware families or guide deeper analysis.
+- **Safety Practice:** Perform analysis inside an isolated environment (e.g., **Windows 10 VMware VM** equipped with **FLARE VM** tools) by dragging and dropping samples into analysis tools rather than running them.
+
+## 2. Antivirus Scanning
+
+### 2.1 How Antivirus Scanners Work
+
+- An **antivirus scanner** inspects files on disk (manually or automatically) for malicious signatures and heuristics, isolating or quarantining detected threats.
+- Many scanners operate via either a **GUI** or a **command-line interface (CLI)**, scanning individual files against an updatable malware database.
+- **Limitation:** Antivirus effectiveness depends heavily on an **up-to-date signature database**; newly compiled, packed, or zero-day variants often evade single-engine detection.
+
+## 3. Malware Hashing
+
+### 3.1 Purpose & Integrity
+
+- **Malware Hashing:** Generating a cryptographic digest that acts as a **unique fingerprint** for a file.
+- **Avalanche Effect:** Flipping even a single bit changes the resulting hash value completely, making hashes essential for verifying evidence integrity and matching exact samples.
+- **Common Hash Algorithms:** `MD5`, `SHA-1`, `SHA-256`, `SHA-512`, and checksums such as `CRC32`.
+- **Tools:** **HashCalc**, **HashMyFiles**.
+- **Threat Intelligence Lookup:** Analysts search computed `MD5`, `SHA-1`, or `SHA-256` hashes on platforms like **VirusTotal** and **Hybrid Analysis** to check whether a sample has been previously analyzed.
+
+## 4. Malware String Analysis
+
+### 4.1 Extracting & Interpreting Strings
+
+- **String Analysis:** Extracting printable **ASCII** and **Unicode** character sequences embedded within a binary.
+- **Clues Revealed:** Filenames, attacker-controlled domain names, URLs, IP addresses, C2 commands, registry keys, and error/debug messages.
+- **Limitation:** Strings alone do not prove complete program intent, but they offer strong behavioral hints.
+- **Tools:** **PEstudio**, **Detect It Easy (DIE)**, **PEiD**.
+
+### 4.2 Suspicious API Strings Flagged in PEstudio
+
+When inspecting a sample in **PEstudio**, flagged imported strings reveal critical capabilities:
+
+| Category | Flagged Strings / APIs | Indicated Capability |
+| --- | --- | --- |
+| **Cryptography** | `CryptAcquireContextW`, `CryptCreateHash`, `CryptHashData`, `CryptGetHashParam`, `CryptDestroyHash`, `CryptReleaseContext` | Hashing or cryptographic operations (e.g., ransomware key/hash routines) |
+| **File I/O** | `CreateFileW`, `DeleteFileW` | Creating, modifying, or deleting files on disk |
+| **Process & Execution** | `CreateToolhelp32Snapshot`, `LoadLibraryW`, `GetModuleHandleA` | Enumerating processes/modules and dynamically loading DLLs |
+| **Reconnaissance & UI** | `GetUserNameW`, `FindWindowW` | Discovering active user accounts and inspecting open application windows |
+| **Anti-Analysis / Timing** | `IsDebuggerPresent`, `Sleep` | Detecting attached debuggers and delaying execution to evade sandboxes |
+
+## 5. Packing & Obfuscated Binaries
+
+### 5.1 What is a Packer?
+
+- A **packer** compresses, encrypts, or transforms an executable so its internal code and strings are hidden on disk.
+- **Common Tools:** **UPX** (packing/unpacking), **Exeinfo PE** (packer detection).
+- If a sample is packed with a known packer like UPX, analysts unpack it first before static disassembly.
+
+### 5.2 Anatomy of the Packing Process
+
+```mermaid
+flowchart TD
+    Orig["Original Executable (PE Header + Code + Imports)"] --> Packer["Packer Tool (Compress / Encrypt)"]
+    Packer --> NewPE["New PE Header"]
+    Packer --> PackedSec["Packed Section(s) (Obfuscated Code + Original Header)"]
+    Packer --> Stub["Decompression Stub (New Entry Point)"]
+    Stub -->|"At Runtime: Unpacks into Memory"| Restore["Restored Original Code & IAT -> OEP"]
+```
+
+- **Packed Binary Components:**
+  1. **New PE Header:** Describes the packed container to the Windows loader.
+  2. **Packed Section(s):** Stores the compressed/encrypted original code and original PE metadata.
+  3. **Decompression Stub:** Small runtime routine that unpacks the original code into memory upon execution.
+- **Impact on Static Analysis:** The **Original Entry Point (OEP)** is relocated/hidden inside the packed data, and the **Import Address Table (IAT)** is stripped or minimized, making static inspection much harder.
+
+## 6. Windows Portable Executable (PE) Structure
+
+### 6.1 COFF, PE, and ELF Context
+
+- **COFF (Common Object File Format):** Foundational Unix object/executable format from which Windows **PE** is derived.
+- **PE (Portable Executable):** Used on 32-bit and 64-bit Windows for `.exe`, `.dll`, `.sys`, `.fon`, and core dumps; instructs the Windows OS loader how to map code, imports, exports, resources, and TLS data into memory.
+- **ELF (Executable and Linkable Format):** The equivalent executable format used on Linux systems.
+
+### 6.2 Disk vs. Memory Mapping
+
+- PE structures on disk mirror their layout in memory, but the **Win32 loader** does not blindly copy the file byte-for-byte; it parses PE headers to decide which sections to map.
+- Some data is read only during loading (e.g., relocations), while unmapped trailing data (e.g., debug symbols) sits at the end of the file.
+- A PE header field specifies the total virtual memory size the loader must reserve for the mapped module.
+
+### 6.3 Overall PE File Layout
+
+```mermaid
+flowchart TD
+    DOS["1. IMAGE_DOS_HEADER (64 bytes, 'MZ')"] --> Stub["2. MS-DOS Stub Program"]
+    Stub -->|"e_lfanew offset"| NT["3. IMAGE_NT_HEADERS ('PE\\0\\0')"]
+    NT --> FH["4. IMAGE_FILE_HEADER"]
+    FH --> OH["5. IMAGE_OPTIONAL_HEADER + Data Directories"]
+    OH --> SH["6. IMAGE_SECTION_HEADER Array"]
+    SH --> Sections["Sections: .text, .data, .rdata, .bss, .idata, .edata, .rsrc, .reloc, .tls"]
+```
+
+| PE Component | Purpose |
+| --- | --- |
+| **DOS Header** | Legacy MS-DOS compatibility header; contains magic bytes and `e_lfanew` pointer |
+| **DOS Stub** | Real-mode 16-bit program executed in DOS environments |
+| **PE File Header (`IMAGE_NT_HEADERS`)** | Contains PE signature, COFF file header, and optional header |
+| **Image Optional Header & Data Directories** | Entry point, image base, section alignment, and pointers to Export, Import, Resource, Relocation, and TLS tables |
+| **Section Table (`IMAGE_SECTION_HEADER[]`)** | Metadata (virtual size, raw offset, permissions) for each section |
+| **Sections** | `.text` (code), `.data`/`.rdata`/`.bss` (data), `.idata` (imports), `.edata` (exports), `.rsrc` (resources), `.reloc` (relocations), `.tls` (thread local storage) |
+
+### 6.4 DOS Header (`IMAGE_DOS_HEADER`)
+
+- Occupies the **first 64 bytes** (`0x00`–`0x3F`, first 4 rows of a 16-byte hex dump in **HxD**).
+- **`e_magic` (first 2 bytes):** `4D 5A` (`0x5A4D` in little-endian, ASCII `"MZ"` — initials of MS-DOS developer Mark Zbikowski) identifying an MS-DOS/PE executable.
+- **`e_lfanew` (last 4 bytes of DOS header, offset `0x3C`):** Stores the file offset pointing directly to the **PE Header** (e.g., `F0 00 00 00` $\rightarrow$ offset `0x000000F0`).
+
+### 6.5 DOS Stub Program
+
+- A tiny real-mode MS-DOS program placed immediately after the DOS Header.
+- Prints `"This program cannot be run in DOS mode"` if a Win32/Win64 PE binary is launched in pure MS-DOS.
+- Also contains the compiler-generated **Rich Header** metadata preceding the PE signature.
+
+### 6.6 PE File Header (`IMAGE_NT_HEADERS`)
+
+- Located at the file offset specified by `e_lfanew` (e.g., `0x000000F0`).
+- **Contains three main parts:**
+  1. **`Signature`:** 4-byte `DWORD` equal to `50 45 00 00` (`"PE\0\0"`).
+  2. **`IMAGE_FILE_HEADER`:** Machine architecture, number of sections, timestamp, and file characteristics.
+  3. **`IMAGE_OPTIONAL_HEADER`:** Address of Entry Point, `ImageBase`, subsystem, and **Data Directories** (`IMAGE_DIRECTORY_ENTRY_*`).
+
+## 7. Dynamic Link Libraries (DLLs)
+
+{/* Note: Slide 23 in Unit-2.pdf repeats the DOS Stub slide text under "What is a DLL"; supplemented below with standard DLL definition alongside slides 24-25. */}
+
+### 7.1 What is a DLL?
+
+- A **Dynamic Link Library (DLL)** is a PE module containing shared code, functions, and resources that multiple Windows programs can load and call dynamically rather than duplicating inside each `.exe`.
+- **Modularity & Updates:** Updating isolated logic (e.g., tax calculation rules) inside a DLL updates dependent applications without recompiling or reinstalling the entire program.
+
+### 7.2 Windows File Types Implemented as DLLs
+
+| Extension | File Type | Example Role |
+| --- | --- | --- |
+| `.ocx` | **ActiveX Controls** | Reusable UI/functional components (e.g., calendar date-picker control) |
+| `.cpl` | **Control Panel Applets** | Individual items displayed inside Windows Control Panel |
+| `.drv` | **Device Drivers** | Legacy/user-mode driver modules (e.g., printer drivers) |
+
+:::tip[EXAM TIP]
+For PE header hex questions: remember **`e_magic` = `4D 5A` (`"MZ"`)** at offset `0x00`, **`e_lfanew`** at the end of the 64-byte DOS Header (`0x3C`) pointing to the PE header, and **`Signature` = `50 45 00 00` (`"PE\0\0"`)** at the start of `IMAGE_NT_HEADERS`.
 :::

@@ -1,15 +1,225 @@
 ---
 title: Unit - 1
 sidebar_position: 1
-description: Introduction to Malware Analysis
+description: Introduction to malware, malware types and characteristics, static and dynamic analysis, assembly crash course, disassembly and debugging techniques, and obfuscation methods.
 keywords:
-  - vapt introduction
-  - vulnerability assessment
-  - penetration testing phases
-  - security audit
-  - ethical hacking methodology
+  - malware analysis
+  - static analysis
+  - dynamic analysis
+  - assembly language
+  - disassembly and debugging
+  - malware obfuscation
 ---
+
 # Unit - 1
 :::info[TITLE]
 ## Introduction to Malware Analysis
+:::
+
+## 1. Introduction to Malware & Malware Analysis
+
+### 1.1 What is Malware?
+
+- **Malware (Malicious Software):** An executable binary or code that is malicious in nature, created to harm systems, steal data, spy on targets (e.g., via keyloggers or RATs), or disrupt normal operations.
+
+#### 1.1.1 Characteristics of Malware
+
+- **Malicious Intent:** Designed to damage systems, exfiltrate sensitive data, spy on users, or disrupt operations.
+- **Stealthy Behavior:** Operates covertly to evade detection by users and security controls.
+- **Self-Replication:** Some variants (e.g., worms, viruses) replicate and spread across files or networks without user intervention.
+- **Persistence:** Implements mechanisms to survive system reboots or removal attempts.
+- **Exploitation of Vulnerabilities:** Exploits software or hardware flaws to gain initial access or escalate privileges.
+
+### 1.2 Types of Malware
+
+| Malware Type | Core Mechanism | Key Impact |
+| --- | --- | --- |
+| **Virus** | Self-replicating code that attaches to host programs or files | Infects files/programs; causes crashes and data loss |
+| **Worm** | Self-replicating; spreads across networks autonomously without human interaction | Exploits network flaws; consumes bandwidth and causes outages |
+| **Trojan** | Disguised as legitimate software to trick users into execution | Steals data, damages system files, opens backdoors |
+| **Ransomware** | Encrypts target files and demands ransom for decryption | Targets individuals/enterprises; severe financial & operational loss |
+| **Spyware** | Monitors user activity (browsing, keystrokes, sensitive data) | Enables identity theft and financial fraud |
+| **Adware** | Displays unwanted ads; often bundled or downloaded via malicious sites | Degrades performance and redirects users to malicious sites |
+| **Rootkit** | Conceals its presence and gains administrative/kernel privileges | Enables covert remote control; hard to detect and remove |
+| **Fileless Malware** | Resides entirely in RAM without writing files to disk | Evades traditional signature-based disk antivirus |
+
+### 1.3 Malware Analysis Overview
+
+- **Definition:** The process of determining the functionality, origin, and potential impact of a malware sample and extracting Indicators of Compromise (IoCs) to defend against future attacks.
+
+#### 1.3.1 Objectives of Malware Analysis
+
+- Identify the **type of malware** and its **exact functionality**.
+- Determine **how the system was infected** (e.g., targeted attack vs. phishing).
+- Understand **how the malware communicates** with the attacker (C2 channels).
+- Generate **detection signatures** and defensive rules for future prevention.
+
+```mermaid
+flowchart TD
+    M["Malware Sample"] --> MA["Malware Analysis Process"]
+    MA --> SA["Static Analysis (No Execution)"]
+    MA --> DA["Dynamic Analysis (Controlled Execution)"]
+    MA --> CA["Code Analysis (Assembly / Reversing)"]
+    DA -->|"Informs"| SA
+    SA -->|"Guides"| MA
+```
+
+#### 1.3.2 Types of Malware Analysis
+
+| Analysis Type | Method | Primary Focus |
+| --- | --- | --- |
+| **Static Analysis** | Inspects the binary without executing it | Extracts metadata: PE headers, hashes, strings, imports |
+| **Dynamic Analysis** | Executes the binary in an isolated sandbox/VM | Observes runtime behavior, filesystem, registry, and network calls |
+| **Code Analysis** | Reverse-engineers disassembled machine code (static + dynamic) | Reveals exact logic, algorithms, and hidden control paths |
+| **Automated Analysis** | Uses automated sandboxes and analysis platforms | Provides fast, scalable initial triage |
+
+## 2. Static Analysis Techniques
+
+### 2.1 Concept & Workflow
+
+- Examines a suspicious binary **without running it**, preventing accidental infection of the analysis environment.
+- Serves as the **first step** in malware triage to collect static properties, origin clues, and IoCs before dynamic detonation or manual reversing.
+
+```mermaid
+flowchart TD
+    Sample["Malware Binary"] --> Inspect["File Inspection (Type, Size, Hashes)"]
+    Inspect --> Strings["Identify Strings (URLs, Commands, Keys)"]
+    Strings --> Funcs["Identify Functions & Imports (Disassembly)"]
+    Funcs --> Sig["Signature Matching (AV / YARA)"]
+```
+
+### 2.2 Key Static Activities
+
+- **File Inspection:** Collect file size, file format/type, and cryptographic hashes.
+- **String Analysis:** Extract readable ASCII/Unicode strings to uncover URLs, IP addresses, commands, or keywords.
+- **Disassembly:** Convert binary machine code into assembly instructions using tools such as **IDA Pro** or **Ghidra**.
+- **Signature Detection:** Compare the binary against known malware signatures using antivirus engines or **YARA rules**.
+
+### 2.3 Advantages & Limitations
+
+| Advantages | Limitations |
+| --- | --- |
+| Safe — malware is never executed | Cannot observe runtime-only behaviors |
+| Fast triage for initial IoCs (hashes, strings, headers) | Ineffective when malware is **packed**, **encrypted**, or **obfuscated** |
+
+## 3. Behavior / Dynamic Analysis Techniques
+
+### 3.1 Concept & Workflow
+
+- Executes ("detonates") the malware sample inside a **controlled, isolated environment** (sandbox or VM) and observes its real-time interactions with the host and network.
+- Reveals runtime behaviors that static analysis cannot see, such as data exfiltration, dropped payloads, and remote C2 connections.
+
+### 3.2 Key Dynamic Activities
+
+- **Behavior Monitoring:** Track file modifications, Windows Registry edits, and OS API calls.
+- **Network Analysis:** Capture packets to identify Command-and-Control (C2) servers and protocols using **Wireshark**.
+- **Process Monitoring:** Inspect spawned processes, threads, and system activity using **Process Monitor (ProcMon)**.
+
+### 3.3 Advantages & Limitations
+
+| Advantages | Limitations |
+| --- | --- |
+| Captures real-time persistence and system modifications | Requires a strictly isolated sandbox or virtual machine |
+| Effective for evasive or multi-stage payloads | Environment-aware malware can detect VMs/sandboxes and alter behavior |
+
+## 4. Assembly Crash Course
+
+### 4.1 What is Assembly Language?
+
+- A **low-level programming language** providing a human-readable symbolic representation of raw CPU machine code instructions.
+- **Characteristics:** Close to hardware, highly efficient, and **architecture-dependent** (x86, x64, ARM).
+- **Relevance to Malware Analysts:**
+  - Malware hides malicious logic in obfuscated assembly.
+  - Packed binaries unpack directly into raw assembly stubs in memory.
+  - Reverse engineering requires understanding CPU registers, memory, stack frames, and control flow.
+
+### 4.2 Fundamental Concepts
+
+- **Registers:** High-speed, small storage locations inside the CPU used to hold operands, addresses, and status flags.
+- **Memory:** Main storage (RAM) holding program code, static data, heap, and stack.
+- **Instructions:** Fundamental CPU operations (data movement, arithmetic, comparison, branching).
+
+### 4.3 Common x86 Assembly Instructions
+
+| Mnemonic | Operation | Description |
+| --- | --- | --- |
+| `MOV` | Data transfer | Copies data between registers or between a register and memory |
+| `ADD` | Arithmetic | Adds two values and stores the result in the destination |
+| `SUB` | Arithmetic | Subtracts one value from another |
+| `MUL` | Arithmetic | Multiplies two values |
+| `DIV` | Arithmetic | Divides one value by another |
+| `CMP` | Comparison | Compares two values (sets CPU status flags without storing result) |
+| `JMP` | Unconditional jump | Transfers execution to a specific memory address |
+| `JE` | Conditional jump | Jumps if equal (`ZF = 1`) |
+| `JNE` | Conditional jump | Jumps if not equal (`ZF = 0`) |
+
+## 5. Debugging and Disassembly Techniques
+
+Malware analysts combine **Disassembly (Static)** and **Debugging (Dynamic)** to observe machine code, control flow, and live execution state.
+
+### 5.1 Disassembly Techniques (Static Analysis)
+
+Disassembly converts raw machine code bytes into assembly mnemonics without executing the binary.
+
+#### 5.1.1 Linear Sweep Disassembly
+
+- Decodes instructions sequentially from start to end using each decoded instruction's length.
+- **Limitation:** Cannot distinguish inline data from code, so embedded data bytes may be misinterpreted as instructions.
+
+#### 5.1.2 Recursive Traversal Disassembly
+
+- Follows actual **control flow** (`JMP`, `CALL`, conditional branches).
+- Decodes only reachable code paths, avoiding data bytes skipped by unconditional jumps.
+
+#### 5.1.3 Control Flow Graph (CFG) Analysis
+
+- Divides functions into **Basic Blocks** connected by directed edges.
+- Visualizes loops, conditional branches, and hidden execution paths.
+
+#### 5.1.4 Symbol & Import Inspection
+
+- Examines the **Import Address Table (IAT)** for OS APIs (e.g., `CreateProcess`, `InternetOpen`, `VirtualAlloc`), file I/O functions, and hardcoded network addresses to predict behavior without execution.
+
+#### 5.1.5 String Analysis
+
+- Uses tools like `strings`, **FLOSS**, and **Ghidra String Viewer** to locate URLs, IP addresses, C2 commands, encryption keys, and debug messages.
+
+#### 5.1.6 Pack / Unpack Detection
+
+- Identifies packers such as **UPX**, **Themida**, and **VMProtect** by spotting junk instructions, **high-entropy sections**, and stub unpacker routines.
+
+### 5.2 Debugging Techniques (Dynamic Analysis)
+
+- Executes the malware **step-by-step** (breakpoints, single-stepping, register/memory inspection) to observe behavior in real time.
+- **Common Tools:** `x64dbg`, `OllyDbg`, `WinDbg`, `gdb`, `Immunity Debugger`, `Frida`, and `Process Monitor` / `Process Hacker`.
+
+## 6. Obfuscation Techniques
+
+### 6.1 Purpose of Obfuscation & Packing
+
+- Malware authors use **obfuscation** and **packing** to make textual strings and binary code difficult to analyze and to evade signature-based detection.
+- **Packing** is a subset of obfuscation where the executable is compressed or encrypted, leaving very few readable strings—a binary with unusually few strings is often packed or obfuscated.
+
+### 6.2 Common Malware Obfuscation Techniques
+
+1. **Dead-Code Insertion:** Inserts instructions that execute without changing program semantics (e.g., `NOP` — does nothing, modifies no registers or flags). Signature scanners counter this by stripping dead instructions before matching.
+2. **XOR Obfuscation / Swapping:** Uses `XOR` operations to conceal strings/data or swap register values without temporary storage:
+
+```nasm
+XOR EBX, EAX
+XOR EAX, EBX
+XOR EBX, EAX
+```
+
+3. **Register Reassignment:** Swaps register usage across generations (e.g., `EAX` $\leftrightarrow$ `EBX`) while preserving identical program behavior.
+4. **Subroutine Reordering:** Randomly reorders subroutines/functions in the binary to break static byte signatures.
+5. **API Call Obfuscation:** Hides imported API names (e.g., dynamic resolution via `LoadLibrary` / `GetProcAddress` or API hashing).
+6. **Code Transposition:** Reorders independent instruction sequences or connects reordered blocks with unconditional `JMP` instructions.
+7. **Code Integration:** Embeds/weaves malware code directly into the host executable's code sections so boundaries are obscured.
+8. **Instruction Substitution:** Replaces standard instructions with equivalent instruction sequences (e.g., `XOR EAX, EAX` instead of `MOV EAX, 0`).
+9. **Base64 Encoding:** Encodes payloads, URLs, or commands in Base64 to hide plaintext strings from basic inspection.
+10. **Packers:** Compresses or encrypts the original executable and attaches a runtime decompression/decryption stub.
+
+:::tip[EXAM TIP]
+Remember the distinction between **Static Analysis** (no execution: hashes, strings, PE headers, disassembly) and **Dynamic Analysis** (execution in sandbox/VM: ProcMon, Wireshark, debuggers), and why **Recursive Traversal** outperforms **Linear Sweep** when malware embeds junk data bytes after `JMP` instructions.
 :::

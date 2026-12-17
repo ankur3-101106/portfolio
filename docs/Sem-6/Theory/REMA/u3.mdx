@@ -1,16 +1,152 @@
 ---
 title: Unit - 3
 sidebar_position: 3
-description: Basic Dynamic Analysis
+description: Basic dynamic malware analysis covering sandbox execution, evasion techniques, ProcMon, Process Explorer, Regshot, Wireshark, VM snapshotting, and network packet sniffing.
 keywords:
-  - information gathering
-  - metasploit reconnaissance
-  - port scanning
-  - service enumeration
-  - auxiliary scanners
+  - dynamic malware analysis
+  - sandboxing
+  - process monitor
+  - process explorer
+  - regshot
+  - network packet sniffing
 ---
 
 # Unit - 3
 :::info[TITLE]
 ## Basic Dynamic Analysis
+:::
+
+## 1. Dynamic Analysis Overview
+
+### 1.1 Concept & Purpose
+
+- **Dynamic Analysis:** Executes ("detonates") a suspicious binary inside a **virtual sandbox environment** and monitors its live behavior without putting production hosts at risk.
+- **Zero-Day Detection:** Unlike basic static analysis (which relies on known file signatures), dynamic analysis uncovers novel **zero-day (zero-hour)** threats by observing actual actions at runtime.
+
+### 1.2 How Dynamic Analysis Works
+
+```mermaid
+flowchart TD
+    Flag["1. Flag & Isolate Sample in Sandbox"] --> Detonate["2. Detonate (Execute) Binary"]
+    Detonate --> HostMon["3. Monitor Host Activity (Registry, Memory, APIs)"]
+    Detonate --> NetMon["4. Monitor Network Traffic (C2 & Exfiltration)"]
+    HostMon --> Report["5. Compile Behavioral IoCs"]
+    NetMon --> Report
+```
+
+- **Monitored Behaviors:**
+  - Windows Registry modifications and file system writes.
+  - Memory writes and OS API calls to remote servers.
+  - Network traffic patterns revealing leaked data types/quantities and **Command-and-Control (C2)** infrastructure.
+- **Advanced Malware Evasion:** Modern malware attempts to defeat dynamic analysis by:
+  - **Context-aware delayed execution** (waiting out sandbox timeouts).
+  - **Detecting sandbox artifacts** (VMs, user activity, analysis tools) to hide malicious payloads.
+  - **Exploiting weaknesses** inside the sandbox environment itself.
+
+## 2. Sandboxing
+
+### 2.1 What is Sandboxing?
+
+- A cybersecurity practice that runs untrusted or untested code in an **isolated test environment** mimicking an end-user OS while blocking access to production hosts and networks.
+
+### 2.2 Why Sandboxing & How It Works
+
+- Provides proactive threat detection with high visibility by isolating potentially malicious binaries from the rest of the organization, allowing safe inspection and proactive removal if a threat is confirmed.
+
+### 2.3 Benefits of Sandboxing
+
+- **Zero Host Risk:** Prevents host devices and operating systems from infection.
+- **Safe Vendor/Software Evaluation:** Tests third-party or untrusted software before deployment.
+- **Pre-Release Testing:** Evaluates newly developed code for vulnerabilities before going live.
+- **Quarantining Zero-Day Threats:** Isolates and neutralizes unknown threats missed by signatures.
+- **Defense-in-Depth:** Complements existing security products and policies.
+
+### 2.4 Implementing Sandboxing
+
+| Deployment Model | Description |
+| --- | --- |
+| **Cloud-Based Sandbox** | Submits files from existing security gateways or mail (Exchange) servers without extra on-prem infrastructure |
+| **Dedicated On-Site Appliance** | Hardware/on-prem sandbox for organizations avoiding cloud file submission |
+| **Software Bundles** | Integrated product/service suites providing local sandboxing capabilities |
+| **Web Browser Extension** | Performs threat emulation and extraction directly within the browser |
+
+## 3. Dynamic Malware Analysis Tools
+
+Dynamic tools are typically used when static analysis hits a dead end (e.g., packed or obfuscated binaries) or to rapidly confirm malware behavior (such as ransomware encrypting files and displaying ransom notes). Common tools include **ProcMon**, **Process Explorer**, **Regshot**, **ApateDNS**, **Netcat**, **Wireshark**, and **INetSim**.
+
+### 3.1 Process Monitor (ProcMon)
+
+- Free **Windows Sysinternals** utility that monitors Windows **filesystem, registry, and process/thread activity** in real time.
+- Combines two legacy tools: **FileMon** and **RegMon**.
+- **Key Features:**
+  - **Non-destructive filtering:** Captures all system events in the background while displaying only filtered results to the analyst.
+  - **Boot-time logging:** Captures early persistence and driver activity during system startup.
+
+### 3.2 Process Explorer
+
+- Free **Microsoft Sysinternals** advanced task manager used during dynamic execution to inspect active processes.
+- Displays parent-child **process trees**, CPU/memory usage (`Private Bytes`, `Working Set`), **open handles**, and **loaded DLLs** per process.
+
+### 3.3 Regshot
+
+- Open-source utility for tracking **Windows Registry modifications**:
+  1. Take a baseline **`1st shot`** before executing malware.
+  2. Run the malware sample.
+  3. Take a **`2nd shot`** and click **`Compare`** to generate a diff (`TXT` or `HTML`) of all added, modified, or deleted registry keys and values.
+
+### 3.4 Wireshark
+
+- Cross-platform **network protocol analyzer** for live packet capture and deep inspection across hundreds of protocols.
+- Used during dynamic analysis to log malicious traffic to `.pcap` files, inspect C2 communications, and filter suspicious flows.
+
+### 3.5 VM Maintenance & Snapshotting
+
+- Detonating multiple malware samples without resetting contaminates **Indicators of Compromise (IoCs)** and makes it impossible to distinguish normal activity from previous infections.
+- **Golden-Image Snapshot Workflow (e.g., VirtualBox):**
+  1. Set up the clean analysis VM and install all analysis tools.
+  2. Take a clean **golden-image snapshot** (point-in-time state of filesystem and registry) via the VM menu $\rightarrow$ **Snapshots**.
+  3. Detonate one sample, collect logs/IoCs, and **revert to the clean snapshot** before analyzing the next sample.
+
+## 4. Network Packet Sniffing
+
+### 4.1 What is Packet Sniffing?
+
+- **Network Packet Sniffing:** Monitoring and capturing packets traversing a network (digital wiretapping).
+- On networks with open switch ports or shared wireless/wired segments, an attacker or analyst can capture both unprotected and encrypted traffic to gather intelligence for further attacks or diagnostics.
+
+### 4.2 What Can Be Sniffed?
+
+- Email traffic
+- FTP passwords
+- Web traffic (HTTP)
+- Telnet passwords
+- Router configurations
+- Chat sessions
+- DNS traffic
+
+### 4.3 How Sniffing Works (Promiscuous Mode)
+
+- **Normal (Non-Promiscuous) Mode:** A Network Interface Card (NIC) compares each frame's destination **MAC address** against its own hardware address and drops packets not addressed to it.
+- **Promiscuous Mode:** A sniffer places the NIC into **promiscuous mode**, instructing the hardware to accept **all frames** on the network segment regardless of destination MAC, enabling continuous packet decoding.
+
+### 4.4 Types of Sniffing
+
+| Aspect | Passive Sniffing | Active Sniffing |
+| --- | --- | --- |
+| **Behavior** | Listens to and logs traffic without altering packets | Monitors **and alters/injects** packets to redirect traffic |
+| **Target Hardware** | **Hub-based networks** (hubs broadcast frames to all ports) | **Switch-based networks** (floods/poisons switch **CAM table** or ARP cache) |
+| **Modern Relevance** | Largely ineffective today since hubs are obsolete | Primary method on modern switched networks |
+| **Common Techniques** | Promiscuous capture on shared media | **MAC Flooding**, **DHCP Attacks**, **DNS Poisoning**, **Spoofing Attacks**, **ARP Poisoning** |
+
+### 4.5 Sniffing Effects on Cleartext Protocols
+
+Classic TCP/IP application protocols designed without built-in encryption expose credentials and payloads directly to packet sniffers:
+
+- **HTTP** (web requests/cookies/forms)
+- **SMTP**, **POP**, **IMAP**, **NNTP** (email & news credentials/messages)
+- **FTP** (cleartext usernames, passwords, transferred files)
+- **TELNET** (cleartext remote terminal keystrokes and commands)
+
+:::tip[EXAM TIP]
+Always contrast **Passive Sniffing** (hubs, listen-only) with **Active Sniffing** (switches, CAM-table flooding / ARP poisoning), and remember the three core host-monitoring tools: **ProcMon** (real-time file/registry/process events with non-destructive filtering), **Process Explorer** (handles & DLLs), and **Regshot** (before/after registry diffing).
 :::

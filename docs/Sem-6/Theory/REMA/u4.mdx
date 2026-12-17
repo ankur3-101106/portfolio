@@ -1,16 +1,262 @@
 ---
 title: Unit - 4
 sidebar_position: 4
-description: Core x86 Assembly Concept
+description: Core x86 architecture and assembly concepts, IDA Pro disassembly, Windows API and Registry internals, DLLs, C2 architectures, PowerShell attacks, persistence mechanisms, and privilege escalation.
 keywords:
-  - meterpreter payload
-  - privilege escalation
-  - hashdump
-  - network pivoting
-  - post exploitation
+  - x86 assembly
+  - IDA Pro
+  - Windows API
+  - Windows Registry
+  - command and control
+  - PowerShell attacks
+  - malware persistence
 ---
 
 # Unit - 4
 :::info[TITLE]
 ## Core x86 Assembly Concept
+:::
+
+## 1. Beyond Basic Analysis & Levels of Abstraction
+
+### 1.1 Limitations of Basic Static & Dynamic Analysis
+
+- **Basic Static Limitations:** Shows *what* functions are imported (e.g., an API in the IAT), but not *how* or *whether* those functions are actually invoked.
+- **Basic Dynamic Limitations:** Shows *how* malware reacts to inputs (e.g., a specially crafted network packet), but deep **disassembly** is required to recover the exact packet format or hidden branches.
+
+### 1.2 Coding & Abstraction Levels
+
+```mermaid
+flowchart TD
+    HLL["High-Level Language (Malware Author: C / C++)"] -->|"Compiler"| MC["CPU Machine Code (55 8B EC ...)"]
+    MC -->|"Disassembler"| ASM["Low-Level Assembly (Malware Analyst: push ebp / mov ebp, esp)"]
+```
+
+Computer systems span **six abstraction layers** (from lowest/least portable to highest):
+
+1. **Hardware**
+2. **Microcode**
+3. **Machine Code**
+4. **Low-Level Language (Assembly)**
+5. **High-Level Language**
+6. **Interpreted Language**
+
+## 2. x86 Architecture & Main Memory
+
+### 2.1 Von Neumann Components
+
+Modern x86 architectures follow the **Von Neumann model**:
+
+- **CPU:** Contains the **Control Unit** (fetches instructions from RAM using the **Instruction Pointer**), **Registers** (fast CPU storage), and **ALU** (executes instructions and stores results).
+- **Main Memory (RAM):** Stores both program code and data.
+- **I/O System:** Interfaces with disks, keyboards, monitors, and peripherals.
+
+### 2.2 x86 vs. x64 Architecture
+
+| Feature | x86 | x64 |
+| --- | --- | --- |
+| **Initial Release** | 1978 | 2000 |
+| **Creator** | Intel (based on Intel 8086) | AMD (extension of x86) |
+| **Bit Width** | 32-bit | 64-bit |
+| **Addressable Space / RAM** | 4 GB (~3.2 GB usable RAM) | 16 EB (16 billion GB) |
+| **Performance & Data Bus** | Slower; 32-bit parallel data bus | Faster integer processing; 64-bit data bus |
+| **Storage / Registers** | Uses more register operations to split data | Handles larger data values with fewer registers |
+| **Application Support** | 32-bit apps only (no 64-bit support) | Supports both 64-bit and 32-bit apps |
+| **OS Support** | Windows XP, Vista, 7, 8, Linux (32-bit) | Windows XP Pro+, Vista, 7, 8, 10+, Linux, macOS |
+
+### 2.3 Main Memory Layout
+
+A running process uses four major memory regions (exact relative ordering may vary by OS/ASLR):
+
+- **Data:** Holds global/static values initialized when the program loads.
+- **Code:** Holds CPU instructions fetched and executed to orchestrate program tasks.
+- **Heap:** Dynamic memory allocated and freed during execution (`malloc`/`free`, `HeapAlloc`).
+- **Stack:** Short-term LIFO storage for local variables, function parameters, and return addresses.
+
+## 3. x86 Instructions, Registers, and the Stack
+
+### 3.1 Instruction Anatomy & Addressing Modes
+
+An x86 instruction consists of a **mnemonic** and zero or more **operands** (Intel syntax: `mnemonic destination, source`, e.g., `mov ecx, 0x42`).
+
+| Instruction | Description |
+| --- | --- |
+| `mov eax, ebx` | Copies contents of `EBX` into `EAX` |
+| `mov eax, 0x42` | Copies immediate constant `0x42` into `EAX` |
+| `mov eax, [0x4037C4]` | Dereferences and copies 4 bytes from memory address `0x4037C4` into `EAX` |
+| `mov eax, [ebx]` | Copies 4 bytes from the memory address stored in `EBX` into `EAX` |
+| `mov eax, [ebx+esi*4]` | Copies 4 bytes from computed address `ebx + esi * 4` into `EAX` |
+
+### 3.2 x86 Register Categories
+
+| General Registers | Segment Registers | Status Register | Instruction Pointer |
+| --- | --- | --- | --- |
+| `EAX` (`AX`, `AH`, `AL`) — Accumulator | `CS` (Code) | `EFLAGS` | `EIP` |
+| `EBX` (`BX`, `BH`, `BL`) — Base | `SS` (Stack) | | |
+| `ECX` (`CX`, `CH`, `CL`) — Counter | `DS` (Data) | | |
+| `EDX` (`DX`, `DH`, `DL`) — Data | `ES`, `FS`, `GS` | | |
+| `EBP` (`BP`) — Base Pointer | | | |
+| `ESP` (`SP`) — Stack Pointer | | | |
+| `ESI` (`SI`) — Source Index | | | |
+
+- **32-bit vs. 16-bit vs. 8-bit Breakdown (`EAX` example):** Bits `0–31` = `EAX` (32-bit); lower 16 bits (`0–15`) = `AX`; upper byte (`8–15`) = `AH`; lowest byte (`0–7`) = `AL`.
+- **`EIP` (Instruction Pointer / Program Counter):** Always holds the memory address of the **next instruction** to be executed.
+- **Key `EFLAGS` Bits:**
+  - **`ZF` (Zero Flag):** Set (`1`) when an operation's result equals zero; otherwise cleared (`0`).
+  - **`CF` (Carry Flag):** Set when a result is too large or too small for the destination operand.
+  - **`SF` (Sign Flag):** Set when a result is negative (most significant bit is `1`); cleared when positive.
+  - **`TF` (Trap Flag):** Enables single-step debugging (executes one instruction at a time).
+
+### 3.3 The Stack & Function Calls
+
+- **The Stack:** A **LIFO (Last-In, First-Out)** structure managed via `PUSH` and `POP`; pushing `1`, `2`, `3` pops `3` first. Used for function parameters, local variables, and return addresses.
+- **Function Call Structure:**
+  - **Prologue:** Instructions at the start of a function that save the caller's base pointer and allocate stack space for local variables (`push ebp`, `mov ebp, esp`, `sub esp, ...`).
+  - **Epilogue:** Instructions at the end of a function that restore the stack and registers before returning (`ret`) to the caller.
+
+## 4. IDA Pro Fundamentals
+
+### 4.1 Core Capabilities & FLIRT
+
+- **IDA Pro (Interactive Disassembler Professional, Hex-Rays):** Industry-standard disassembler supporting function discovery, stack analysis, and local variable identification.
+- **FLIRT (Fast Library Identification and Recognition Technology):** Matches compiler-generated standard library code against extensive signatures, labeling library functions so analysts can focus on custom malicious code.
+
+### 4.2 Essential IDA Pro Windows
+
+| Window | Purpose |
+| --- | --- |
+| **Functions** | Lists all functions and lengths; flags (`F`, `L`, `S`, etc.) help filter out `L` (library) functions |
+| **Names** | Lists every named address (functions, named code/data, strings) |
+| **Strings** | Displays extracted strings (defaults to ASCII strings longer than 5 chars; configurable via **Setup**) |
+| **Imports** | Lists all imported external API functions |
+| **Exports** | Lists exported functions (especially useful when analyzing DLLs) |
+| **Structures** | Displays active data structures and lets analysts define custom memory layout templates |
+
+### 4.3 Cross-References (Xrefs) & Operand Formatting
+
+- **Cross-References (`xref`):** Show exactly where a function is called (`CODE XREF: main+3p`) or where a string/data variable is referenced, letting analysts inspect arguments pushed onto the stack before a call and generate call/xref graphs.
+- **Formatting Operands & Renaming:**
+  - **Offset vs. Immediate (`O` key):** Converts a mislabeled address reference (e.g., `mov eax, loc_410000`) back to a numeric constant (`410000h`), removing false xrefs.
+  - **Renaming Variables/Arguments (`N` key):** Renaming generic labels like `arg_4` $\rightarrow$ `port_str` and `var_598` $\rightarrow$ `port` makes repeated references immediately readable.
+  - **Changing Number Radix:** Right-clicking a constant such as `62h` lets analysts convert it to decimal (`98`), octal (`142o`), binary (`1100010b`), or ASCII (`'b'`).
+
+## 5. Windows API, Registry, DLLs, and Exceptions
+
+### 5.1 User Mode vs. Kernel Mode Architecture
+
+```mermaid
+flowchart TD
+    App["Applications (User Mode)"] <--> API["Windows API"]
+    App <--> UMD["User-Mode Drivers"]
+    UMD <--> API
+    API <-->|"System Call Transition"| Kernel["Operating System Kernel & Exported Support Routines (Kernel Mode)"]
+    UMD <--> KMD["Other Kernel-Mode Drivers"]
+    API <--> FS["File System Drivers"]
+    KMD <--> Kernel
+    FS <--> Kernel
+    KMD <--> HAL["Hardware Abstraction Layer (HAL)"]
+    Kernel <--> HAL
+    HAL <--> HW["Hardware"]
+```
+
+- **User Mode:** Where user programs run with restricted privileges; interactions with hardware or OS resources pass through the **Windows API** into **Kernel Mode** and return results back to user space.
+
+### 5.2 Targeted Windows API Calls & Hungarian Notation
+
+| Category | Key API Functions |
+| --- | --- |
+| **Process** | `CreateProcess` / `CreateProcessA`, `OpenProcess`, `ShellExecuteA`, `GetCommandLine`, `GetStartupInfo`, `ExitProcess` |
+| **File System** | `CreateFile` / `A` / `W` / `NtCreateFile`, `ReadFile`, `WriteFile` / `NtWriteFile`, `NtOpenFile`, `DeleteFile` / `A`, `CopyFile`, `CreateFileMapping`, `MapViewOfFile` |
+| **Registry** | `RegOpenKey` / `OpenKeyA` / `OpenKeyW`, `RegOpenKeyEx`, `RegCloseKey`, `RegDeleteKey` / `Ex`, `RegDeleteValue`, `RegSetKeyValue` / `Ex` |
+
+**Common Hungarian Notation & Data Types:**
+
+| Prefix / Type | Meaning |
+| --- | --- |
+| `WORD` (`w`) | 16-bit unsigned integer |
+| `DWORD` (`dw`) | 32-bit double-word unsigned integer |
+| `H` (Handles) | Opaque object reference managed by Windows API (e.g., `HModule`, `HInstance`, `HKey`) |
+| `LP` / `P` (Long Pointer) | Pointer to another type (e.g., `LPByte`, `LPCSTR`); on 32-bit systems `P` and `LP` are identical |
+| `Callback` | Function pointer passed to Windows API to be invoked on events (e.g., `InternetSetStatusCallback`) |
+
+### 5.3 Windows Registry Internals
+
+- **Definition:** Central hierarchical database storing OS, hardware, user, and application configurations. Registry hive files reside in `C:\Windows\System32\Config\` and update continuously (requiring tools like **FTK Imager**, **EnCase**, or RAM extraction rather than normal file copy).
+- **Hierarchy:** **Root Key / Hive** $\rightarrow$ **Key** $\rightarrow$ **Subkey** $\rightarrow$ **Value Entry** (Name + Type + Data). Hive files are allocated in **4096-byte** blocks starting with a base block followed by **Hive Bins (`HBIN`)**.
+
+| Root Hive | Purpose | Supporting Files |
+| --- | --- | --- |
+| `HKEY_LOCAL_MACHINE` (`HKLM`) | Global machine settings (`HARDWARE`, `SAM`, `SECURITY`, `SOFTWARE`, `SYSTEM`) | `Sam`, `Security`, `Software`, `System` (+ `.log`, `.sav`, `.alt`) |
+| `HKEY_CURRENT_USER` (`HKCU`) | Settings specific to the currently logged-on user | `Ntuser.dat`, `Ntuser.dat.log` |
+| `HKEY_USERS` (`HKU`) | Settings for default, new, and registered users | `Default`, `Default.log`, `Default.sav` (`Userdiff` for subkeys) |
+| `HKEY_CLASSES_ROOT` (`HKCR`) | File associations and COM type definitions | Derived from `HKLM` / `HKCU` classes |
+| `HKEY_CURRENT_CONFIG` (`HKCC`) | Current hardware profile differences from standard configuration | `System`, `System.alt`, `System.log`, `System.sav` |
+
+### 5.4 Dynamic Link Libraries (DLLs) & Exceptions
+
+- **Why DLLs Exist:** Share code in memory across multiple processes (avoiding duplicate copies of static libraries), reduce binary distribution size by reusing native Windows DLLs, and simplify modular updates.
+- **Three Ways Malware Uses DLLs:**
+  1. Storing malicious payloads inside custom DLLs.
+  2. Calling built-in Windows DLLs (`kernel32.dll`, `advapi32.dll`, `wininet.dll`).
+  3. Abusing third-party DLLs.
+- **Exceptions:** Handle abnormal events (e.g., division by zero from hardware, invalid memory access from OS, or explicit `RaiseException` calls) by transferring control to an exception handler routine.
+
+## 6. Malware Behavior: C2 & PowerShell Attacks
+
+### 6.1 Command and Control (C2 / C&C)
+
+- **Definition:** Remote infrastructure controlled by an attacker to issue commands to compromised machines and receive exfiltrated payloads/data.
+- **Initial Compromise Channels:** Phishing emails/IMs, malvertising, vulnerable browser plugins, and physical USB/disk installation.
+- **Attack Flow & Risks:** Infected host beacons to C2 (often over trusted channels like **DNS**), downloads further malware, moves laterally to form a **botnet**, and enables **data theft**, forced **shutdown/reboot**, **ransomware deployment**, or **DDoS attacks**.
+
+| C2 Architecture | Mechanism | Detection / Takedown Difficulty |
+| --- | --- | --- |
+| **Centralized** | Classic client/server model (sometimes masked by proxies, redirectors, or load balancers) | Easiest to detect and block by server IP |
+| **Peer-to-Peer (P2P)** | Decentralized BitTorrent-like node messaging (often used as a hybrid fallback) | Harder to disrupt; taking down one node leaves others active |
+| **Random** | Commands delivered via varied trusted platforms (social media comments, CDNs, email, IRC) | Most difficult to detect and trace |
+
+- **Real-World Case Studies (Feb 2013):** Hacker group **Wild Neutron / Morpho** used C2 malware against **Twitter** (~250,000 accounts compromised) and **Facebook** (contained to a few engineer laptops after Twitter lessons).
+- **C2 Defenses:**
+  - *Admins:* Security training, network monitoring, AI-based IDS, least privilege, 2FA, digital code-signing.
+  - *Users:* Avoid suspicious attachments/links/pop-ups, enable firewall & AV, keep OS patched, use strong passwords, avoid warning fatigue.
+
+### 6.2 PowerShell & Living Off the Land (LOTL)
+
+- **Why Attackers Favor PowerShell:** Signed by Microsoft and built into Windows 7+, runs **in-memory** without touching disk, accepts Base64/Gzip-encoded commands (`-EncodedCommand`), supports bitwise/string obfuscation (`-bxor`, `-bor`, `-join`, `-replace`), and enables **reflective DLL injection** and shellcode execution.
+- **Living Off the Land (LOTL):** Abusing legitimate native OS tools already present on the host so attackers avoid dropping detectable malware binaries.
+- **Common Attack Uses & Techniques:**
+  - C2 communication, credential theft (**Mimikatz**), lateral movement, fileless malware, and file/registry tampering.
+  - **Malicious Office Macros:** Trigger second-stage downloads or **process hollowing**.
+  - **AMSI Bypass:** Disabling Microsoft's **Antimalware Scan Interface (AMSI)** before running malicious scripts.
+- **Defenses:** Restrict PowerShell to authorized users & signed scripts, enable PowerShell logging/monitoring, deploy **EDR**, apply OS patches, enforce network segmentation, and use threat-intel IoCs.
+
+## 7. Persistence Mechanisms & Privilege Escalation
+
+### 7.1 Windows Persistence Mechanisms (ASEPs)
+
+**Persistence** ensures malware survives reboots and cleanup attempts, commonly via **AutoStart Extension Points (ASEPs)**:
+
+| Mechanism | Location / Behavior |
+| --- | --- |
+| **Registry Run Keys** | `HKCU\...\CurrentVersion\Run` & `RunOnce`; admin-level `HKLM\...\CurrentVersion\Run`, `RunOnce`, and `Policies\Explorer\Run` |
+| **Startup Folders** | Copies payloads into Current User or Local Machine startup folders to launch at login |
+| **Scheduled Tasks** | Automates execution at intervals; stored under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree` |
+| **Windows Services Registry** | Installs malware as a silent background service (or abuses services like Remote Registry) |
+| **BootExecute Key** | Executed early at boot by `smss.exe` (reads `hivelist` & `HKLM\SYSTEM\ControlSet002\Control\Session Manager`); default is `autocheck autochk*` |
+| **Browser Helper Objects (BHO)** | DLLs loaded automatically whenever a browser launches |
+| **AppInit_DLLs** | Space-delimited `REG_SZ` list at `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows`; loaded into every process that loads `User32.dll` (malware checks target process inside `DllMain`) |
+| **DLL Search Order Hijacking** | Places a malicious DLL with a legitimate name earlier in the OS DLL search path |
+| **Rootkits** | Conceal files, processes, and persistence entries from OS and AV tools |
+| **Bootkits** | Infect the **MBR** or bootloader to execute before the OS starts |
+| **Fileless Malware** | Executes purely in RAM via scripts/macros while storing configuration or triggers in the Registry |
+
+- **Detection Tools:** **Sysinternals Autoruns** (enumerates all ASEPs automatically) and **ProcMon** (monitors live registry writes).
+
+### 7.2 Privilege Escalation
+
+- **User vs. System Context:** Running as local admin grants malware immediate admin rights; non-admin infections must exploit OS flaws (zero-days or Metasploit modules) or abuse **writable directories in DLL load-order hijacking** for higher-privileged processes.
+- **`SeDebugPrivilege`:** Even local administrators cannot directly manipulate system-level processes without enabling `SeDebugPrivilege` on their access token via **`AdjustTokenPrivileges`**. Granting `SeDebugPrivilege` allows calls like `TerminateProcess` and `CreateRemoteThread` on protected processes and is effectively equivalent to **`LocalSystem`** access (denied to standard non-admin accounts).
+
+:::tip[EXAM TIP]
+Know the exact `AppInit_DLLs` registry path (`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows`), the default `BootExecute` value (`autocheck autochk*`), why `SeDebugPrivilege` via `AdjustTokenPrivileges` equals `LocalSystem` access, and IDA Pro's `O` shortcut (offset vs. immediate constant) and `L` function flag (FLIRT library).
 :::

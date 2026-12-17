@@ -36,8 +36,21 @@ const config = {
     locales: ['en'],
   },
 
-  // ✅ Mermaid
-  themes: ['@docusaurus/theme-mermaid'],
+  // ✅ Mermaid & Local Search
+  themes: [
+    '@docusaurus/theme-mermaid',
+    [
+      require.resolve('@easyops-cn/docusaurus-search-local'),
+      {
+        hashed: true,
+        language: ['en'],
+        indexBlog: true,
+        docsRouteBasePath: '/docs',
+        explicitSearchResultPath: true,
+        highlightSearchTermsOnTargetPage: true,
+      },
+    ],
+  ],
 
   markdown: {
     mermaid: true,
@@ -82,17 +95,6 @@ const config = {
           customCss: './src/css/custom.css',
         },
       }),
-    ],
-  ],
-
-  plugins: [
-    [
-      require.resolve('@easyops-cn/docusaurus-search-local'),
-      {
-        hashed: true,
-        language: ['en'],
-        highlightSearchTermsOnTargetPage: true,
-      },
     ],
   ],
 

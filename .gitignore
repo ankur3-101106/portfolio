@@ -22,6 +22,7 @@ yarn-error.log*
 # PDF source materials
 *.pdf
 
-
+/docs/Sem-4
+/docs/Sem-5
 /docs/.obsidian
 .idea/

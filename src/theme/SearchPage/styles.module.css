@@ -1,0 +1,99 @@
+.page {
+  min-height: 100vh;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+}
+
+.page :global(.container.margin-vert--lg) {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto !important;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 2.5rem);
+}
+
+.page h1 {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  margin-bottom: 2rem;
+}
+
+.page input[type='search'],
+.page select {
+  min-height: 54px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font-size: 1rem;
+}
+
+.page input:focus-visible,
+.page select:focus-visible,
+.page article a:focus-visible {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 4px;
+}
+
+.page section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.page article {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 14px;
+  background: var(--ifm-background-surface-color);
+  overflow-wrap: anywhere;
+}
+
+.page article:focus-within,
+.page article:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+.page article h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.page article h2 a {
+  color: var(--ifm-link-color);
+  text-decoration: none;
+}
+
+.page article h2 a:hover {
+  text-decoration: underline;
+}
+
+.page article p {
+  white-space: normal;
+  overflow: visible;
+  display: block;
+  line-height: 1.75;
+  margin: 0.65rem 0 0;
+  font-style: normal;
+  color: var(--ifm-font-color-base);
+}
+
+.page article [class*='searchResultItemPath'] {
+  font-size: 0.85rem;
+  color: var(--ifm-color-content-secondary);
+}
+
+.page article mark {
+  background: #fff0a6;
+  color: #292300;
+  padding: 0.05em 0.15em;
+  border-radius: 3px;
+}
+
+@media (max-width: 576px) {
+  .page article h2 { font-size: 1.1rem; }
+  .page :global(.row) { row-gap: 0.25rem; }
+}

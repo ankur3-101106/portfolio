@@ -1,14 +1,428 @@
 ---
 title: Question Bank
 sidebar_position: 6
-description: "Question Bank"
+description: Exam-oriented Reverse Engineering and Malware Analysis (303105389) Question Bank with structured answers across Chapters 1 to 5, sourced from Units 1–5.
 keywords:
-  - metasploit question bank
-  - meterpreter questions
-  - vapt interview questions
-  - ethical hacking exam
-  - metasploit answers
+  - REMA question bank
+  - malware analysis questions
+  - static and dynamic analysis
+  - x86 assembly
+  - PE structure
+  - anti-debugging and anti-VM
 ---
+
+# Question Bank
 :::info[TITLE]
-## Question Bank
+## Reverse Engineering & Malware Analysis (`303105389`)
 :::
+
+## 1. Chapter 1: Introduction to Malware Analysis
+
+### Q1. What is malware? Explain any four characteristics of malware.
+*(CO1 · B.T 1)*
+
+- **Malware (Malicious Software):** An executable binary or code that is malicious in nature, created to harm systems, steal data, spy on targets (e.g., via keyloggers or RATs), or disrupt normal operations.
+
+#### Four Characteristics of Malware
+1. **Malicious Intent:** Built intentionally to damage systems, exfiltrate sensitive data, spy on users, or disrupt operations.
+2. **Stealthy Behavior:** Operates covertly to avoid detection by users and security tools.
+3. **Self-Replication:** Variants such as viruses and worms replicate and spread across files or networks without user intervention.
+4. **Persistence:** Implements mechanisms (e.g., registry keys, startup entries, services) to survive system reboots or removal attempts.
+*(Additional characteristic: **Exploitation of Vulnerabilities** in software or hardware to gain access or escalate privileges.)*
+
+### Q2. Explain any five types of malware (e.g. virus, worm, trojan, ransomware, rootkit) with their effects.
+*(CO1 · B.T 2)*
+
+| Malware Type | Mechanism | Effects / Impact |
+| --- | --- | --- |
+| **Virus** | Self-replicating malicious code that attaches itself to host programs or files | Spreads by infecting files/programs; causes system crashes, data loss, and system harm |
+| **Worm** | Self-replicating malware that spreads autonomously across networks without human interaction | Exploits network vulnerabilities to spread rapidly; consumes bandwidth, overloads systems, and causes outages |
+| **Trojan** | Malicious software disguised as legitimate software to trick users into executing it | Steals sensitive information, damages system files, and opens backdoors for future attacks |
+| **Ransomware** | Encrypts files on a victim system and demands ransom payment for decryption | Locks individuals and organizations out of critical data, causing severe financial and operational disruption |
+| **Rootkit** | Hides its presence (and other malware) on a system while gaining administrative/kernel privileges | Allows attackers covert remote control; very difficult to detect and remove |
+
+### Q3. What is malware analysis? List its main objectives.
+*(CO2 · B.T 1)*
+
+- **Malware Analysis:** The study or process of determining the functionality, origin, and potential impact of a given malware sample and extracting actionable intelligence from it to understand the infection and defend against similar attacks.
+
+#### Main Objectives
+- Understand the **type of malware** and its **exact functionality**.
+- Determine **how the system was infected** (e.g., targeted attack vs. phishing attack).
+- Identify **how the malware communicates** with the attacker (Command-and-Control channels).
+- Enable **future detection** and generate **signatures** (e.g., AV signatures, YARA rules, IoCs).
+
+### Q4. Compare static analysis and dynamic analysis. Give the advantages and limitations of each.
+*(CO2 · B.T 4)*
+
+| Aspect | Static Analysis | Dynamic Analysis |
+| --- | --- | --- |
+| **Execution** | Examines the binary **without executing** it | Executes ("detonates") the binary inside an isolated sandbox/VM |
+| **Primary Focus** | Metadata extraction: hashes, ASCII/Unicode strings, PE headers, imports, disassembly | Runtime behavior: file/registry edits, API calls, spawned processes, network/C2 traffic |
+| **Zero-Day Detection** | Relies on known signatures/patterns; cannot confirm runtime behavior | Effective at uncovering novel **zero-day** threats through observed actions |
+| **Advantages** | Safe (no risk of infecting host); fast triage; provides initial IoCs | Reveals real-time persistence, system changes, and behavior of packed/evasive samples |
+| **Limitations** | Cannot observe runtime behaviors; ineffective against **packed, encrypted, or obfuscated** binaries | Requires a strictly isolated sandbox/VM; VM-aware or context-aware malware can detect the sandbox and alter behavior |
+
+### Q5. Explain the disassembly techniques used in static analysis: linear sweep, recursive traversal and control flow graph (CFG) analysis.
+*(CO1 · B.T 2)*
+
+- **Disassembly:** Converts raw machine code bytes into human-readable assembly instructions without executing the malware.
+
+1. **Linear Sweep Disassembly:**
+   - Decodes instructions **sequentially** from start to end based on the byte length of each decoded instruction.
+   - *Limitation:* Simple, but cannot distinguish inline data from code—embedded data bytes may be misinterpreted as bogus instructions.
+2. **Recursive Traversal Disassembly:**
+   - Follows actual **control flow** (`JMP`, `CALL`, conditional branches).
+   - Decodes **only reachable instructions**, avoiding embedded junk/data bytes skipped by jumps.
+3. **Control Flow Graph (CFG) Analysis:**
+   - Breaks disassembled code into **Basic Blocks** connected by directed control-flow edges.
+   - Visualizes loops, conditional branches, and hidden execution paths.
+
+### Q6. What is malware obfuscation? Explain dead-code insertion, XOR and register reassignment as obfuscation techniques.
+*(CO3 · B.T 2)*
+
+- **Malware Obfuscation:** Techniques used by malware authors to make textual strings and binary code difficult to read, analyze, or detect via signatures (e.g., hiding registry keys, URLs, and behavior patterns).
+
+1. **Dead-Code Insertion:**
+   - Adds instructions that execute without altering program behavior—most commonly `NOP` (no operation; modifies no registers or flags).
+   - Changes the binary's appearance to evade naive byte signatures, though signature scanners can strip dead instructions before analysis.
+2. **XOR Obfuscation:**
+   - Uses bitwise `XOR` to encode/conceal strings and payloads or swap values without a temporary variable, making static inspection harder:
+
+```nasm
+XOR EBX, EAX
+XOR EAX, EBX
+XOR EBX, EAX
+```
+
+3. **Register Reassignment:**
+   - Substitutes different CPU registers across malware generations (e.g., swapping `EAX` and `EBX`) while keeping the program logic and runtime behavior identical, defeating static byte-pattern signatures.
+
+## 2. Chapter 2: Basic Static Analysis
+
+### Q1. What is static malware analysis? Why is it usually the first step of analysis?
+*(CO2 · B.T 2)*
+
+- **Static Malware Analysis:** The process of collecting metadata and structural information about a malicious file (hashes, strings, imports, PE headers) **without running it**.
+- **Why It Is First:**
+  - **Safety:** Eliminates the risk of infecting or damaging the analysis environment because the binary is never executed.
+  - **Fast Initial Triage:** Quickly reveals file type, known hashes, embedded IoCs (URLs, domains, commands), and whether the sample is packed—guiding subsequent dynamic analysis or manual code reversing.
+
+### Q2. What is an antivirus scanner? Why must its virus database be updated regularly?
+*(CO1 · B.T 2)*
+
+- **Antivirus Scanner:** A software component (GUI or CLI) that scans drives and individual files—manually or automatically—to detect, isolate, and quarantine viruses and malicious artifacts, working alongside virus containers and remediation tools.
+- **Why Regular Database Updates Are Required:**
+  - Antivirus scanners rely on a **virus signature database** to recognize known threats.
+  - Because new malware variants are created continuously, vendors must add new signatures over time; without regular updates, a scanner becomes significantly less effective and fails to detect or quarantine newer threats.
+
+### Q3. What is malware hashing? Name the hashing algorithms used and explain how hashes help an investigator (e.g. VirusTotal lookup).
+*(CO1 · B.T 2)*
+
+- **Malware Hashing:** Computing a cryptographic digest that serves as a **unique fingerprint** of a file. Any single-bit change produces a completely different hash.
+- **Common Algorithms:** `MD5`, `SHA-1`, `SHA-256`, `SHA-512` (and checksums like `CRC32`), generated with tools such as **HashCalc** or **HashMyFiles**.
+- **How Hashes Help Investigators:**
+  - **Integrity Verification:** Proves an evidence file has not been altered during handling or legal proceedings.
+  - **Threat Intelligence Lookup:** Searching `MD5`, `SHA-1`, or `SHA-256` hashes on **VirusTotal** or **Hybrid Analysis** reveals immediately whether the sample was previously analyzed, its AV detection ratio, and known family attribution without uploading sensitive files or executing code.
+
+### Q4. What is string analysis? List some malicious strings (API names) that can be found in a ransomware sample and what they indicate.
+*(CO2 · B.T 3)*
+
+- **String Analysis:** Extracting printable **ASCII** and **Unicode** character sequences from a binary using tools like **PEstudio**, **Detect It Easy (DIE)**, or **PEiD** to uncover filenames, attacker domains, URLs, IP addresses, commands, and registry keys.
+
+#### Suspicious API Strings in Ransomware & Their Indicators
+| Category | API Names (PEstudio Red Flags) | What They Indicate |
+| --- | --- | --- |
+| **Cryptography** | `CryptAcquireContextW`, `CryptCreateHash`, `CryptHashData`, `CryptGetHashParam`, `CryptDestroyHash`, `CryptReleaseContext` | Cryptographic/hashing routines used during file encryption or key derivation |
+| **File Operations** | `CreateFileW`, `DeleteFileW` | Opening/creating encrypted target files and deleting originals |
+| **Process & DLL Loading** | `CreateToolhelp32Snapshot`, `LoadLibraryW`, `GetModuleHandleA` | Enumerating active processes and dynamically resolving additional DLLs/APIs |
+| **Anti-Analysis & Delay** | `IsDebuggerPresent`, `Sleep` | Checking for an attached debugger and delaying execution to evade sandboxes |
+| **Reconnaissance & UI** | `GetUserNameW`, `FindWindowW` | Gathering current user identity and inspecting open application windows |
+
+### Q5. What is packing? Explain the packing process and the structure of a packed file.
+*(CO3 · B.T 2)*
+
+- **Packing:** Compressing, encrypting, or transforming an executable (using tools such as **UPX** or detected via **Exeinfo PE**) so its original code, strings, and imports are hidden on disk.
+
+#### Packing Process
+1. The original executable is fed into a packer tool to compress or encrypt its contents.
+2. The original **PE header** and original code/data are compressed or encrypted into a **packed section**.
+3. The **Original Entry Point (OEP)** is relocated/obfuscated inside the packed section, obscuring the **Import Address Table (IAT)** and OEP.
+4. A **decompression stub** is attached to unpack the original code into memory at runtime.
+
+#### Structure of a Packed File
+1. **New PE Header:** Metadata read by the Windows loader to load the packed container.
+2. **Packed Section(s):** Contains the compressed/encrypted original executable and headers.
+3. **Decompression Stub:** Runtime routine (pointed to by the new entry point) that unpacks the payload into memory upon execution.
+
+### Q6. Explain the PE file structure: DOS header (MZ, e_lfanew), DOS stub and PE file header (signature).
+*(CO2 · B.T 2)*
+
+```mermaid
+flowchart TD
+    DOS["IMAGE_DOS_HEADER (First 64 bytes: e_magic = 'MZ', e_lfanew)"] --> Stub["MS-DOS Stub Program ('This program cannot be run in DOS mode')"]
+    Stub -->|"Offset in e_lfanew"| NT["IMAGE_NT_HEADERS (Signature = 'PE\\0\\0' + File Header + Optional Header)"]
+    NT --> Sec["Section Headers & Sections (.text, .data, .idata, .rsrc, .reloc)"]
+```
+
+- **DOS Header (`IMAGE_DOS_HEADER`):**
+  - Occupies the **first 64 bytes** (`0x00`–`0x3F`) of a PE file.
+  - **`e_magic` (first 2 bytes):** `4D 5A` (`0x5A4D`, ASCII `"MZ"` — Mark Zbikowski), identifying an MS-DOS-compatible executable.
+  - **`e_lfanew` (last 4 bytes, offset `0x3C`):** Stores the file offset pointing to the start of the **PE Header** (e.g., `F0 00 00 00` $\rightarrow$ `0x000000F0`).
+- **DOS Stub Program:**
+  - A tiny real-mode MS-DOS program immediately following the DOS Header that prints `"This program cannot be run in DOS mode"` if executed in an unsupported DOS environment.
+- **PE File Header (`IMAGE_NT_HEADERS`):**
+  - Located at the offset specified by `e_lfanew`.
+  - **`Signature`:** 4-byte `DWORD` equal to `50 45 00 00` (`"PE\0\0"` — `"PE"` followed by two null bytes).
+  - Followed by **`IMAGE_FILE_HEADER`** (machine type, section count, timestamp) and **`IMAGE_OPTIONAL_HEADER`** (entry point, `ImageBase`, and Data Directories).
+
+## 3. Chapter 3: Basic Dynamic Analysis
+
+### Q1. What is dynamic analysis? How does it work, and why can it detect zero-day threats that static analysis cannot?
+*(CO2 · B.T 2)*
+
+- **Dynamic Analysis:** Executing ("detonating") a suspicious program inside an isolated **virtual sandbox** and monitoring its live runtime behavior.
+- **How It Works:**
+  1. Suspicious files are isolated inside a sandbox/VM.
+  2. The binary is executed while external monitors log **registry modifications**, **memory writes**, **OS API calls**, **process activity**, and **network traffic** (C2 connections and data leaks).
+- **Why It Detects Zero-Day Threats:**
+  - Traditional basic static analysis looks for known malware signatures and fails on novel binaries or packed payloads.
+  - **Zero-day (zero-hour)** threats lack prior signatures, but dynamic analysis observes what the program *actually does* upon execution, exposing malicious intent regardless of unknown signatures.
+
+### Q2. What is sandboxing? Explain its benefits and the ways it can be implemented.
+*(CO1 · B.T 2)*
+
+- **Sandboxing:** Running untrusted or untested code in an isolated test environment that mimics an end-user OS while preventing any impact on production hosts or networks.
+
+#### Benefits of Sandboxing
+- **Protects Host Devices & OS:** Prevents malware from infecting real endpoints.
+- **Evaluates Untrusted/Vendor Software:** Safely tests third-party software before production rollout.
+- **Pre-Release Vulnerability Testing:** Checks newly developed code before going live.
+- **Quarantines Zero-Day Threats:** Isolates and eliminates novel threats lacking signatures.
+- **Complements Existing Security Controls:** Adds behavioral defense alongside AV and firewalls.
+
+#### Ways Sandboxing Can Be Implemented
+| Implementation | Description |
+| --- | --- |
+| **Cloud-Based** | Receives files via existing security gateways or Exchange servers with no new local hardware |
+| **Dedicated On-Site Appliance** | On-premises sandbox hardware for organizations keeping data out of the cloud |
+| **Software Bundles** | Integrated software suites combining sandboxing products and services |
+| **Web Browser Extension** | Performs threat emulation and extraction directly inside the user's browser |
+
+### Q3. Explain Procmon, Process Explorer, Regshot and Wireshark as dynamic analysis tools, saying what each one monitors.
+*(CO1 · B.T 3)*
+
+| Tool | What It Monitors | Key Capabilities |
+| --- | --- | --- |
+| **ProcMon (Process Monitor)** | Real-time Windows **filesystem, registry, and process/thread activity** | Combines FileMon + RegMon; supports **non-destructive filtering** (captures all events, displays filtered view) and **boot-time logging** |
+| **Process Explorer** | Active **running processes, open handles, and loaded DLLs** | Shows parent-child process trees, CPU/memory (`Private Bytes`, `Working Set`), and per-process DLLs/handles |
+| **Regshot** | **Windows Registry changes** (before vs. after execution) | Captures a baseline **`1st shot`**, runs malware, captures **`2nd shot`**, and compares diffs in `TXT` or `HTML` |
+| **Wireshark** | Live **network traffic and packet payloads** | Captures packets to `.pcap`, performs deep inspection across hundreds of protocols, and filters C2 communications |
+
+### Q4. What is snapshotting in a malware analysis VM? Why should a golden-image snapshot be taken?
+*(CO2 · B.T 2)*
+
+- **VM Snapshotting:** Capturing a **point-in-time state** of a virtual machine's filesystem, registry, and system configuration (e.g., via VirtualBox **Snapshots**) so the VM can be reverted back to an exact clean state after malware execution.
+- **Why Take a Golden-Image Snapshot:**
+  - Setting up analysis tools inside a VM takes significant effort; reverting avoids rebuilding the VM for every new sample.
+  - Detonating a new sample on top of a previously infected VM contaminates **Indicators of Compromise (IoCs)**, making it impossible to separate the current sample's effects from previous malware or normal OS noise.
+
+### Q5. What is network packet sniffing? List the types of information that can be sniffed and explain how a sniffer works using promiscuous mode.
+*(CO2 · B.T 2)*
+
+- **Network Packet Sniffing:** Monitoring and capturing packets traveling across a network (digital wiretapping).
+- **Information That Can Be Sniffed:** Email traffic, FTP passwords, web traffic (HTTP), Telnet passwords, router configurations, chat sessions, and DNS traffic.
+- **How Promiscuous Mode Works:**
+  - Normally (**non-promiscuous mode**), a Network Interface Card (NIC) compares every incoming Ethernet frame's destination **MAC address** to its own MAC and discards frames meant for other hosts.
+  - A sniffer switches the NIC into **promiscuous mode**, instructing it to accept **all frames** on the network segment regardless of destination MAC, and decodes the encapsulated protocol data.
+
+### Q6. Differentiate passive and active sniffing. Name any four active sniffing techniques (e.g. MAC flooding, ARP poisoning).
+*(CO3 · B.T 4)*
+
+| Aspect | Passive Sniffing | Active Sniffing |
+| --- | --- | --- |
+| **Packet Handling** | Listen-only; logs traffic without modifying packets | Monitors **and alters/injects** packets to redirect traffic |
+| **Network Hardware** | Works on **hubs** (traffic broadcast to all ports) | Targets **switched networks** (bypasses switch port isolation by flooding/poisoning the **CAM table** or ARP cache) |
+| **Effectiveness Today** | Largely obsolete since hubs are replaced by switches | Effective on modern switch-based networks |
+
+#### Four Active Sniffing Techniques
+1. **MAC Flooding** (floods switch CAM tables with fake MACs so the switch falls back to broadcasting)
+2. **ARP Poisoning** (spoofs ARP replies to intercept traffic via Man-in-the-Middle)
+3. **DNS Poisoning**
+4. **DHCP Attacks** *(or **Spoofing Attacks**)*
+
+## 4. Chapter 4: Core x86 Assembly Concept
+
+### Q1. Explain the levels of abstraction in a computer system and the three coding levels used in malware analysis.
+*(CO2 · B.T 2)*
+
+- **Six Levels of Computer Abstraction** *(from lowest/least portable to highest)*:
+  1. **Hardware**
+  2. **Microcode**
+  3. **Machine Code**
+  4. **Low-Level Language (Assembly)**
+  5. **High-Level Language**
+  6. **Interpreted Language**
+
+- **Three Coding Levels Used in Malware Analysis:**
+  1. **High-Level Language (Malware Author):** Authors write code in languages like C/C++ (e.g., `printf("Hello.\n");`) and use a **compiler** to produce CPU machine code.
+  2. **CPU Machine Code:** Raw hexadecimal opcodes (`55 8B EC ...`) executed directly by the processor.
+  3. **Low-Level Assembly (Malware Analyst):** Reverse engineers use a **disassembler** to convert machine code into readable assembly (`push ebp`, `mov ebp, esp`) to understand program behavior.
+
+### Q2. Explain the x86 architecture (Von Neumann model). Describe the four sections of main memory: data, code, heap and stack.
+*(CO2 · B.T 2)*
+
+- **Von Neumann Architecture (x86):** Consists of three core hardware components:
+  1. **CPU:** Contains the **Control Unit** (fetches instructions from RAM using the Instruction Pointer), **Registers** (fast temporary CPU storage), and **ALU** (executes arithmetic/logic operations).
+  2. **Main Memory (RAM):** Stores both executable code and data.
+  3. **Input/Output (I/O) System:** Interfaces with hard drives, keyboards, monitors, and peripherals.
+
+#### Four Sections of Main Memory
+| Section | Contents & Role |
+| --- | --- |
+| **Data** | Static/global values initialized when the program is loaded; accessible throughout the program |
+| **Code** | Machine instructions fetched and executed by the CPU to orchestrate program tasks |
+| **Heap** | Dynamic memory allocated and freed during runtime; contents change frequently |
+| **Stack** | Short-term memory holding local variables, function parameters, and return addresses for flow control |
+
+### Q3. What are x86 registers? Explain the four register categories and the flags ZF, CF, SF and TF. What is the role of EIP?
+*(CO1 · B.T 1)*
+
+- **x86 Registers:** Small, ultra-fast CPU storage locations accessed much faster than RAM, used as temporary storage and workspace during execution.
+
+#### Four Register Categories
+1. **General Registers:** Used by the CPU during execution (`EAX`, `EBX`, `ECX`, `EDX`, `EBP`, `ESP`, `ESI`).
+2. **Segment Registers:** Track sections of memory (`CS`, `SS`, `DS`, `ES`, `FS`, `GS`).
+3. **Status Register (`EFLAGS`):** Holds condition flags used by the CPU to make branching decisions.
+4. **Instruction Pointer (`EIP`):** Tracks the next instruction to execute.
+
+#### Key `EFLAGS` Bits
+- **`ZF` (Zero Flag):** Set (`1`) when an operation's result equals zero; otherwise cleared (`0`).
+- **`CF` (Carry Flag):** Set when the result is too large or too small for the destination operand; otherwise cleared.
+- **`SF` (Sign Flag):** Set when the result is negative (MSB is `1`); cleared when positive.
+- **`TF` (Trap Flag):** Used for debugging; causes the processor to execute one instruction at a time (single-step).
+
+- **Role of `EIP`:** Also called the **program counter**, `EIP` stores the memory address of the **next instruction to be executed**, telling the CPU what to run next.
+
+### Q4. Explain the stack and function calls, including LIFO, push/pop, prologue and epilogue.
+*(CO1 · B.T 3)*
+
+- **The Stack (LIFO):** A **Last-In, First-Out** memory structure operated with `PUSH` (add item) and `POP` (remove top item). Pushing `1`, then `2`, then `3` means `3` is popped first. Used for short-term exchange of parameters, local variables, and return addresses across function calls.
+- **Function Calls:** Self-contained code blocks invoked by `CALL` (which pushes the return address and jumps) and exited via `RET`:
+  - **Prologue:** A short sequence at the start of a function (`push ebp`, `mov ebp, esp`, `sub esp, ...`) that saves the caller's stack frame and allocates space for local variables and registers.
+  - **Epilogue:** A sequence at the end of a function (`mov esp, ebp`, `pop ebp`, `ret`) that restores the stack and registers to their pre-call state before returning execution.
+
+### Q5. Explain the structure of the Windows registry, covering hives, keys, subkeys, value entries and the five root keys.
+*(CO2 · B.T 2)*
+
+- **Windows Registry:** A central hierarchical database (files stored in `C:\Windows\System32\Config\`, allocated in 4096-byte base/`HBIN` blocks) storing configuration settings for users, hardware, and software.
+
+#### Registry Structural Components
+- **Root Key / Hive:** Top-level logical group of keys, subkeys, and values backed by supporting files on disk.
+- **Key:** A registry folder that can hold subkeys or value entries.
+- **Subkey:** A nested folder inside another key.
+- **Value Entry:** An ordered pair consisting of a **name** and a **value**.
+- **Value / Data:** The actual configuration data stored inside a registry entry.
+
+#### Five Main Root Hives
+| Root Hive | Abbreviation | Purpose |
+| --- | --- | --- |
+| `HKEY_LOCAL_MACHINE` | `HKLM` | Global settings for the local machine (`HARDWARE`, `SAM`, `SECURITY`, `SOFTWARE`, `SYSTEM`) |
+| `HKEY_CURRENT_USER` | `HKCU` | Configuration settings specific to the currently logged-on user |
+| `HKEY_CLASSES_ROOT` | `HKCR` | File extension associations and COM/type definitions |
+| `HKEY_CURRENT_CONFIG` | `HKCC` | Current hardware profile differences from standard configuration |
+| `HKEY_USERS` | `HKU` | Settings for default, newly created, and current users |
+
+### Q6. What are command and control (C2) attacks? Explain the C2 architectures (centralized, peer-to-peer, random) and any persistence mechanism malware uses, such as registry Run keys or AppInit_DLLs.
+*(CO3 · B.T 4)*
+
+- **Command and Control (C2 / C&C) Attacks:** Attacks where a threat actor uses a remote server/channel to send commands to compromised hosts (forming **botnets**), deliver additional payloads, steal data, deploy ransomware, or launch DDoS attacks.
+
+#### Three C2 Architectures
+| Architecture | How It Works | Detection Profile |
+| --- | --- | --- |
+| **Centralized** | Classic client/server model where all infected hosts contact one central server (optionally behind proxies/redirectors/load balancers) | Easiest to detect and block by server IP |
+| **Peer-to-Peer (P2P)** | BitTorrent-style decentralized node-to-node command passing; often used as a hybrid fallback | Harder to dismantle; removing one node leaves the rest active |
+| **Random** | Commands delivered from varied legitimate/trusted channels (social media comments, CDNs, email, IRC) | Most difficult to detect, trace, and shut down |
+
+#### Malware Persistence Mechanisms (Example: Run Keys & `AppInit_DLLs`)
+- **Registry Run Keys (ASEPs):** Malware adds entries to AutoStart Extension Points so payloads launch automatically at login/boot:
+  - User-level: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` and `RunOnce`
+  - Admin/System-level: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`, `RunOnce`, and `Policies\Explorer\Run`
+- **`AppInit_DLLs`:** Stored as a space-delimited `REG_SZ` string under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows`. Every process loading `User32.dll` automatically loads and executes all DLLs listed here (malware typically checks its host process inside `DllMain`).
+
+## 5. Chapter 5: Self Defending Malware
+
+### Q1. How can you identify a packed program? List at least four indicators.
+*(CO2 · B.T 1)*
+
+Four (or more) key indicators of a packed PE executable:
+1. **Minimal Imports:** Very few imported functions—especially if the only imports are `LoadLibrary` and `GetProcAddress`.
+2. **Minimal Recognized Code in IDA Pro:** Automatic disassembly recognizes only a tiny fraction of the binary's code.
+3. **Debugger Warnings:** Tools such as **OllyDbg** display a warning that the executable may be packed.
+4. **Packer Section Names:** Presence of non-standard section names tied to packers (e.g., `UPX0`).
+5. **Abnormal Section Sizes:** A `.text` section with `Size of Raw Data = 0` on disk alongside a nonzero `Virtual Size` in memory.
+
+### Q2. What is entropy calculation? How does it help detect packed executables?
+*(CO2 · B.T 2)*
+
+- **Entropy Calculation:** Measures the level of **randomness/disorder** in digital data within a file or PE section.
+- **How It Detects Packed Executables:**
+  - Normal unencrypted code and plaintext strings exhibit predictable byte patterns and **lower entropy**.
+  - **Compressed or encrypted** payloads resemble random byte distributions and therefore produce **high entropy**.
+  - Automated triage tools such as **Mandiant Red Curtain** use entropy heuristics alongside other checks to assign threat scores and flag suspected packed binaries.
+
+### Q3. Explain the unpacking stub and its three steps. What is the tail jump and the OEP?
+*(CO1 · B.T 2)*
+
+- **Unpacking Stub:** A small loader routine embedded in a packed executable (set as the file's initial entry point) that restores the hidden original program in memory at runtime.
+
+```mermaid
+flowchart TD
+    EP["Stub Entry Point"] --> Step1["1. Unpack Original Executable into Memory"]
+    Step1 --> Step2["2. Resolve Imports (Reconstruct IAT)"]
+    Step2 --> Step3["3. Tail Jump (JMP / RET / CALL / NtContinue)"]
+    Step3 --> OEP["Original Entry Point (OEP) — Real Program Starts"]
+```
+
+- **Three Steps of the Unpacking Stub:**
+  1. **Unpacks** the compressed/encrypted original executable code and data into memory.
+  2. **Resolves all imports** of the original executable (rebuilding the IAT).
+  3. **Transfers execution** to the Original Entry Point (OEP).
+- **OEP (Original Entry Point):** The true starting address of the original unpacked executable's code (before packing).
+- **Tail Jump:** The final control-transfer instruction at the end of the unpacking stub that jumps to the **OEP**—typically a `JMP`, though malicious packers often obscure it using `RET`, `CALL`, or OS APIs like **`NtContinue`** / **`ZwContinue`**.
+
+### Q4. What is anti-disassembly? Differentiate linear disassembly and flow-oriented disassembly.
+*(CO1 · B.T 4)*
+
+- **Anti-Disassembly:** Embedding specially crafted instruction/byte sequences into a binary to exploit disassembler assumptions (such as decoding each byte as belonging to a single instruction) and trick disassemblers into producing an **incorrect instruction listing**.
+
+| Feature | Linear Disassembly | Flow-Oriented Disassembly |
+| --- | --- | --- |
+| **Algorithm** | Sweeps sequentially from byte to byte using each decoded instruction's length | Traces actual execution control flow (`JMP`, `CALL`, branches) to build a list of reachable addresses |
+| **Used By** | Simple disassemblers and many debuggers | Commercial/advanced disassemblers such as **IDA Pro** |
+| **Handling Junk Bytes (`jmp` over `0xE8`)** | Blindly decodes unreachable inline data bytes (e.g., `0xE8`), desynchronizing subsequent instructions | Skips unreachable data bytes after unconditional jumps and accurately decodes the real target instructions |
+
+### Q5. What is anti-debugging? Explain debugger detection using IsDebuggerPresent, CheckRemoteDebuggerPresent and NtQueryInformationProcess.
+*(CO3 · B.T 3)*
+
+- **Anti-Debugging:** Techniques used by malware to detect whether it is running under a debugger so it can alter execution flow, hide malicious payloads, or crash intentionally to slow down analysis.
+
+| Windows API | Mechanism | Output / Behavior |
+| --- | --- | --- |
+| **`IsDebuggerPresent`** | Inspects the **Process Environment Block (PEB)** field `IsDebugged` | Returns `0` if not debugged; nonzero if a debugger is attached |
+| **`CheckRemoteDebuggerPresent`** | Checks the `PEB.IsDebugged` field for a specified **local** process handle (does not check remote machines despite its name) | Sets boolean flag indicating whether the target local process is being debugged |
+| **`NtQueryInformationProcess`** | Native API in `ntdll.dll`; passed a process handle and info class `ProcessDebugPort` (`0x7`) | Returns `0` if no debugger is attached; returns a nonzero debug port number if debugged |
+
+### Q6. What are anti-VM techniques? Explain how malware detects VMware artifacts and three ways to bypass this detection.
+*(CO1 · B.T 3)*
+
+- **Anti-VM Techniques:** Methods malware uses to check whether it is executing inside a virtual machine (analyst sandbox or honeypot) and exit or suppress malicious behavior when detected.
+- **How Malware Detects VMware Artifacts:**
+  - **Process Enumeration:** Uses `CreateToolhelp32Snapshot`, `Process32FirstW`, and `Process32NextW` to scan running processes for VMware Tools executables: `VMwareService.exe`, **`VMwareTray.exe`**, and `VMwareUser.exe`.
+  - **Services & Filesystem:** Checks services (`net start | findstr VMware` $\rightarrow$ *VMware Tools Service*, *VMware Physical Disk Helper Service*) or paths like `C:\Program Files\VMware\VMware Tools`.
+  - **Registry Keys:** Searches the registry for `"VMware"` entries describing virtual disks, network adapters, and mice.
+- **Three Ways to Bypass VMware Artifact Detection:**
+  1. **Patch the Branch:** Modify the conditional jump (e.g., `jz` after the `strncmp` check) inside a debugger so the exit branch is never taken.
+  2. **Hex-Edit the Comparison String:** Change `"VMwareTray.exe"` in the binary using a hex editor (e.g., to `"XXXareTray.exe"`) so the process-name match fails.
+  3. **Uninstall VMware Tools:** Remove VMware Tools from the guest VM so VMware processes, services, and directory artifacts no longer exist.

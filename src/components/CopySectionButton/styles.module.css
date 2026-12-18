@@ -1,0 +1,78 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-inline-start: 0.65rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.control { position: relative; display: inline-flex; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 0.4rem;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-color-emphasis-700);
+  font: 500 0.75rem/1.5 var(--ifm-font-family-base);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.button:hover,
+.button:focus-visible {
+  color: var(--ifm-color-primary);
+  border-color: var(--ifm-color-primary);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 3px;
+}
+
+.button[data-status='copied'] { color: var(--ifm-color-success-dark); }
+.button[data-status='error'] { color: var(--ifm-color-danger-dark); }
+.button:disabled { cursor: wait; }
+
+.tooltip {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  width: max-content;
+  max-width: min(15rem, 75vw);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 0.4rem;
+  background: var(--ifm-background-surface-color);
+  box-shadow: var(--ifm-global-shadow-lw);
+  color: var(--ifm-font-color-base);
+  font: 400 0.75rem/1.5 var(--ifm-font-family-base);
+  text-align: start;
+  white-space: normal;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.control:hover .tooltip,
+.control:focus-within .tooltip { visibility: visible; }
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media print {
+  .group { display: none; }
+}

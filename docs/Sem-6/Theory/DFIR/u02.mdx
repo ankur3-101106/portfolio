@@ -1,17 +1,230 @@
 ---
 title: Unit - 2
 sidebar_position: 2
-description: Digital Forensics & Investigation Process
+description: Digital forensics evolution, investigation stages, forensic readiness, cybercrime investigation workflow, cardinal rules, acquisition and authentication, Windows and macOS file systems, evidence types, and investigative challenges.
 keywords:
-  - averages
-  - weighted average
-  - arithmetic progression
-  - geometric progression
-  - harmonic progression
-  - special series
+  - digital forensics process
+  - forensic readiness
+  - cardinal rules of forensics
+  - data acquisition and authentication
+  - fat32 and ntfs
+  - apfs and hfs plus
+  - computer internet os evidence
+  - digital forensics challenges
 ---
 
 # Unit - 2
 :::info[TITLE]
 ## Digital Forensics & Investigation Process
 :::
+
+## 1. Introduction & Evolution of Digital Forensics
+
+### 1.1 Definition
+
+- **Digital Forensics** (also called *computer forensics* or *cyber forensics*) is a branch of forensic science involving the **investigation, analysis, and preservation** of digital evidence from computer systems, networks, and storage media to support investigative or legal proceedings.
+
+### 1.2 Evolution of Digital Forensics
+
+```mermaid
+flowchart LR
+    E1["1. Computer Forensics (Deleted Files, Metadata, HDDs)"] --> E2["2. Network Forensics (Packets, Logs, Intrusion Reconstruction)"]
+    E2 --> E3["3. Mobile & Portable Forensics (Locked/Encrypted Devices, Apps)"]
+    E3 --> E4["4. Cloud & IoT Forensics (Distributed Data, Hardware/Firmware)"]
+    E4 --> E5["5. Malware Reversing, Big Data & ML Analytics"]
+```
+
+1. **Emergence of Computer Forensics:** Early focus on standalone computers and hard drives—recovering deleted files and inspecting file metadata.
+2. **Network Forensics:** Growth of networked systems necessitated capturing packets, analyzing protocols and logs, and reconstructing intrusions and data breaches.
+3. **Mobile & Portable Device Forensics:** Ubiquity of smartphones and tablets introduced challenges around device locks, encryption, diverse OSes, and app data (call logs, messages, GPS, multimedia).
+4. **Cloud Forensics:** Shift to cloud email, storage, and SaaS platforms added architectural complexity and cross-border jurisdictional/legal challenges.
+5. **IoT Forensics:** Connected home appliances, wearables, and industrial control systems require combined expertise in hardware, firmware, wireless protocols, and analytics.
+6. **Malware Analysis & Reverse Engineering:** Dissecting sophisticated malicious binaries to identify capabilities, trace origins, and attribute cyberattacks.
+7. **Big Data & Machine Learning:** Automated processing of massive evidence volumes using pattern detection, anomaly discovery, and link correlation.
+
+---
+
+## 2. Stages, Benefits, Uses & Objectives
+
+### 2.1 Stages of the Digital Forensic Process
+
+| Stage | Core Purpose |
+| --- | --- |
+| **1. Identification** | Determine the scope and nature of the investigation, involved devices/systems, and potential evidence sources |
+| **2. Collection** | Acquire and preserve digital evidence using forensically sound practices to prevent tampering and maintain integrity |
+| **3. Examination** | Inspect acquired data using specialized tools and techniques to extract relevant information and patterns |
+| **4. Analysis** | Interpret extracted findings, correlate multiple pieces of evidence, reconstruct timelines, and assess significance |
+| **5. Documentation** | Record every step, methodology, tool, finding, and conclusion as an auditable record |
+| **6. Presentation** | Present findings clearly and objectively to legal professionals, courts, management, or regulators |
+
+### 2.2 Benefits, Uses & Objectives
+
+- **Benefits:**
+  - **Evidence Preservation & Admissibility:** Prevents alteration or destruction of fragile digital evidence.
+  - **Investigation Efficiency & Objectivity:** Uncovers hidden/deleted evidence rapidly and delivers unbiased, verifiable facts.
+  - **Cybercrime Prevention & IR:** Reveals attack vectors and vulnerabilities, strengthening defenses and accelerating recovery.
+  - **Legal Compliance & IP Protection:** Meets regulatory audit obligations and tracks unauthorized use or theft of intellectual property.
+- **Primary Uses:** Criminal investigations, cybersecurity incident response, employee misconduct inquiries, civil litigation (eDiscovery), fraud/financial crime probes, cybersecurity assessments, and law enforcement support.
+- **Core Objectives:** Identify and recover evidence; preserve integrity; examine and analyze artifacts; reconstruct digital events; attribute actions to perpetrators; and present defensible findings in court.
+
+---
+
+## 3. Role of Forensic Investigator & Forensic Readiness
+
+### 3.1 Role of a Digital Forensic Investigator
+
+- **Evidence Collection & Preservation:** Securely acquire data from computers, servers, mobile devices, networks, and cloud platforms while maintaining chain of custody.
+- **Data Recovery & Acquisition:** Create bit-by-bit forensic images and recover deleted, fragmented, or hidden data.
+- **Analysis & Examination:** Inspect file systems, metadata, logs, and artifacts to reconstruct events and uncover malicious activity.
+- **Forensic Reporting & Expert Testimony:** Author clear, defensible reports and testify in court to explain methodologies and technical significance.
+- **Collaboration & Continuous Learning:** Coordinate with law enforcement, legal counsel, and IT teams while staying current with evolving tools and technologies.
+
+### 3.2 Forensic Readiness
+
+**Forensic readiness** is an organization's ability to maximize its capacity to use digital evidence while minimizing investigation costs and operational disruption. Key investigator contributions include:
+
+- Developing **policies, SOPs, and evidence-handling standards**.
+- Integrating forensics into **Incident Response (IR) planning**.
+- Conducting **training and awareness** for IT staff and responders.
+- Coordinating with **legal and compliance** teams on retention, privacy, and chain-of-custody requirements.
+- Performing **post-incident reviews** for continuous improvement.
+
+---
+
+## 4. Cyber Crime Investigation Lifecycle
+
+The structured cybercrime investigation workflow follows four major operational phases:
+
+```mermaid
+flowchart LR
+    A["1. Assess the Situation"] --> B["2. Acquire the Data"]
+    B --> C["3. Analyze the Data"]
+    C --> D["4. Report the Investigation"]
+```
+
+### 4.1 Assess the Situation
+
+- Identify the **nature, scope, and scale** of the incident (affected systems, data, and stakeholders).
+- Coordinate initial reporting/containment, evaluate **available resources and specialized expertise**, verify **legal and ethical boundaries** (warrants, privacy), and establish collaboration channels.
+
+### 4.2 Acquire the Data
+
+- Identify all physical, logical, network, and cloud evidence sources.
+- Obtain legal authorization before seizure/collection.
+- Use forensically sound tools (write-blockers, imaging tools) to create **bit-for-bit copies** while leaving original media untouched.
+- Compute cryptographic hashes to verify integrity, store copies securely, maintain a strict **Chain of Custody**, and safeguard PII/privacy.
+
+### 4.3 Analyze the Data
+
+- **Preparation & Reduction:** Clean, normalize, and filter out known-good/irrelevant files (e.g., hash sets) to focus on pertinent artifacts.
+- **Exploration & Correlation:** Apply **profiling**, **text mining/NLP**, **link analysis** (entities/relationships), **timeline analysis**, and **pattern recognition** to connect disparate evidence and reconstruct events.
+
+### 4.4 Report the Investigation
+
+- Deliver a structured document covering **Executive Summary, Introduction, Methodology, Findings, Analysis, Conclusions, Recommendations, Legal Considerations, and Appendices**.
+- Use clear, accessible language suitable for both technical and non-technical audiences, while enforcing appropriate confidentiality and distribution controls.
+
+---
+
+## 5. Cardinal Rules, Data Acquisition & Authentication
+
+### 5.1 Four Cardinal Rules of Computer Forensics
+
+:::important[CARDINAL RULES]
+1. **Never mishandle the evidence:** Prevent physical damage, static discharge, or environmental loss.
+2. **Never work on the original evidence:** Always perform examination and analysis on verified forensic copies.
+3. **Never trust the subject's operating system:** A compromised OS or rootkit can lie about files, processes, and logs.
+4. **Document all findings:** Record every action, tool, hash, timestamp, and observation throughout the case.
+:::
+
+### 5.2 Data Acquisition Process
+
+1. **Identify & Document Target:** Specify the exact devices/data required by the investigation.
+2. **Plan Acquisition:** Choose live vs. dead acquisition and appropriate imaging interfaces/tools based on media type.
+3. **Obtain Legal Authorization:** Secure search warrants, subpoenas, or documented consent.
+4. **Capture the Data:** Connect storage media through a **hardware write-blocker** (e.g., Tableau SATA/USB bridge) and create a bit-by-bit forensic image.
+5. **Document Acquisition:** Log date, time, personnel, tools/versions, serial numbers, and observations.
+
+### 5.3 Data Authentication Process
+
+- **Integrity Verification:** Compute and compare cryptographic hashes (**MD5, SHA-1, SHA-256**) before and after acquisition to prove zero bit-level alteration.
+- **Authenticity Validation:** Verify origin and non-tampering via digital signatures, trusted timestamps, and embedded metadata.
+- **Chain of Custody Documentation:** Record every person who collected, transferred, stored, or accessed the evidence, with dates, times, and signatures.
+- **Forensic Duplication:** Generate verified working copies from the master forensic image for analysis while locking the original evidence away.
+
+---
+
+## 6. Windows & macOS File Systems
+
+### 6.1 Windows File Systems
+
+| File System | Era / OS | Max Partition Size | Max File Size | Key Features & Forensic Notes |
+| --- | --- | --- | --- | --- |
+| **FAT12** | MS-DOS, early Windows | 16 MB | 16 MB | 12-bit cluster entries; floppy disks/legacy media; minimal metadata |
+| **FAT16** | MS-DOS, Windows 95/98 | 2 GB (up to 4 GB variants) | 2 GB | 16-bit FAT entries; larger clusters; no built-in security/journaling |
+| **FAT32** | Windows 95 OSR2+, USB/SD | 2 TB (up to 16 TB variants) | 4 GB | Wide cross-OS compatibility; lacks native permissions and encryption |
+| **NTFS** | Windows NT, 2000, XP, 7–11 | Up to 256 TB | Up to 16 TB | Master File Table (`$MFT`), ACL permissions, EFS encryption, compression, journaling (`$LogFile`, `$UsnJrnl`), Alternate Data Streams |
+
+### 6.2 macOS & Cross-Platform File Systems
+
+| File System | Era / OS | Key Features & Forensic Notes |
+| --- | --- | --- |
+| **HFS+ (Mac OS Extended)** | Older macOS versions | Supports large files/partitions, POSIX permissions, optional case sensitivity, and journaling for recovery |
+| **APFS (Apple File System)** | macOS 10.13 High Sierra+; default since 10.14 Mojave (flash/SSD) | Optimized for SSDs/flash; supports space sharing, snapshots, copy-on-write cloning, native encryption, and crash protection |
+| **APFS (Encrypted)** | macOS (encrypted volumes) | Provides built-in data-at-rest encryption requiring user password/passphrase or FileVault recovery key |
+| **ExFAT** | Cross-platform (macOS, Windows, Linux) | Designed for external flash drives (USB, SD cards); overcomes FAT32's 4 GB file size and partition limits |
+
+---
+
+## 7. Computer, Internet & OS Evidence
+
+### 7.1 Computer Evidence
+
+Digital information stored or transmitted electronically on computers, smartphones, tablets, servers, or storage media:
+
+- **Files & Documents:** Emails, texts, word documents, spreadsheets, presentations, images, videos, and audio files.
+- **System Logs:** Event, access, error, and security logs revealing user actions and breaches.
+- **Internet Activity:** Browsing history, search queries, cookies, social media, and chat logs.
+- **Metadata:** Embedded attributes (creation date, author, modification history, location, device info).
+- **Databases:** Structured customer records, financial transactions, and inventory logs.
+- **Network Traffic:** IP/MAC addresses, protocols, packet captures (PCAPs), and device configurations.
+- **Deleted or Hidden Data:** Unallocated/slack space artifacts, wiped fragments, or encrypted/hidden containers.
+
+### 7.2 Internet Evidence
+
+Digital artifacts derived from online sources to prove facts, build timelines, and attribute online identities:
+
+- **Website Content:** Text, media, and documents (defamation, copyright infringement, illicit content).
+- **Social Media Activity:** Posts, comments, likes, shares, messages, and profiles (Facebook, X, Instagram, LinkedIn).
+- **Email & Instant Messaging:** Email bodies, attachments, headers; WhatsApp, Slack, Skype chat logs.
+- **Search History & Digital Footprints:** Queries, forum posts, blogs, and online community profiles.
+- **IP & Geolocation Data:** Connection logs, timestamps, and routing traces linking activity to devices/locations.
+- **Online Financial Records:** E-commerce purchases, bank transfers, payment logs, and cryptocurrency ledgers.
+
+### 7.3 OS Evidence & Forensic Applications
+
+| OS Artifact | Forensic Application |
+| --- | --- |
+| **System & Event Logs** | Reconstruct logins, shutdowns, app crashes, security events, and unauthorized access attempts |
+| **Windows Registry Artifacts** | Reveal installed software, user accounts, network configs, MRU lists, USB history, and malware persistence |
+| **Prefetch & SuperFetch (Windows)** | Prove program execution history, execution counts, last run times, and referenced files |
+| **File System Metadata** | Establish timelines via MACB timestamps (Modification, Access, Creation/MFT Change), permissions, and file manipulation |
+| **Network Configuration & Connections** | Trace local IP/MAC addresses, DNS settings, ARP caches, and active/recent socket connections |
+| **User Account Information** | Inspect usernames, password hashes, login histories, and privilege levels |
+| **Crash Dumps / Core Dumps** | Capture volatile state at crash time to diagnose vulnerabilities or uncover injected malicious code |
+
+---
+
+## 8. Challenges in Digital Forensic Investigations
+
+| Challenge | Description & Impact |
+| --- | --- |
+| **Encryption & Data Protection** | Full-disk and file-level encryption block evidence access without keys or advanced decryption |
+| **Volume & Variety of Data** | Terabytes of heterogeneous data across endpoints, networks, and cloud platforms overwhelm manual review |
+| **Data Deletion & Anti-Forensics** | Wiping tools, obfuscation, encryption, and steganography conceal or destroy evidence |
+| **Timeliness & Volatility** | Volatile RAM, caches, and cloud logs vanish quickly if not collected promptly |
+| **Jurisdictional & Legal Barriers** | Cross-border servers and differing legal frameworks complicate warrants, admissibility, and cooperation |
+| **Privacy & Data Protection Laws** | Investigators must balance evidence collection against statutory privacy rights and authorization scopes |
+| **Technical Expertise & Tool Selection** | Rapidly evolving OSes, hardware, and apps demand continually updated skills and validated tools |
+| **Digital Fragmentation & Reconstruction** | Data split across devices, clouds, and unallocated clusters requires complex carving and timeline correlation |
+| **Anti-Malware & Malware Interference** | Active malware can alter or destroy evidence; requires hardware write-blockers and isolated analysis environments |

@@ -1,17 +1,183 @@
 ---
 title: Unit - 1
 sidebar_position: 1
-description: Basics of Computer, Cyber Crime & Types
+description: Basics of computer systems, cybercrime definition and categories, electronic evidence handling, electronic media, hacking, credit card and ATM frauds, and emerging digital crimes.
 keywords:
-  - number system
-  - divisibility rules
-  - lcm and hcf
-  - bodmas simplification
-  - prime factorization
-  - co-prime numbers
+  - cyber crime
+  - electronic evidence
+  - electronic media handling
+  - hacking and types of hackers
+  - credit card and atm fraud
+  - emerging digital crimes
+  - computer basics
 ---
 
 # Unit - 1
 :::info[TITLE]
 ## Basics of Computer, Cyber Crime & Types
 :::
+
+## 1. Basics of Computer
+
+### 1.1 Evolution & Core Components
+
+A computer system processes raw data into meaningful information through coordinated hardware and software layers.
+
+- **History of Computers:** Progressed from mechanical calculators (Pascaline, Babbage's Analytical Engine) through **1st Gen (Vacuum Tubes)**, **2nd Gen (Transistors)**, **3rd Gen (Integrated Circuits)**, **4th Gen (Microprocessors & PCs)**, to **5th Gen / Modern Era** (Internet, mobile computing, cloud, AI, and IoT).
+- **Input & Output Devices:**
+  - **Input Devices:** Capture user or environmental data (keyboard, mouse, touchscreen, scanner, microphone, biometric sensors).
+  - **Output Devices:** Present processed results (monitor, printer, speakers, projector).
+- **Central Processing Unit (CPU):**
+  - **Control Unit (CU):** Directs instruction fetch, decode, and execution cycles.
+  - **Arithmetic Logic Unit (ALU):** Performs arithmetic computations and logical comparisons.
+  - **Registers:** Ultra-fast, tiny on-chip storage holding active instructions, addresses, and operands.
+
+### 1.2 Memory Hierarchy & Storage Devices
+
+```mermaid
+flowchart TD
+    R["CPU Registers (Fastest, Smallest, Volatile)"] --> C["Cache Memory: L1 / L2 / L3 (SRAM, Volatile)"]
+    C --> M["Primary / Main Memory: RAM (DRAM, Volatile) & ROM (Non-Volatile)"]
+    M --> S["Secondary Storage: SSD, HDD, Optical, USB/SD (Non-Volatile)"]
+    S --> T["Tertiary / Off-Site Storage: Magnetic Tape, NAS, Cloud (Archival)"]
+```
+
+| Tier | Examples | Volatility | Forensic Significance |
+| --- | --- | --- | --- |
+| **Registers & Cache** | CPU registers, L1/L2/L3 cache | Volatile | Lost on power-off; rarely captured directly except via specialized hardware debugging |
+| **Main Memory (RAM)** | DDR4/DDR5 RAM | Volatile | Holds running processes, network sockets, plaintext keys, passwords, and fileless malware |
+| **Secondary Storage** | HDD, SSD, NVMe, USB drives, SD cards | Non-volatile | Primary target for bit-stream forensic imaging, deleted file recovery, and file system analysis |
+| **Optical & Archival** | CD/DVD/Blu-ray, magnetic tape, cloud drives | Non-volatile | Contains backups, historical logs, and distributed user artifacts |
+
+### 1.3 System Software vs. Application Software
+
+| Category | Role | Examples |
+| --- | --- | --- |
+| **System Software** | Manages hardware resources, executes programs, and provides an OS platform | Windows, Linux, macOS, device drivers, BIOS/UEFI firmware, disk utilities |
+| **Application Software** | Performs user-facing productivity, communication, or specialized tasks | Web browsers, email clients, office suites, database servers, forensic tools |
+
+---
+
+## 2. Cyber Crime and Types
+
+### 2.1 Definition
+
+- **Cybercrime:** Criminal activities carried out using computers, computer networks, or the internet—where the digital system acts as either the **target** of the attack or the **tool** used to commit the offense.
+
+### 2.2 Major Types of Cyber Crimes
+
+| Cyber Crime | Mechanism & Characteristics | Primary Impact |
+| --- | --- | --- |
+| **Hacking** | Unauthorized access to computer systems or networks | Data theft, manipulation, destruction, service disruption, or system takeover |
+| **Malware Attacks** | Deployment of malicious software (viruses, worms, ransomware, Trojans) | System compromise, data encryption/extortion, credential and data exfiltration |
+| **Phishing** | Deceptive emails, messages, or fake websites impersonating trusted entities | Theft of passwords, credit card details, and login credentials |
+| **Identity Theft** | Illegal acquisition and misuse of personal identifiers (e.g., SSN/Aadhaar, PAN, bank details) | Impersonation, financial fraud, and unauthorized credit/account creation |
+| **Online Fraud** | Fraudulent schemes over the internet (auction fraud, credit card fraud, investment scams, advance-fee fraud) | Direct financial loss and victim deception |
+| **Cyberbullying** | Using online platforms, social media, or digital channels to harass, intimidate, or threaten individuals | Psychological harm, reputational damage, and harassment |
+| **Data Breaches** | Unauthorized access to sensitive records held by individuals, enterprises, or governments | Exposure, leakage, or sale of confidential and personal data |
+| **DoS / DDoS Attacks** | Flooding a target system or network with excessive traffic or requests | Service degradation, downtime, and denial of access to legitimate users |
+| **Online Child Exploitation** | Production, distribution, or consumption of child sexual abuse material (CSAM) or exploiting minors online | Severe harm to minors and strict criminal liability |
+| **Intellectual Property Theft** | Unauthorized use, reproduction, or distribution of copyrighted material (software/movie piracy, counterfeiting) | Revenue loss and violation of copyright/IP rights |
+
+---
+
+## 3. Electronic Evidence and Handling
+
+### 3.1 What is Electronic Evidence?
+
+- **Electronic Evidence (Digital Evidence):** Any information or data stored or transmitted electronically that can be used as evidence in criminal or civil legal proceedings.
+- Because digital data is fragile and easily altered, handling electronic evidence requires strict procedures to preserve its **authenticity**, **integrity**, and **admissibility in court**.
+
+### 3.2 Electronic Media & Examples
+
+**Electronic media** refers to any form of media or information stored, transmitted, or accessed electronically for communication, entertainment, information dissemination, or storage.
+
+| Media Category | Examples | Forensic Relevance |
+| --- | --- | --- |
+| **Text-based Media** | Email, websites, eBooks | Authorship attribution, communication trails, web artifacts |
+| **Audio-based Media** | Digital music files, streaming audio, podcasts | Voice analysis, metadata inspection, tampering detection |
+| **Visual-based Media** | Digital photographs, graphics, videos, YouTube streams | EXIF metadata, geolocation, forgery/manipulation detection |
+| **Social Media** | Facebook, X (Twitter), Instagram, LinkedIn; WhatsApp, Messenger, WeChat | Chat logs, social graphs, timestamps, threat/harassment records |
+| **Interactive Media** | Video games (console/PC/mobile), Virtual Reality (VR) environments | In-game chat logs, transaction records, behavioral logs |
+| **Storage & Data Media** | Hard drives, SSDs, USBs; cloud storage (Dropbox, Google Drive, OneDrive) | Primary evidence repositories, deleted files, sync histories |
+
+### 3.3 Collection, Searching, and Storage of Electronic Media
+
+```mermaid
+flowchart LR
+    S["1. Search & Identification (Warrant, Scene Documentation)"] --> C["2. Collection (Order of Volatility, Write-Blockers)"]
+    C --> I["3. Forensic Imaging & Hashing (Bit-by-Bit Copy, MD5 / SHA-256)"]
+    I --> P["4. Packaging & Storage (Anti-Static / Faraday Bags, Tamper Seals)"]
+    P --> CoC["5. Chain of Custody (Log Every Transfer & Access)"]
+```
+
+- **Search & Authorization:** Obtain proper legal authority (search warrant or written consent) and photograph/sketch the scene and cable connections before touching devices.
+- **Collection:** Capture volatile data (RAM, active network connections) from live systems before powering down when appropriate; use hardware/software **write-blockers** to prevent modifying source media.
+- **Storage & Transport:** Seal storage media in **anti-static bags**, isolate mobile devices in **Faraday bags** to block remote wiping, store in temperature/humidity-controlled locked vaults, and maintain an unbroken **Chain of Custody**.
+
+---
+
+## 4. Internet Crimes & Hacking
+
+### 4.1 What is Hacking?
+
+- **Hacking:** Gaining unauthorized access to computer systems, networks, or digital devices with the intent to manipulate, steal, or disrupt data or functionality by exploiting technical vulnerabilities.
+
+### 4.2 Types of Hackers
+
+| Hacker Type | Authorization & Intent | Key Activities |
+| --- | --- | --- |
+| **Black Hat** | Unauthorized; malicious intent | Data breaches, malware distribution, stealing sensitive data for personal gain or harm |
+| **White Hat** | Authorized; defensive/ethical intent | Penetration testing, vulnerability discovery, and patching flaws before attackers exploit them |
+| **Gray Hat** | Unauthorized; non-malicious or mixed intent | Exploits flaws without permission to alert organizations or gain recognition |
+
+### 4.3 Common Hacking Techniques
+
+- **Social Engineering:** Manipulating people into divulging confidential information or granting access using pretexting, phishing, or baiting.
+- **Brute Force Attacks:** Systematically trying all possible username, password, or encryption key combinations until the correct one succeeds.
+- **SQL Injection (SQLi):** Injecting malicious SQL payloads into vulnerable web application inputs to read, modify, or bypass database controls.
+- **Denial-of-Service (DoS) Attacks:** Overwhelming a system, network, or website with excessive traffic or resource requests so it crashes or becomes unreachable.
+- **Man-in-the-Middle (MitM) Attacks:** Intercepting and tampering with communications between two parties to eavesdrop, alter messages, or steal credentials.
+
+### 4.4 Preventing Hacking
+
+- **Regular Software Updates:** Patch operating systems, firmware, and applications promptly to eliminate known vulnerabilities.
+- **Strong Passwords:** Enforce unique, complex passwords across accounts and rotate credentials periodically.
+- **Multi-Factor Authentication (MFA):** Require an additional verification factor (OTP, authenticator app, hardware token) beyond passwords.
+- **Firewalls & IDS:** Monitor network boundaries and detect/block unauthorized access attempts.
+- **Security Audits:** Periodically review configurations and test defenses to remediate weaknesses.
+- **User Education:** Train users to recognize phishing lures and follow safe online practices.
+
+---
+
+## 5. Credit Card and ATM Frauds
+
+### 5.1 Common Fraud Vectors
+
+| Fraud Type | Mechanism |
+| --- | --- |
+| **Phishing** | Fraudulent emails/messages impersonating banks or legitimate institutions to harvest card numbers, CVVs, PINs, or passwords |
+| **Lost or Stolen Cards** | Unauthorized physical use of a missing card before the cardholder reports and blocks it |
+| **Card Trapping (ATM)** | Attaching physical trapping devices to ATM card slots so the card is retained after a transaction and later retrieved by the fraudster |
+| **PIN Skimming (ATM)** | Installing hidden pinhole cameras or fake keypad overlays on ATMs to record the user's PIN alongside skimmed magnetic-stripe/card data |
+
+### 5.2 Preventing Credit Card and ATM Frauds
+
+- **Safeguard Cards & PINs:** Keep physical cards secure and never share PINs, CVVs, or OTPs with anyone.
+- **Monitor Accounts:** Regularly inspect bank and credit card statements for unrecognized transactions.
+- **Use Trusted ATMs:** Prefer ATMs in well-lit, monitored, bank-operated locations.
+- **Verify ATM Hardware:** Check card readers and keypads for loose parts, unusual overlays, or suspicious attachments before inserting a card.
+- **Transact Securely Online:** Use only HTTPS-secured, reputable websites and avoid entering payment details over untrusted networks.
+- **Enable Alerts & Report Promptly:** Activate real-time SMS/app transaction alerts and immediately notify the card issuer to freeze/block compromised cards.
+
+---
+
+## 6. Emerging Digital Crimes and Modules
+
+Emerging digital crimes exploit newly adopted technologies, creating complex investigative and attribution challenges for law enforcement.
+
+| Emerging Crime Area | Attack Methods & Modules |
+| --- | --- |
+| **Ransomware Attacks** | Malicious software encrypts victim files and demands ransom for the decryption key; typically delivered via phishing, malicious downloads, or unpatched software vulnerabilities |
+| **Cryptocurrency-Related Crimes** | **Cryptojacking** (hijacking victim CPU/GPU to mine crypto), ransom payments in crypto, money laundering via digital currencies, fraudulent **Initial Coin Offerings (ICOs)**, and fake crypto exchanges |
+| **Internet of Things (IoT) Attacks** | Compromising smart home/enterprise IoT devices via weak default passwords, unpatched firmware, and insecure configurations to steal data or enlist devices into **DDoS botnets** |

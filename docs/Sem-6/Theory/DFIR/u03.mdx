@@ -1,17 +1,176 @@
 ---
 title: Unit - 3
 sidebar_position: 3
-description: Forensic Tools & Processing of Electronic Evidence
+description: Forensic imaging and analysis tools (FTK Imager, EnCase, Autopsy, Sleuth Kit, dd), data recovery tools, anti-forensics and countermeasures, steganography, digital evidence and multimedia processing, and recovering deleted, slack-space, renamed, and compressed files.
 keywords:
-  - ratio and proportion
-  - mean proportional
-  - problems on ages
-  - percentage tricks
-  - consumption expenditure
-  - population depreciation
+  - forensic tools
+  - autopsy and ftk imager
+  - encase and sleuth kit
+  - anti forensics countermeasures
+  - steganography and steganalysis
+  - data recovery and file carving
+  - slack space recovery
+  - renamed and compressed files
 ---
 
 # Unit - 3
 :::info[TITLE]
 ## Forensic Tools & Processing of Electronic Evidence
 :::
+
+## 1. Introduction to Forensic Tools
+
+Forensic tools allow investigators to acquire, preserve, examine, analyze, and present digital evidence in a repeatable and legally defensible manner.
+
+### 1.1 Disk Imaging Tools
+
+| Tool | Type | Key Capabilities |
+| --- | --- | --- |
+| **FTK Imager** | Free commercial utility (AccessData/Exterro) | Creates bit-for-bit forensic images (RAW/dd, E01, SMART, AFF), previews filesystems without altering source, and computes MD5/SHA-1 hashes |
+| **EnCase** | Commercial suite (OpenText) | End-to-end forensic disk imaging, evidence preservation (E01/Ex01), data recovery, and enterprise investigation |
+| **`dd`** | Built-in CLI utility (Unix/Linux/macOS; Windows ports) | Low-level bit-for-bit raw copying of entire disks, partitions, or memory blocks (`if=`, `of=`, `bs=`) |
+
+### 1.2 Forensic Analysis Tools
+
+| Tool | Type | Key Capabilities |
+| --- | --- | --- |
+| **Autopsy** | Open-source GUI platform | Graphical front-end to The Sleuth Kit supporting file recovery, keyword search, timeline analysis, web/email artifacts, and reporting |
+| **X-Ways Forensics** | Commercial forensic suite | Lightweight, high-speed examination with file carving, Windows Registry analysis, hash matching, and keyword search |
+| **The Sleuth Kit (TSK)** | Open-source CLI toolkit | Library and CLI tools (`fls`, `icat`, `mmls`, `fsstat`) for analyzing disk images, partitions, and NTFS/FAT/ext file systems |
+
+### 1.3 Data Recovery Tools
+
+| Tool | Type | Key Capabilities |
+| --- | --- | --- |
+| **EnCase** | Commercial suite | Recovers deleted files, extracts unallocated space, and parses multiple file systems |
+| **Recuva** | Commercial / freemium utility | User-friendly recovery of deleted files from HDDs, SSDs, memory cards, and USB drives |
+| **PhotoRec** | Open-source file carver | Signature-based recovery of images, documents, videos, and archives across damaged or formatted media (ignores file system) |
+
+---
+
+## 2. Anti-Forensics & Probable Countermeasures
+
+**Anti-forensics** refers to techniques used to hinder, defeat, or mislead digital forensic investigations by hiding, altering, or destroying evidence.
+
+| Anti-Forensics Technique | How Attackers Use It | Probable Countermeasures |
+| --- | --- | --- |
+| **Data Encryption** | Encrypting disks, containers, or files so analysts cannot read contents | Capture encryption keys from volatile RAM; inspect hibernation/page files; use brute-force/dictionary attacks or legal compulsion for passphrases |
+| **Data Wiping / Secure Deletion** | Overwriting sensitive files or free space with zeros/random patterns to prevent recovery | Search unallocated space and slack space for un-wiped remnants; inspect file system metadata/MFT for wiping tool artifacts and anomalous wipe timestamps |
+| **File & Metadata Manipulation (Timestomping)** | Modifying creation/modification timestamps or file attributes to falsify timelines | Cross-check `$STANDARD_INFORMATION` vs. `$FILE_NAME` timestamps in NTFS MFT, inspect file system journals (`$UsnJrnl`/`$LogFile`), and verify file integrity via cryptographic hashes |
+
+---
+
+## 3. Steganography & Retrieving Hidden Information
+
+- **Steganography:** The practice of concealing secret files, messages, or payloads inside ordinary cover media (images, audio, video, documents) so the existence of the hidden communication is disguised.
+- **Steganalysis (Retrieving Hidden Information):**
+  1. **Detection:** Inspect file sizes, statistical anomalies (e.g., Least Significant Bit / LSB noise patterns), unusual metadata, or appended trailing bytes beyond the EOF marker.
+  2. **Extraction:** Apply specialized steganalysis tools to extract hidden payloads from identified cover files.
+  3. **Decoding / Decryption:** Decode or decrypt extracted payloads (if encrypted prior to embedding) and verify their relevance.
+
+---
+
+## 4. Process of Digital Investigations & Evidence Processing
+
+### 4.1 Computer Forensics & Digital Investigation Workflow
+
+```mermaid
+flowchart LR
+    P1["1. IR & Preparation"] --> P2["2. Evidence Identification"]
+    P2 --> P3["3. Evidence Analysis"]
+    P3 --> P4["4. Data Recovery"]
+    P4 --> P5["5. Information Interpretation"]
+    P5 --> P6["6. Reporting & Presentation"]
+```
+
+1. **Incident Response & Preparation:** Establish an IR plan, team roles, communication channels, and validated forensic toolkits.
+2. **Evidence Identification:** Scope computers, servers, mobile devices, network logs, databases, and cloud services relevant to the case.
+3. **Evidence Analysis:** Examine file systems, recover deleted files, inspect metadata, and build event timelines.
+4. **Data Recovery:** Retrieve deleted, damaged, or hidden records using file carving and reconstruction techniques.
+5. **Information Interpretation:** Correlate findings across sources to establish cause, intent, and sequence of events.
+6. **Reporting & Presentation:** Document methodologies, tools, and conclusions; deliver expert testimony in court if required.
+
+### 4.2 Processing of Digital Evidence
+
+1. **Identification:** Locate potential digital sources and define investigative scope.
+2. **Collection:** Acquire disk images, network captures, or cloud exports safely using forensically sound methods.
+3. **Preservation:** Protect integrity with bit-stream copies, locked storage, and an unbroken **Chain of Custody**.
+4. **Examination:** Run keyword searches, filtering, decryption, and artifact extraction.
+5. **Analysis & Reconstruction:** Correlate artifacts, construct timelines, and map relationships between users and devices.
+6. **Documentation & Reporting:** Write an objective report meeting legal/jurisdictional standards for both technical and non-technical readers.
+7. **Presentation & Expert Testimony:** Brief legal counsel, law enforcement, or corporate stakeholders and testify when required.
+
+---
+
+## 5. Processing Digital Images, Data Recovery & Multimedia Evidence
+
+### 5.1 Digital Images Forensics
+
+- **Image Acquisition:** Bit-for-bit copy preserving original pixels and headers.
+- **Metadata Analysis (EXIF):** Extract date/time taken, camera make/model, software used, and GPS coordinates to verify source and context.
+- **Image Authentication:** Verify integrity via cryptographic hashes, digital signatures, and tamper-detection analysis.
+- **Image Recovery & Analysis:** Recover deleted/corrupted images and examine content (faces, license plates, documents).
+- **Steganalysis & Comparison:** Detect hidden data and compare images against reference databases (including facial recognition).
+
+### 5.2 Data Recovery Process
+
+1. **Identification of Data Loss:** Determine cause (accidental deletion, file system corruption, hardware failure, or intentional tampering).
+2. **Preservation:** Create a bit-for-bit forensic image before running any recovery tool.
+3. **Analysis of Storage Media:** Inspect partition tables, file system structures, and deleted directory entries.
+4. **File Carving:** Scan unallocated space for file headers/footers (magic bytes) to reconstruct files without metadata.
+5. **Metadata Analysis & File System Reconstruction:** Repair/rebuild directory hierarchy and file allocation tables where damaged.
+6. **Data Extraction, Verification & Interpretation:** Extract recovered files, validate hashes, analyze contents, and document findings.
+
+### 5.3 Multimedia Evidence
+
+| Domain | Key Forensic Activities |
+| --- | --- |
+| **Acquisition & Preservation** | Forensically image media cards/devices, hash originals, and maintain chain of custody |
+| **Metadata Analysis** | Inspect container timestamps, codec details, device identifiers, and embedded GPS tags |
+| **Image & Video Forensics** | Detect cloning/splicing, double-compression artifacts, frame tampering, and timestamp inconsistencies |
+| **Audio Forensics** | Perform speaker identification, voice comparison, noise reduction, enhancement, background sound analysis, and recording authentication |
+| **Multimedia Recovery & Facial Recognition** | Carve fragmented video/audio files and match facial features against known reference images |
+
+---
+
+## 6. Retrieving Deleted, Slack-Space, Renamed & Compressed Data
+
+### 6.1 How Deletion Works
+
+When a file is deleted, the operating system typically **does not immediately erase its data** from storage. Instead, it removes/marks the directory pointer as deleted and flags those clusters as **unallocated (available for reuse)**—allowing recovery until overwritten.
+
+### 6.2 Retrieving Deleted Data by Device Type
+
+| Device Type | Key Recovery Sources & Methods |
+| --- | --- |
+| **Desktops** | File recovery software; **Recycle Bin / Trash** examination; **System Restore Points**; **Volume Shadow Copies** (Previous Versions); **Offline Windows Registry** analysis; **Live Forensics** (RAM dump); **Data Carving** |
+| **Laptops** | File recovery software; Recycle Bin / Trash; System Restore Points; Volume Shadow Copies; **Backup Systems** (external drives, cloud sync); **Unallocated Space Analysis** |
+| **Mobile Devices** | **Mobile Forensic Tools** (internal flash & SD cards, firmware); **Backup Analysis** (cloud/computer backups); **Forensic Imaging**; **Data Carving**; **Database Extraction** (SQLite call logs, SMS, app DBs) |
+
+### 6.3 Retrieving Data from Slack Space
+
+- **Slack Space:** The unused portion of an allocated disk cluster between the **logical end of a file (EOF)** and the **physical end of the cluster**—often containing remnants of previously deleted files.
+- **Recovery Process:**
+  1. **Identify File System & Slack Allocation:** Determine whether the volume uses NTFS, FAT, or ext4 and how clusters are allocated.
+  2. **File System Analysis:** Parse allocation tables (`$MFT` / FAT) to map allocated clusters and file lengths.
+  3. **Data Carving & Fragment Recovery:** Scan slack regions for file signatures or text fragments and piece together fragmented remnants.
+  4. **File Validation & Reporting:** Verify recovered artifacts with cryptographic hashes and document findings.
+
+### 6.4 Retrieving a Renamed File
+
+Attackers frequently rename files or alter extensions (e.g., `.exe` renamed to `.jpg`) to evade detection. Recovery techniques include:
+
+- **File Signature Analysis:** Inspect magic bytes/headers inside the file (which remain unchanged regardless of filename/extension).
+- **Metadata Examination:** Check timestamps, file sizes, attributes, and internal properties (e.g., PDF Author, PE header).
+- **File System Journal Analysis:** Inspect NTFS `$UsnJrnl` / `$LogFile` for rename events showing both original and new names with timestamps.
+- **Content Carving, Keyword Search & File Comparison:** Search file contents for keywords, carve unallocated data, or compare hashes/structures against known reference files.
+- **Contextual Analysis:** Correlate directory location and neighboring files to infer purpose.
+
+### 6.5 Retrieving Compressed Files
+
+Compressed archives (**ZIP, RAR, 7z, TAR**) are recovered and examined using:
+
+- **File Signature Analysis:** Locate archive header signatures (`PK` / `50 4B 03 04` for ZIP, `Rar!` for RAR, `7z` magic bytes) across disk or unallocated space.
+- **Metadata Examination:** Inspect archive headers, internal filenames, compression settings, and timestamps.
+- **Data Carving & Archive Extraction Tools:** Carve embedded archives from unallocated space and extract contents (including deleted entries inside archives).
+- **Password Recovery:** Apply dictionary, mask, or brute-force password cracking tools when archives are encrypted/password-protected.

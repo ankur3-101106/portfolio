@@ -1,0 +1,142 @@
+.wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem 0 1.25rem;
+  padding: 0.55rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.header {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.label {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.summary {
+  padding: 0.15rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: var(--ifm-font-family-monospace, monospace);
+}
+
+/* ── Complete (Green pill bar) ── */
+.complete {
+  background: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.42);
+  color: #15803d;
+}
+
+.complete .summary {
+  background: rgba(22, 163, 74, 0.14);
+  color: #166534;
+}
+
+:global([data-theme='dark']) .complete {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.42);
+  color: #4ade80;
+}
+
+:global([data-theme='dark']) .complete .summary {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+/* ── Pending / Remaining (Red pill bar + unit pills) ── */
+.pending {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(220, 38, 38, 0.4);
+  color: #b91c1c;
+}
+
+.pending .summary {
+  background: rgba(220, 38, 38, 0.12);
+  color: #991b1b;
+}
+
+:global([data-theme='dark']) .pending {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #f87171;
+}
+
+:global([data-theme='dark']) .pending .summary {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+/* ── Unit pills inside red bar ── */
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.pillPending {
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
+}
+
+:global([data-theme='dark']) .pillPending {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+.pillDone {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.4);
+  color: #15803d;
+}
+
+:global([data-theme='dark']) .pillDone {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #86efac;
+}
+
+@media (max-width: 640px) {
+  .wrapper {
+    border-radius: 16px;
+    padding: 0.7rem 0.9rem;
+  }
+}

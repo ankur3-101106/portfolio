@@ -10,6 +10,19 @@ keywords:
 ---
 
 import DocCardList from '@theme/DocCardList';
+import NotesStatus from '@site/src/components/NotesStatus';
+
+<NotesStatus
+  status="pending"
+  summary="0/5 Units"
+  units={[
+    { label: 'Unit 1', title: 'Introduction to Cloud Computing' },
+    { label: 'Unit 2', title: 'Cloud Application Architecture and Security' },
+    { label: 'Unit 3', title: 'Implementing Cloud Application, Services and Security' },
+    { label: 'Unit 4', title: 'Importance of Cloud Technology in Corporates' },
+    { label: 'Unit 5', title: 'Cloud Application Development & IT Model' },
+  ]}
+/>
 
 <DocCardList />
 

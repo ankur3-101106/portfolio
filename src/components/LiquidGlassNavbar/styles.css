@@ -1,0 +1,113 @@
+/* ============================================================
+   Liquid Glass Top Navbar — Chromium & Safari Only (SVG)
+   Scoped strictly to html[data-liquid-glass] .navbar__inner.
+   Preserves the original navbar background, border, and shadows
+   from src/css/custom.css — adds only the optical glass effect.
+   ============================================================ */
+
+.liquid-glass-nav__defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Remove transform and parent backdrop-filter so .navbar__inner is NOT a
+   Backdrop Root. Its original background, border, and box-shadow stay intact. */
+html[data-liquid-glass] .navbar__inner,
+html[data-liquid-glass][data-theme='light'] .navbar__inner {
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: none;
+  backdrop-filter: none;
+  isolation: auto;
+  overflow: visible;
+}
+
+/* Transparent refraction plane clipped strictly to the navbar pill.
+   No background fill, no tint, no border, no shadow override. */
+html[data-liquid-glass] .navbar__inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Chromium: live SVG SDF displacement + chromatic dispersion using the
+   original saturate/contrast profile with reduced blur (no brightness wash). */
+html[data-liquid-glass='chromium'] .navbar__inner::before {
+  backdrop-filter:
+    url(#liquid-glass-nav-refraction)
+    blur(1.6px)
+    saturate(130%)
+    contrast(110%);
+}
+
+/* Safari (WebKit): WebKit-safe blur/saturate/contrast (never drops backdrop-filter)
+   paired with the edge-only inline SVG refraction rim. */
+html[data-liquid-glass='safari'] .navbar__inner::before {
+  backdrop-filter: blur(1.6px) saturate(130%) contrast(110%);
+}
+
+/* Edge-only SVG rim overlay (transparent interior — no color shift) */
+.liquid-glass-nav__overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.liquid-glass-nav__rim-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Subtle edge-only opacity tokens (never washes the navbar surface) */
+html[data-liquid-glass] {
+  --lg-caustic-opacity: 0.14;
+  --lg-caustic-mid: 0.06;
+  --lg-rim-edge: 0.22;
+}
+
+html[data-liquid-glass][data-theme='light'] {
+  --lg-caustic-opacity: 0.1;
+  --lg-caustic-mid: 0.04;
+  --lg-rim-edge: 0.12;
+}
+
+.lg-stop-caustic-cyan {
+  stop-opacity: var(--lg-caustic-opacity, 0.14);
+}
+.lg-stop-caustic-mid {
+  stop-opacity: var(--lg-caustic-mid, 0.06);
+}
+.lg-stop-caustic-violet {
+  stop-opacity: calc(var(--lg-caustic-opacity, 0.14) * 0.78);
+}
+.lg-stop-caustic-aqua {
+  stop-opacity: calc(var(--lg-caustic-opacity, 0.14) * 0.86);
+}
+.lg-stop-rim-edge {
+  stop-opacity: var(--lg-rim-edge, 0.22);
+}
+
+/* Avoid backdrop bleed when the mobile sidebar drawer is open */
+html[data-liquid-glass]:has(.navbar-sidebar--show) .navbar__inner::before {
+  backdrop-filter: none !important;
+}
+
+/* Keep navbar items sharp above the glass layers */
+html[data-liquid-glass] .navbar__inner > .navbar__items {
+  position: relative;
+  z-index: 1;
+}

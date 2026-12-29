@@ -5,6 +5,10 @@ import { useThemeConfig, useWindowSize } from '@docusaurus/theme-common';
 import { translate } from '@docusaurus/Translate';
 import TOCItems from '@theme/TOCItems';
 import {
+  LiquidGlassSurface,
+  detectLiquidGlassEngine,
+} from '@site/src/components/LiquidGlassNavbar';
+import {
   ListNavigationIcon,
   OnThisPageIcon,
   scrollActiveItemIntoView,
@@ -42,6 +46,8 @@ export default function TOCCollapsible({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeHeading, setActiveHeading] = useState('');
+  const [isChromium, setIsChromium] = useState(false);
+  const [fabEl, setFabEl] = useState(null);
   const windowSize = useWindowSize();
   const isMobileViewport = windowSize === 'mobile';
   const { pathname } = useLocation();
@@ -51,6 +57,10 @@ export default function TOCCollapsible({
   const titleId = useId();
 
   const triggerRef = useRef(null);
+  const setTriggerRefs = useCallback((node) => {
+    triggerRef.current = node;
+    setFabEl(node);
+  }, []);
   const panelRef = useRef(null);
   const closeButtonRef = useRef(null);
   const scrollRef = useRef(null);
@@ -92,6 +102,10 @@ export default function TOCCollapsible({
     scrollIntoView: isOpen,
     onActiveChange: setActiveHeading,
   });
+
+  useEffect(() => {
+    setIsChromium(detectLiquidGlassEngine() === 'chromium');
+  }, []);
 
   // Close drawer when crossing to desktop or navigating to another page.
   useEffect(() => {
@@ -195,7 +209,7 @@ export default function TOCCollapsible({
       )}
     >
       <button
-        ref={triggerRef}
+        ref={setTriggerRefs}
         type="button"
         className="mintlify-mobile-toc__fab"
         aria-label={
@@ -212,6 +226,16 @@ export default function TOCCollapsible({
         <ListNavigationIcon className="mintlify-mobile-toc__fab-icon" />
         <span className="mintlify-mobile-toc__fab-label">{buttonText}</span>
       </button>
+
+      {isChromium && isMobileViewport && (
+        <LiquidGlassSurface
+          targetEl={fabEl}
+          engine="chromium"
+          filterId="liquid-glass-toc-fab-refraction"
+          idPrefix="lg-toc-fab"
+          rimGlowId="liquid-glass-toc-fab-rim-glow"
+        />
+      )}
 
       <div
         className="mintlify-mobile-toc__backdrop"

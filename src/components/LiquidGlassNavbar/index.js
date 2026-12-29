@@ -151,12 +151,21 @@ function buildDisplacementMapDataUrl(width, height, borderRadius) {
 /**
  * Edge-only SVG refraction rim (no background fill or white tint wash).
  */
-function LiquidGlassRimSvg({ width, height, radius, engine }) {
+function LiquidGlassRimSvg({
+  width,
+  height,
+  radius,
+  engine,
+  idPrefix = 'lg-nav',
+  rimGlowId = RIM_GLOW_ID,
+}) {
   const safeW = Math.max(2, width);
   const safeH = Math.max(2, height);
   const safeR = Math.min(radius, safeW / 2, safeH / 2);
   const innerInset = 1.25;
   const innerR = Math.max(0, safeR - innerInset);
+  const causticId = `${idPrefix}-caustic-stroke`;
+  const edgeId = `${idPrefix}-edge-stroke`;
 
   return (
     <div className="liquid-glass-nav__overlay" aria-hidden="true">
@@ -171,7 +180,7 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
         <defs>
           {/* Subtle chromatic Fresnel refraction stroke along the edge */}
           <linearGradient
-            id="lg-nav-caustic-stroke"
+            id={causticId}
             x1="0%"
             y1="100%"
             x2="100%"
@@ -185,7 +194,7 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
 
           {/* Subtle hairline edge catchlight (transparent across the center) */}
           <linearGradient
-            id="lg-nav-edge-stroke"
+            id={edgeId}
             x1="0%"
             y1="0%"
             x2="100%"
@@ -199,7 +208,7 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
 
           {/* Soft inner bevel glow (runs safely inside inline SVG in both Chromium & Safari) */}
           <filter
-            id={RIM_GLOW_ID}
+            id={rimGlowId}
             x="-5%"
             y="-20%"
             width="110%"
@@ -222,9 +231,9 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
           rx={innerR}
           ry={innerR}
           fill="none"
-          stroke="url(#lg-nav-caustic-stroke)"
+          stroke={`url(#${causticId})`}
           strokeWidth={engine === 'safari' ? '1.4' : '1.2'}
-          filter={`url(#${RIM_GLOW_ID})`}
+          filter={`url(#${rimGlowId})`}
         />
 
         {/* Hairline corner catchlight stroke */}
@@ -236,7 +245,7 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
           rx={Math.max(0, safeR - 0.5)}
           ry={Math.max(0, safeR - 0.5)}
           fill="none"
-          stroke="url(#lg-nav-edge-stroke)"
+          stroke={`url(#${edgeId})`}
           strokeWidth="1"
         />
       </svg>
@@ -244,10 +253,16 @@ function LiquidGlassRimSvg({ width, height, radius, engine }) {
   );
 }
 
-export default function LiquidGlassNavbar() {
-  const location = useLocation();
-  const [engine, setEngine] = useState(null);
-  const [navbarEl, setNavbarEl] = useState(null);
+/**
+ * Reusable liquid-glass refraction filter + edge rim portal for pill surfaces.
+ */
+export function LiquidGlassSurface({
+  targetEl,
+  engine,
+  filterId = FILTER_ID,
+  idPrefix = 'lg-nav',
+  rimGlowId = `${idPrefix}-rim-glow`,
+}) {
   const [metrics, setMetrics] = useState({
     width: 0,
     height: 0,
@@ -256,52 +271,24 @@ export default function LiquidGlassNavbar() {
   });
   const lastSizeRef = useRef({ width: 0, height: 0, radius: 0 });
 
-  // Detect browser engine once on client mount
   useEffect(() => {
-    const detected = detectLiquidGlassEngine();
-    if (!detected) {
-      delete document.documentElement.dataset.liquidGlass;
-      setEngine(null);
-      return undefined;
-    }
-
-    document.documentElement.dataset.liquidGlass = detected;
-    setEngine(detected);
-
-    return () => {
-      delete document.documentElement.dataset.liquidGlass;
-    };
-  }, []);
-
-  // Locate the Docusaurus top navbar inner element across route changes
-  useEffect(() => {
-    if (!engine) {
-      setNavbarEl(null);
-      return undefined;
-    }
-
-    const found = document.querySelector('.navbar__inner');
-    setNavbarEl(found || null);
-    return undefined;
-  }, [engine, location.pathname]);
-
-  // Measure navbar pill dimensions and generate matching SVG displacement map
-  useEffect(() => {
-    if (!engine || !navbarEl) {
+    lastSizeRef.current = { width: 0, height: 0, radius: 0 };
+    if (!engine || !targetEl) {
+      setMetrics({ width: 0, height: 0, radius: 50, mapUrl: '' });
       return undefined;
     }
 
     let rafId = 0;
 
     const updateMetrics = () => {
-      const rect = navbarEl.getBoundingClientRect();
+      const rect = targetEl.getBoundingClientRect();
       const width = Math.round(rect.width);
       const height = Math.round(rect.height);
       if (width < 2 || height < 2) {
         return;
       }
 
-      const computed = window.getComputedStyle(navbarEl);
+      const computed = window.getComputedStyle(targetEl);
       const parsedRadius = parseFloat(computed.borderTopLeftRadius) || 50;
       const radius = Math.min(parsedRadius, width / 2, height / 2);
 
@@ -335,7 +322,7 @@ export default function LiquidGlassNavbar() {
     let resizeObserver;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(scheduleUpdate);
-      resizeObserver.observe(navbarEl);
+      resizeObserver.observe(targetEl);
     }
     window.addEventListener('resize', scheduleUpdate, { passive: true });
 
@@ -348,9 +335,9 @@ export default function LiquidGlassNavbar() {
       }
       window.removeEventListener('resize', scheduleUpdate);
     };
-  }, [engine, navbarEl]);
+  }, [engine, targetEl]);
 
-  if (!engine) {
+  if (!engine || !targetEl) {
     return null;
   }
 
@@ -372,7 +359,7 @@ export default function LiquidGlassNavbar() {
         >
           <defs>
             <filter
-              id={FILTER_ID}
+              id={filterId}
               filterUnits="userSpaceOnUse"
               x="0"
               y="0"
@@ -449,8 +436,7 @@ export default function LiquidGlassNavbar() {
         </svg>
       )}
 
-      {navbarEl &&
-        metrics.width > 0 &&
+      {metrics.width > 0 &&
         metrics.height > 0 &&
         createPortal(
           <LiquidGlassRimSvg
@@ -458,9 +444,60 @@ export default function LiquidGlassNavbar() {
             height={metrics.height}
             radius={metrics.radius}
             engine={engine}
+            idPrefix={idPrefix}
+            rimGlowId={rimGlowId}
           />,
-          navbarEl
+          targetEl
         )}
     </>
+  );
+}
+
+export default function LiquidGlassNavbar() {
+  const location = useLocation();
+  const [engine, setEngine] = useState(null);
+  const [navbarEl, setNavbarEl] = useState(null);
+
+  // Detect browser engine once on client mount
+  useEffect(() => {
+    const detected = detectLiquidGlassEngine();
+    if (!detected) {
+      delete document.documentElement.dataset.liquidGlass;
+      setEngine(null);
+      return undefined;
+    }
+
+    document.documentElement.dataset.liquidGlass = detected;
+    setEngine(detected);
+
+    return () => {
+      delete document.documentElement.dataset.liquidGlass;
+    };
+  }, []);
+
+  // Locate the Docusaurus top navbar inner element across route changes
+  useEffect(() => {
+    if (!engine) {
+      setNavbarEl(null);
+      return undefined;
+    }
+
+    const found = document.querySelector('.navbar__inner');
+    setNavbarEl(found || null);
+    return undefined;
+  }, [engine, location.pathname]);
+
+  if (!engine) {
+    return null;
+  }
+
+  return (
+    <LiquidGlassSurface
+      targetEl={navbarEl}
+      engine={engine}
+      filterId={FILTER_ID}
+      idPrefix="lg-nav"
+      rimGlowId={RIM_GLOW_ID}
+    />
   );
 }

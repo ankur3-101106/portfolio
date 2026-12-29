@@ -1,27 +1,173 @@
 ---
 title: "MSWD Laboratory"
 sidebar_position: 3
-description: Hands-on Metasploit Framework lab manual detailing penetration testing workflows, msfvenom payload generation, and Meterpreter post-exploitation.
+description: Laboratory manual for MEA(R)N Stack Web Development covering development setup, MongoDB CRUD operations, Express.js REST APIs, Angular SPAs, Node.js servers, full-stack integration, and cloud deployment.
 keywords:
-  - metasploit laboratory
-  - mfw practicals
-  - msfvenom payloads
-  - meterpreter sessions
-  - vulnerability exploitation
+  - mswd laboratory
+  - mean stack practicals
+  - mongodb crud
+  - express.js rest api
+  - angular spa
+  - node.js backend
 courseCode: "303105386"
 semester: "6th Semester"
 department: "CSE"
 session: "2026-27"
 ---
 
-> **Course Code:** **`303105386`**
+# MSWD Laboratory
+
+:::info[TITLE]
+## MEA(R)N Stack Web Development
+:::
+
+> **Course Code:** **`303105386`** · **Semester:** 6th · **Department:** CSE · **Session:** 2026-27
+
+{/* Structured from the 10-practical MSWD outline per docs/Extras/format.mdx; add institution-specific code and terminal outputs as experiments are completed. */}
 
 ## Practical Assessment Index
 
 | Practical No. | Aim | Date of Start | Date of Completion | From Page | To Page | Sign | Marks (out of 10) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Introduce the MEAN stack, set up the development environment, and review MongoDB, Express.js, Angular, and Node.js. | | | | | | |
-| 2 | Create and configure MongoDB and Express.js; build RESTful APIs with Express.js. | | | | | | |
-| 3 | Introduce Angular, build basic UI components, and create a single-page application (SPA). | | | | | | |
-| 4 | Introduce, create, and configure Node.js; build server-side applications with it. | | | | | | |
-| 5 | Integrate the stack into a full-stack application, test and debug it, and deploy it to a cloud platform. | | | | | | |
+| 1 | Set up the MEAN stack development environment and toolchain. | | | | | | |
+| 2 | Install and configure MongoDB locally and verify database service operation. | | | | | | |
+| 3 | Perform CRUD (Create, Read, Update, Delete) operations in MongoDB. | | | | | | |
+| 4 | Build RESTful APIs with Express.js using routing and middleware. | | | | | | |
+| 5 | Introduce Angular and build basic UI components with templates and data binding. | | | | | | |
+| 6 | Create a Single-Page Application (SPA) with Angular routing and services. | | | | | | |
+| 7 | Introduce Node.js and create and configure a Node.js project environment. | | | | | | |
+| 8 | Build a server-side application with Node.js handling requests and modules. | | | | | | |
+| 9 | Build a full-stack MEAN application integrating frontend, backend API, and database. | | | | | | |
+| 10 | Deploy the full-stack application on a cloud platform. | | | | | | |
+
+## 1. Development Setup
+
+### 1.1 Aim
+- Configure the complete MEAN stack development environment (code editor, version control, JavaScript runtime, package manager, API client, and browser developer tools).
+
+### 1.2 Core Concepts & Checklist
+- **Runtime & Package Management:** Install a current LTS JavaScript runtime (**Node.js** with `npm`/`npx`, or **Bun**) and verify toolchain availability.
+- **Version Control:** Initialize Git (`git init`), configure `.gitignore` for `node_modules/` and `.env`, and establish a clean project workspace.
+- **IDE & API Testing:** Set up **VS Code** (with ESLint, Prettier, and Angular Language Service) alongside an API testing tool (**Postman**, **Thunder Client**, or `curl`).
+- **Directory Structure:** Separate `client/` (Angular frontend) and `server/` (Node.js/Express backend) workspaces for modular development.
+
+## 2. MongoDB Installation
+
+### 2.1 Aim
+- Install **MongoDB Community Server**, database shell (`mongosh`), and optional GUI (**MongoDB Compass**), and verify local database connectivity.
+
+### 2.2 Core Concepts & Checklist
+- **Document Data Model:** Understand **databases**, **collections**, and **BSON/JSON documents** as schema-flexible NoSQL storage.
+- **Server vs. Client:** Distinguish the `mongod` background database daemon (default port `27017`) from the interactive `mongosh` client.
+- **Service Verification:** Start the MongoDB service, connect via `mongosh`, and confirm readiness with `db.runCommand({ ping: 1 })`.
+- **Data Directory & Config:** Verify the configured `dbPath` and `logPath` so persisted collections survive restarts.
+
+## 3. CRUD Operations in MongoDB
+
+### 3.1 Aim
+- Perform **Create, Read, Update, and Delete (CRUD)** operations on MongoDB collections using `mongosh` and query operators.
+
+### 3.2 Core Operations Summary
+
+| Operation | Primary Methods | Key Modifiers / Operators |
+| :--- | :--- | :--- |
+| **Create** | `insertOne()`, `insertMany()` | Automatic `_id` ObjectId generation |
+| **Read** | `find()`, `findOne()` | Filters, projections, `$eq`, `$gt`, `$in`, `sort()`, `limit()` |
+| **Update** | `updateOne()`, `updateMany()`, `replaceOne()` | `$set`, `$unset`, `$inc`, `$push`, `upsert: true` |
+| **Delete** | `deleteOne()`, `deleteMany()` | Filter criteria; avoid empty `{}` filter unless wiping collection |
+
+:::tip[EXAM TIP]
+Always wrap field modifications in `$set` inside `updateOne()`/`updateMany()` so existing document fields are preserved rather than overwritten.
+:::
+
+## 4. Building RESTful APIs with Express.js
+
+### 4.1 Aim
+- Design and implement RESTful web services using **Express.js** with structured routing, JSON body parsing, and error-handling middleware.
+
+### 4.2 Core Concepts & Checklist
+- **REST Resource Mapping:** Map HTTP verbs to CRUD endpoints (`GET` read, `POST` create, `PUT`/`PATCH` update, `DELETE` remove) with appropriate status codes (`200`, `201`, `400`, `404`, `500`).
+- **Middleware Pipeline:** Chain `express.json()`, CORS middleware, request loggers, and centralized `(err, req, res, next)` error handlers.
+- **Modular Routing:** Organize endpoints using `express.Router()` per resource (e.g., `/api/users`, `/api/items`).
+- **Database Integration:** Connect routes to MongoDB via **Mongoose** schemas/models or the official `mongodb` driver and validate request payloads.
+
+## 5. Introduction to Angular and Building Basic UI Components
+
+### 5.1 Aim
+- Initialize an **Angular** workspace using the Angular CLI and build reusable UI components with templates and data binding.
+
+### 5.2 Core Concepts & Checklist
+- **Project Scaffolding:** Generate a workspace with Angular CLI (`ng new`), inspect `angular.json`, `src/main.ts`, and component file structure (`.ts`, `.html`, `.css`).
+- **Component Anatomy:** Configure `@Component` metadata (`selector`, `templateUrl` / `template`, `styleUrl` / `styles`, `standalone: true` or module declarations).
+- **Data Binding Modes:**
+  - **Interpolation:** `{{ expression }}` (component to view).
+  - **Property Binding:** `[property]="value"` (component to DOM/child).
+  - **Event Binding:** `(event)="handler($event)"` (view to component).
+  - **Two-Way Binding:** `[(ngModel)]="field"` (synchronized form state).
+- **Control Flow & Directives:** Render dynamic lists and conditional UI using `@for` / `@if` (or `*ngFor` / `*ngIf`).
+
+## 6. Creating a Single-Page Application with Angular
+
+### 6.1 Aim
+- Build a multi-view **Single-Page Application (SPA)** using Angular routing, dependency-injected services, and HTTP communication.
+
+### 6.2 Core Concepts & Checklist
+- **Client-Side Routing:** Define route arrays (`Routes`), `<router-outlet>`, `routerLink`, parameterized routes (`/items/:id`), and wildcard fallback (`**`) without full-page reloads.
+- **Services & Dependency Injection:** Encapsulate shared state and API calls inside `@Injectable({ providedIn: 'root' })` services.
+- **HTTP & Observables:** Use `HttpClient` with RxJS observables (`subscribe`, `async` pipe, `map`, `catchError`) to fetch and mutate backend JSON data.
+- **Forms & Validation:** Build **Reactive Forms** or **Template-Driven Forms** with built-in validators (`required`, `minLength`, `email`).
+
+## 7. Introduction to Node.js and Creating and Configuring Node.js
+
+### 7.1 Aim
+- Understand the **Node.js** runtime architecture and initialize, configure, and manage a Node.js project with `package.json`.
+
+### 7.2 Core Concepts & Checklist
+- **Event-Driven Non-Blocking I/O:** Understand the V8 JavaScript engine, single-threaded event loop, and asynchronous callbacks/Promises/`async-await`.
+- **Project Initialization:** Create `package.json` (`npm init` / `bun init`), configure `"type": "module"` or CommonJS (`require` / `module.exports`), and define `"scripts"` (`start`, `dev`).
+- **Dependency & Environment Management:** Distinguish `dependencies` vs. `devDependencies`, lockfiles, and environment variables via `.env` (`dotenv` or native `--env-file`).
+- **Built-in Core Modules:** Work with `fs`/`fs/promises`, `path`, `os`, `events`, and `http`.
+
+## 8. Building a Server-Side Application with Node.js
+
+### 8.1 Aim
+- Develop a structured server-side **Node.js** application capable of handling HTTP requests, serving responses, and persisting or processing application data.
+
+### 8.2 Core Concepts & Checklist
+- **HTTP Server Lifecycle:** Handle incoming `IncomingMessage` (`req` URL, method, headers, stream body) and construct `ServerResponse` (`res.writeHead`, JSON/HTML responses).
+- **Modular Architecture:** Separate entry point (`server.js`), configuration, route controllers, data models, and utility helpers.
+- **Asynchronous Error Handling:** Use `try/catch` with `async/await` and process-level guards so failed I/O returns clean HTTP errors instead of crashing the server.
+- **Validation & Security Basics:** Sanitize inputs, avoid exposing stack traces in production responses, and keep secrets out of source control.
+
+## 9. Build a Full-Stack Application
+
+### 9.1 Aim
+- Integrate the **Angular** frontend, **Node.js / Express.js** backend API, and **MongoDB** database into an end-to-end full-stack MEAN application.
+
+### 9.2 Architecture & Integration Flow
+
+```mermaid
+flowchart TD
+    User["Browser / Angular SPA"] -->|"HTTP / JSON (HttpClient)"| API["Express.js REST API (Node.js)"]
+    API -->|"CORS + Auth + Validation Middleware"| Router["Express Route Controllers"]
+    Router -->|"Mongoose / MongoDB Driver"| DB[("MongoDB Database")]
+    DB -->|"Documents / Query Results"| Router
+    Router -->|"JSON Response + Status Code"| User
+```
+
+### 9.3 Integration Checklist
+- **CORS & Proxy Configuration:** Configure `cors` on Express (or Angular `proxy.conf.json` in development) so frontend requests reach the backend cleanly.
+- **End-to-End CRUD Flow:** Connect Angular components and services to Express API routes backed by MongoDB collections.
+- **Authentication & State (Where Applicable):** Protect private routes with token-based auth (e.g., JWT / Passport.js) and Angular route guards.
+- **Verification:** Test create, list, update, delete, validation errors, and persistence across browser reloads.
+
+## 10. Deploying the Application on a Cloud Platform
+
+### 10.1 Aim
+- Prepare, configure, and deploy the full-stack MEAN application to a cloud hosting environment with managed database connectivity.
+
+### 10.2 Core Concepts & Checklist
+- **Production Build:** Compile the Angular SPA (`ng build` production bundle) and ensure the Express server serves either API routes cleanly or static frontend assets with SPA fallback routing.
+- **Cloud Database:** Provision **MongoDB Atlas**, configure IP access rules and database user credentials, and obtain the production `MONGODB_URI` connection string.
+- **Environment & Secrets:** Set `PORT`, `MONGODB_URI`, `NODE_ENV=production`, and auth secrets in the cloud provider's environment variables panel (never commit `.env`).
+- **Platform Deployment & Verification:** Deploy backend/frontend (e.g., Render, Railway, Vercel/Netlify for SPA, or AWS EC2) and verify live health endpoints, API CRUD operations, HTTPS, and logs.

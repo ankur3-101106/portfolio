@@ -118,7 +118,9 @@ export function useSyncActiveTOCItem(
 ) {
   const { scrollIntoView = true, onActiveChange } = options;
   const lastActiveRef = useRef(undefined);
+  const scrollIntoViewRef = useRef(scrollIntoView);
   const onActiveChangeRef = useRef(onActiveChange);
+  scrollIntoViewRef.current = scrollIntoView;
   onActiveChangeRef.current = onActiveChange;
 
   useEffect(() => {
@@ -145,7 +147,7 @@ export function useSyncActiveTOCItem(
       if (onActiveChangeRef.current) {
         onActiveChangeRef.current(extractActiveHeadingLabel(activeLink));
       }
-      if (scrollIntoView && activeLink) {
+      if (scrollIntoViewRef.current && activeLink) {
         scrollActiveItemIntoView(scrollContainer);
       }
     };
@@ -156,9 +158,10 @@ export function useSyncActiveTOCItem(
     observer.observe(scrollContainer, {
       attributes: true,
       attributeFilter: ['class'],
+      childList: true,
       subtree: true,
     });
 
     return () => observer.disconnect();
-  }, [containerRef, tocDep, enabled, scrollChildSelector, scrollIntoView]);
+  }, [containerRef, tocDep, enabled, scrollChildSelector]);
 }

@@ -525,7 +525,6 @@ html[data-theme='dark'] {
 :is(.mintlify-toc, .mintlify-mobile-toc__panel)
   .table-of-contents
   ul
-  ul
   .table-of-contents__link {
   padding-left: 1.6rem;
   font-size: 0.785rem;
@@ -533,7 +532,6 @@ html[data-theme='dark'] {
 
 :is(.mintlify-toc, .mintlify-mobile-toc__panel)
   .table-of-contents
-  ul
   ul
   ul
   .table-of-contents__link {

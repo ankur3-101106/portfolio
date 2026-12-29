@@ -101,6 +101,7 @@ export default function TOCCollapsible({
   }, [windowSize, isOpen, closePanel]);
 
   useEffect(() => {
+    setActiveHeading('');
     if (isOpen) {
       closePanel(false);
     }
@@ -251,6 +252,7 @@ export default function TOCCollapsible({
           onClick={handleTocClick}
         >
           <TOCItems
+            key={pathname}
             toc={toc}
             minHeadingLevel={resolvedMin}
             maxHeadingLevel={resolvedMax}

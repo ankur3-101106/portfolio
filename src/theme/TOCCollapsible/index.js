@@ -48,6 +48,7 @@ export default function TOCCollapsible({
   const [activeHeading, setActiveHeading] = useState('');
   const [isChromium, setIsChromium] = useState(false);
   const [fabEl, setFabEl] = useState(null);
+  const [panelEl, setPanelEl] = useState(null);
   const windowSize = useWindowSize();
   const isMobileViewport = windowSize === 'mobile';
   const { pathname } = useLocation();
@@ -57,11 +58,15 @@ export default function TOCCollapsible({
   const titleId = useId();
 
   const triggerRef = useRef(null);
+  const panelRef = useRef(null);
   const setTriggerRefs = useCallback((node) => {
     triggerRef.current = node;
     setFabEl(node);
   }, []);
-  const panelRef = useRef(null);
+  const setPanelRefs = useCallback((node) => {
+    panelRef.current = node;
+    setPanelEl(node);
+  }, []);
   const closeButtonRef = useRef(null);
   const scrollRef = useRef(null);
   const savedOverflowRef = useRef(null);
@@ -244,7 +249,7 @@ export default function TOCCollapsible({
       />
 
       <div
-        ref={panelRef}
+        ref={setPanelRefs}
         id={panelId}
         role="dialog"
         aria-modal="true"
@@ -287,6 +292,16 @@ export default function TOCCollapsible({
           />
         </div>
       </div>
+
+      {isChromium && isMobileViewport && isOpen && (
+        <LiquidGlassSurface
+          targetEl={panelEl}
+          engine="chromium"
+          filterId="liquid-glass-toc-panel-refraction"
+          idPrefix="lg-toc-panel"
+          rimGlowId="liquid-glass-toc-panel-rim-glow"
+        />
+      )}
     </div>
   );
 }

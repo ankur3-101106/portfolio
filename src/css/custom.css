@@ -422,10 +422,7 @@ summary {
   --mintlify-toc-hover-bg: rgba(194, 65, 12, 0.05);
   --mintlify-toc-active-bg: rgba(194, 65, 12, 0.08);
   --mintlify-toc-active-glow: none;
-  --mintlify-mobile-surface: rgba(255, 255, 255, 0.96);
   --mintlify-mobile-border: rgba(15, 23, 42, 0.12);
-  --mintlify-mobile-backdrop: rgba(15, 23, 42, 0.42);
-  --mintlify-mobile-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
 }
 
 html[data-theme='dark'] {
@@ -436,10 +433,7 @@ html[data-theme='dark'] {
   --mintlify-toc-hover-bg: rgba(59, 196, 246, 0.06);
   --mintlify-toc-active-bg: rgba(59, 196, 246, 0.1);
   --mintlify-toc-active-glow: 0 0 8px rgba(59, 196, 246, 0.45);
-  --mintlify-mobile-surface: rgba(10, 15, 26, 0.95);
   --mintlify-mobile-border: rgba(148, 163, 184, 0.2);
-  --mintlify-mobile-backdrop: rgba(2, 6, 23, 0.72);
-  --mintlify-mobile-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 .mintlify-toc {
@@ -759,45 +753,44 @@ html[data-theme='dark'] {
     position: fixed;
     inset: 0;
     z-index: 1200;
-    background: var(--mintlify-mobile-backdrop);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background: transparent;
     touch-action: none;
-    opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition:
-      opacity 220ms ease,
-      visibility 220ms ease;
   }
 
   .mintlify-mobile-toc--open .mintlify-mobile-toc__backdrop {
-    opacity: 1;
     visibility: visible;
     pointer-events: auto;
   }
 
   .mintlify-mobile-toc__panel {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: calc(0.75rem + env(safe-area-inset-left));
+    right: calc(0.75rem + env(safe-area-inset-right));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
     z-index: 1201;
-    width: 100%;
-    max-width: 540px;
-    max-height: min(74dvh, 560px);
+    width: auto;
+    max-width: 520px;
+    max-height: min(72dvh, 540px);
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
-    border-radius: 18px 18px 0 0;
-    border: 1px solid var(--mintlify-mobile-border);
-    border-bottom: none;
-    background: var(--mintlify-mobile-surface);
-    box-shadow: var(--mintlify-mobile-shadow);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    transform: translateY(100%);
+    padding: 0.625rem 1rem 1rem;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: linear-gradient(
+      135deg,
+      rgba(15, 23, 42, 0.68),
+      rgba(2, 6, 23, 0.56)
+    );
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.28),
+      inset 0 -2px 2px rgba(255, 255, 255, 0.08),
+      0 18px 42px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px) saturate(135%) contrast(108%);
+    overflow: hidden;
+    transform: translateY(calc(100% + 1.5rem));
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -807,11 +800,46 @@ html[data-theme='dark'] {
       visibility 260ms ease;
   }
 
+  html[data-theme='light'] .mintlify-mobile-toc__panel {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.78),
+      rgba(248, 250, 252, 0.66)
+    );
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.65),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.06),
+      0 20px 50px rgba(15, 23, 42, 0.22);
+  }
+
   .mintlify-mobile-toc--open .mintlify-mobile-toc__panel {
-    transform: translateY(0);
+    transform: none;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+  }
+
+  html[data-liquid-glass='chromium'] .mintlify-mobile-toc__panel {
+    backdrop-filter: none;
+    isolation: auto;
+    overflow: visible;
+  }
+
+  html[data-liquid-glass='chromium'] .mintlify-mobile-toc__panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -2;
+    pointer-events: none;
+    overflow: hidden;
+    background: transparent;
+    backdrop-filter:
+      url(#liquid-glass-toc-panel-refraction)
+      blur(8px)
+      saturate(135%)
+      contrast(110%);
   }
 
   .mintlify-mobile-toc__handle {

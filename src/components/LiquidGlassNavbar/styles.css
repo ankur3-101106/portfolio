@@ -111,7 +111,10 @@ html[data-liquid-glass='chromium'] .mintlify-mobile-toc--open .mintlify-mobile-t
 /* Keep navbar and floating TOC items sharp above the glass layers */
 html[data-liquid-glass] .navbar__inner > .navbar__items,
 html[data-liquid-glass='chromium'] .mintlify-mobile-toc__fab > .mintlify-mobile-toc__fab-icon,
-html[data-liquid-glass='chromium'] .mintlify-mobile-toc__fab > .mintlify-mobile-toc__fab-label {
+html[data-liquid-glass='chromium'] .mintlify-mobile-toc__fab > .mintlify-mobile-toc__fab-label,
+html[data-liquid-glass='chromium'] .mintlify-mobile-toc__panel > .mintlify-mobile-toc__handle,
+html[data-liquid-glass='chromium'] .mintlify-mobile-toc__panel > .mintlify-mobile-toc__header,
+html[data-liquid-glass='chromium'] .mintlify-mobile-toc__panel > .mintlify-mobile-toc__scroll {
   position: relative;
   z-index: 1;
 }

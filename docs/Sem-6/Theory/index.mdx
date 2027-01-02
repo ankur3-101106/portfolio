@@ -4,5 +4,18 @@ description: Semester 6 theory courses covering CCS, DFIR, MSWD, REMA, and SM.
 ---
 
 import DocCardList from '@theme/DocCardList';
+import NotesStatus from '@site/src/components/NotesStatus';
+
+<NotesStatus
+  status="complete"
+  summary="5/5 Subjects"
+  units={[
+    { label: 'CCS', title: 'Cloud Computing and Security', done: true },
+    { label: 'DFIR', title: 'Digital Forensics & Incident Response', done: true },
+    { label: 'MSWD', title: 'MEA(R)N Stack Web Development', done: true },
+    { label: 'REMA', title: 'Reverse Engineering & Malware Analysis', done: true },
+    { label: 'SM', title: 'Security Monitoring', done: true },
+  ]}
+/>
 
 <DocCardList />

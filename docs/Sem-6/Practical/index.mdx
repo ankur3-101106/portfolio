@@ -4,5 +4,18 @@ description: Semester 6 practical laboratory manuals for CCS, DFIR, MSWD, REMA, 
 ---
 
 import DocCardList from '@theme/DocCardList';
+import NotesStatus from '@site/src/components/NotesStatus';
+
+<NotesStatus
+  status="pending"
+  summary="1/5 Labs"
+  units={[
+    { label: 'CCS', title: 'CCS Laboratory' },
+    { label: 'DFIR', title: 'DFIR Laboratory' },
+    { label: 'MSWD', title: 'MSWD Laboratory', done: true },
+    { label: 'REMA', title: 'REMA Laboratory' },
+    { label: 'SM', title: 'SM Laboratory' },
+  ]}
+/>
 
 <DocCardList />

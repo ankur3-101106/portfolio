@@ -12,11 +12,29 @@ keywords:
 {/* MSWD notes rule (rule.md): tab OS-specific commands by macOS/Windows/Linux and JS environment commands by Node.js/Bun; import Docusaurus Tabs/TabItem when needed. */}
 
 import DocCardList from '@theme/DocCardList';
+import {useCurrentSidebarCategory} from '@docusaurus/theme-common';
 import NotesStatus from '@site/src/components/NotesStatus';
+
+export function MswdDocCardSections() {
+  const {items} = useCurrentSidebarCategory();
+  const isInteractive = (item) =>
+    typeof item.label === 'string' && item.label.includes('(Interactive)');
+  const unitItems = items.filter((item) => !isInteractive(item));
+  const interactiveItems = items.filter(isInteractive);
+
+  return (
+    <>
+      {/* <h2>Units</h2>*/}
+      <DocCardList items={unitItems} />
+      <h4>Interactive Versions</h4>
+      <DocCardList items={interactiveItems} />
+    </>
+  );
+}
 
 <NotesStatus status="complete" summary="7/7 Units · 3 Interactive" />
 
-<DocCardList />
+<MswdDocCardSections />
 
 <details className="sm-syllabus-details">
 <summary><h3>Syllabus</h3></summary>

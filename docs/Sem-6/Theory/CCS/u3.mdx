@@ -1,16 +1,430 @@
 ---
 title: Unit - 3
 sidebar_position: 3
-description: Implementing Cloud App, Services & Security
+description: Comprehensive exam notes covering cloud reliability, availability, scalability, infrastructure, security controls, penetration testing, AWS compliance, NIST standards, Docker security, and Kubernetes architecture.
 keywords:
-  - owasp mobile top 10
-  - mobile app security
-  - insecure data storage
-  - mobile vulnerability
-  - app permissions
+  - cloud reliability and availability
+  - cloud scalability
+  - cloud security controls
+  - cloud penetration testing
+  - docker and container security
+  - kubernetes architecture
 ---
 
 # Unit - 3
 :::info[TITLE]
 ## Implementing Cloud Application, Services & Security
+:::
+
+## 1. Reliability, Availability, and Security Services Using Cloud
+
+### 1.1 Cloud Reliability
+
+**Cloud reliability** measures how consistently a cloud application or service operates without faults or interruptions:
+- The application or service remains **up and running**.
+- Accessible from **any device, at any time, from any location** without interruptions or downtime.
+- Connections remain **secure** so users can perform tasks reliably.
+
+100% reliability is not realistically attainable. Common real-world **faults** include:
+- Server downtime
+- Software failures and bugs
+- Security breaches
+- User errors
+- Other unexpected incidents
+
+#### 1.1.1 Mean Time Between Failures (MTBF)
+
+MTBF is a standard reliability metric that measures the average operational time between consecutive failures:
+
+$$
+\text{MTBF} = \frac{\text{Total Elapsed Time} - \text{Sum of Downtime}}{\text{Number of Failures}}
+$$
+
+#### 1.1.2 Building Fault-Tolerance and Reliability
+
+Proper planning and cloud visualization enable rapid fault detection and **redundancy** (allocating extra backup resources). Implementing reliability measures ensures:
+- **Automatic failover:** Redundant resources kick in automatically when a fault occurs.
+- **Zero downtime:** Products and services remain continuously available.
+- **Seamless operations:** Employees continue working without noticing the underlying fault.
+- **Business protection:** Prevents lost productivity, lost revenue, and lost brand trust caused by buggy software. Always thoroughly test applications against real-world scenarios before cloud deployment.
+
+#### 1.1.3 Impact of Cloud Outages
+
+Cloud services are not immune to outages (failures or interruptions). Severity and scope depend on application criticality and dependencies on internal business processes.
+
+| Impact Area | Effect of Cloud Service Outage | Example |
+| :--- | :--- | :--- |
+| **Impact on Business** | Even a few minutes of downtime in business-critical apps severely affects **productivity, revenue, customer satisfaction, and SLA compliance**. | E-commerce checkout outage during peak sales |
+| **Impact on Customers** | Affected users lose access or suffer **degraded performance / poor UX**. | Disruption in a **storage service** degrades availability and performance of a dependent **compute service** |
+
+### 1.2 Cloud Availability
+
+**High availability** is the primary goal of moving to the cloud: making products, services, and tools accessible 24/7 from anywhere, on any internet-connected device.
+
+- **Availability Formula:**
+
+$$
+\text{Availability (\%)} = \left(\frac{\text{Total Elapsed Time} - \text{Sum of Downtime}}{\text{Total Elapsed Time}}\right) \times 100
+$$
+
+- **SLA Downtime Examples:**
+
+| SLA Availability Target | Approximate Maximum Yearly Downtime |
+| :--- | :--- |
+| **90%** | **876 hours** per year |
+| **99.999%** ("five nines") | **5.256 minutes** per year |
+
+#### 1.2.1 Availability vs. Reliability
+
+| Dimension | Availability | Reliability |
+| :--- | :--- | :--- |
+| **Definition** | Percentage of time infrastructure, system, or solution is operational under normal circumstances. | Probability that the system meets performance standards and yields **correct output** for a specific period. |
+| **Key Example** | An online store is reachable 24/7 (high availability). | Clicking "checkout" randomly kicks users out before purchase completion (poor reliability makes availability useless). |
+
+:::tip[EXAM TIP]
+A system can be **highly available** (always online) yet **unreliable** (fails or crashes during critical actions like checkout). Memorize both the **MTBF** and **Availability** formulas along with the **90% (876 hrs)** and **99.999% (5.256 mins)** SLA benchmarks.
+:::
+
+## 2. Performance, Scalability, and Cloud Economics
+
+### 2.1 Virtualization as the Foundation of Scalability
+
+- **Physical machines** have relatively fixed resources and performance limits.
+- **Virtual machines (VMs)** enable scalable cloud architecture: they are flexible, can be scaled up or down, moved across physical servers, or distributed across multiple servers simultaneously.
+- Workloads and applications can be shifted to larger VMs as demand grows.
+- Third-party cloud providers maintain vast pre-deployed hardware and software pools, enabling **rapid, cost-effective scaling** impossible for individual businesses to build alone.
+
+### 2.2 Benefits of Cloud Scalability
+
+- **Convenience:** IT administrators add customized VMs in a few clicks with no delay, saving hours/days otherwise spent setting up physical hardware.
+- **Flexibility and Speed:** Rapid response to business growth and unexpected demand spikes; small businesses gain access to high-powered resources that were previously cost-prohibitive.
+- **Cost Savings:** Eliminates upfront CapEx on expensive hardware that becomes obsolete; **pay-as-you-go** model minimizes waste.
+- **Disaster Recovery (DR):** Lowers DR costs by eliminating the need to build and maintain secondary physical data centers.
+
+### 2.3 Achieving Cloud Scalability: Vertical vs. Horizontal Scaling
+
+Scalable cloud solutions can be deployed via **public**, **private**, or **hybrid** clouds using two fundamental scaling strategies:
+
+| Feature | Vertical Scaling ("Scaling Up / Down") | Horizontal Scaling ("Scaling In / Out") |
+| :--- | :--- | :--- |
+| **Mechanism** | Add or remove capacity (**RAM, storage, CPU**) on an existing single server. | Add or remove **additional servers/nodes** to distribute workload across machines. |
+| **Upper Limit** | Constrained by the maximum hardware capacity of the physical server. | Effectively scales far wider by adding more nodes. |
+| **Downtime** | Scaling beyond host capacity **often requires downtime**. | Essential for **high availability** with minimal or zero downtime. |
+| **Best Use Case** | Monolithic workloads or databases needing stronger single-node specs. | Distributed, web-scale, high-availability applications. |
+
+## 3. Cloud Infrastructures
+
+### 3.1 Definition and Core Categories
+
+**Cloud infrastructure** represents the complete foundation that activates on-demand cloud computing services anywhere and anytime. It delivers equal or greater capabilities than physical infrastructure across private, public, and hybrid clouds with lower cost, greater flexibility, and scalability.
+
+Cloud infrastructure is broadly categorized into three core pillars:
+- **Computing**
+- **Networking**
+- **Storage**
+
+Key **infrastructural constraints** required in any cloud environment include **transparency**, **scalability**, **security**, and **intelligent monitoring**.
+
+### 3.2 Cloud Infrastructure Architecture
+
+```mermaid
+flowchart TD
+    subgraph TopLayer ["Control & Provisioning Layer"]
+        MS["Management Software"]
+        DS["Deployment Software"]
+    end
+
+    subgraph VirtLayer ["Virtualization Layer"]
+        HV["Hypervisor (VMM)"]
+    end
+
+    subgraph PhysLayer ["Physical Resource Layer"]
+        NET["Network"]
+        SRV["Server (Compute)"]
+        STG["Storage"]
+    end
+
+    MS --> HV
+    DS --> HV
+    HV --> NET
+    HV --> SRV
+    HV --> STG
+```
+
+### 3.3 Core Components of Cloud Infrastructure
+
+| Component | Role and Responsibilities |
+| :--- | :--- |
+| **1. Hypervisor** | Firmware or low-level program enabling **virtualization**. Divides and allocates cloud resources across multiple customers. Also called **VMM** (**Virtual Machine Monitor** or **Virtual Machine Manager**). |
+| **2. Management Software** | Maintains and configures infrastructure. Monitors and optimizes resources, data, applications, and services. |
+| **3. Deployment Software** | Deploys and integrates applications onto the cloud, helping construct a virtual computing environment. |
+| **4. Network** | Connects cloud services over the internet; enables internal and external transmission of data and resources. |
+| **5. Server** | Provides the **computing** power to manage and deliver cloud services for users and partners while maintaining security. |
+| **6. Storage** | Provides data storage and management for organizations. Keeps **multiple redundant copies** so data can be recovered if one resource fails. |
+
+- **Virtualization** abstracts physical computing power and storage away from underlying hardware; users interact with their cloud infrastructure through a **GUI (Graphical User Interface)**.
+
+## 4. Cloud Security and Security Controls
+
+### 4.1 CSA Categories of Cloud Security Controls
+
+**Cloud security controls** are processes and technologies used to defend cloud environments against breaches, recognize threats, fix vulnerabilities, and complement vendor-provided cybersecurity.
+
+According to the **Cloud Security Alliance (CSA)**, cloud security controls fall into three categories:
+- **Preventative:** Address and remediate vulnerabilities in cloud systems before exploitation.
+- **Detective:** Identify an attack in progress before it escalates into a full-blown breach.
+- **Corrective:** Minimize the impact and restore systems after an attack has occurred.
+
+### 4.2 Cloud Security Controls by Deployment Model
+
+The deployment model determines how security responsibility is split between the organization and the cloud vendor:
+
+| Deployment Model | Security Responsibility & Characteristics |
+| :--- | :--- |
+| **Public Cloud** | Vendor manages physical infrastructure and network. Customer still owns and must secure **OS, applications, and data**. (Common misconception: vendors protect all customer data—rarely true.) |
+| **Private Cloud** | Customer retains **full control** over hardware and software (on-prem or third-party hosted). Places full security burden on the organization, but provides clear ownership of controls. |
+| **Hybrid Cloud** | Data and workloads move between private and public clouds (e.g., scaling into public cloud for demand spikes). Offers greater flexibility, but **complicates the cloud supply chain** and requires careful control configuration. |
+
+### 4.3 Features and Benefits of Cloud Security Controls
+
+Properly configured cloud security controls deliver end-to-end protection against external threats and human error through **visibility and control**:
+- Monitor and evaluate cloud configurations continuously.
+- Integrated security measures covering every part of the **cloud supply chain**.
+- Best practices and **accountability** for every actor (from IT departments to end users).
+- Improved confidence in **data privacy and compliance** practices.
+- Clear division of security responsibilities between vendors and customers.
+- Complete view of cloud data to detect at-risk information and processes.
+- Mechanism for **continuous assessment and improvement** of cloud security.
+
+### 4.4 Six Dimensions of Cloud Security
+
+1. **Granular, Policy-Based IAM and Authentication Controls**
+   - Manage access via **groups and roles** rather than individual user assignments for easier updates as business needs evolve.
+   - Apply **principle of least privilege**: grant only minimal access to assets and APIs required for a role.
+   - Require stronger authentication levels for broader privileges.
+   - Maintain good **IAM hygiene**: strong password policies, permission timeouts, and regular reviews.
+
+2. **Zero-Trust Cloud Network Security (Logical Isolation & Micro-Segmentation)**
+   - Deploy critical resources in logically isolated cloud networks: **VPC** (AWS/Google Cloud) or **VNet** (Azure).
+   - Use **subnets** to micro-segment workloads with granular security policies at subnet gateways.
+   - Use **dedicated WAN links** in hybrid architectures and **static user-defined routing** to control access to virtual devices, gateways, and public IPs.
+
+3. **Virtual Server Protection Policies (CSPM)**
+   - Enforce change management and software updates consistently.
+   - Leverage **Cloud Security Posture Management (CSPM)** to apply governance and compliance templates during provisioning, audit for configuration deviations (drift), and **remediate automatically** where possible.
+
+4. **Next-Generation Web Application Firewall (NG-WAF)**
+   - Safeguards all applications, especially **cloud-native distributed apps**.
+   - Granularly inspects and controls traffic to and from web application servers.
+   - **Automatically updates WAF rules** in response to traffic behavior changes.
+   - Deployed **closer to microservices** running workloads.
+
+5. **Enhanced Data Protection**
+   - **Encryption** across all transport layers and secure file shares/communications.
+   - Continuous compliance risk management.
+   - **Storage resource hygiene:** detect misconfigured storage buckets and terminate orphan resources.
+
+6. **Real-Time Threat Intelligence & Remediation**
+   - Third-party security vendors cross-reference aggregated cloud-native logs with **internal data** (asset/CMDB systems, vulnerability scanners) and **external data** (public threat intel feeds, geolocation databases).
+   - Provide visualization and query tools to accelerate incident response.
+   - Apply **AI-based anomaly detection** to catch unknown threats, followed by forensics analysis.
+   - Real-time alerts on intrusions/policy violations shorten response times and can trigger **auto-remediation workflows**.
+
+## 5. Cloud Penetration Testing
+
+### 5.1 Overview and Purpose
+
+**Cloud penetration testing** is a **simulated attack** performed to assess the security of cloud-based applications and infrastructure.
+- Proactively identifies **vulnerabilities, risks, flaws, and misconfigurations**.
+- Produces an **actionable remediation plan** to patch loopholes before attackers exploit them.
+- Helps security teams understand cloud weaknesses and strengthen overall security posture.
+
+### 5.2 Types of Cloud Penetration Testing
+
+| Method | Tester Knowledge / Access | Characteristics |
+| :--- | :--- | :--- |
+| **White Box** | **Admin or root-level access**; full knowledge of entire cloud environment. | Most **thorough** pentesting method. |
+| **Gray Box** | **Limited knowledge or access** (e.g., user accounts, IT system layout). | Balances realism with targeted testing efficiency. |
+| **Black Box** | **No prior knowledge or access** before tests begin. | Most **realistic**; best simulates an external attacker's mindset. |
+
+### 5.3 Benefits of Cloud Penetration Testing
+
+- **Protecting Confidential Data:** Patches security holes, keeping sensitive data protected and lowering the risk of breaches with reputational and legal consequences.
+- **Lowering Business Expenses:** Reduces likelihood and recovery cost of security incidents; **automation** handles routine testing, freeing human testers for higher-value analysis.
+- **Achieving Security Compliance:** Demonstrates adherence to strict data privacy and security regulations.
+
+### 5.4 Best Practices for Cloud Pen Tests
+
+1. **Map Your Cloud Environment:** Inventory every asset under your control (especially challenging in multi-cloud/hybrid setups) and build an architecture map to plan test targets.
+2. **Understand the Shared Responsibility Model:** Clarify which vulnerabilities are your responsibility to test/fix versus the cloud provider's.
+3. **Define Requirements and Roadmap:** Formalize goals, expectations, testing timeline, deliverables, and remediation recommendations.
+4. **Plan for Worst-Case Scenarios:** Define an incident response plan in case testing uncovers a **live vulnerability** actively being exploited by attackers.
+
+## 6. Encryption and Compliance in AWS
+
+### 6.1 Cloud Data Encryption
+
+Cloud applications obtain and transfer data across devices via **APIs**. Encrypting data protects sensitive information and reduces leakage risk across all three states:
+- **In use:** While being processed.
+- **In transit:** While transmitted across the network.
+- **At rest:** While stored in databases, disks, or buckets.
+
+### 6.2 AWS Shared Responsibility Model
+
+Security and compliance in AWS operate under a **Shared Responsibility Model** that relieves the customer's operational burden while clarifying exact ownership:
+
+```mermaid
+flowchart TD
+    subgraph Customer ["Customer: Security IN the Cloud"]
+        CD["Customer Data"]
+        IAM["Platform, Applications, Identity & Access Management"]
+        OS["Operating System, Network & Firewall Configuration (Security Groups)"]
+        ENC["Client-Side Encryption | Server-Side Encryption | Network Traffic Protection"]
+    end
+
+    subgraph AWS ["AWS: Security OF the Cloud"]
+        SW["Software: Compute | Storage | Database | Networking"]
+        HW["Hardware / AWS Global Infrastructure"]
+        LOC["Regions | Availability Zones | Edge Locations"]
+    end
+
+    Customer --> AWS
+```
+
+| Layer | Responsible Party | Key Examples |
+| :--- | :--- | :--- |
+| **Security IN the Cloud** | **Customer** | Guest OS updates & security patches, application software, AWS Security Group firewall configuration, IAM, client/server-side encryption, customer data. |
+| **Security OF the Cloud** | **AWS** | Host OS, virtualization layer, hardware/compute/storage/database/networking infrastructure, physical facility security (Regions, AZs, Edge Locations). |
+
+:::tip[EXAM TIP]
+Remember the classic exam phrasing: **AWS is responsible for Security *OF* the Cloud** (infrastructure, virtualization, physical facilities), while the **Customer is responsible for Security *IN* the Cloud** (guest OS patching, applications, security groups, IAM, data).
+:::
+
+## 7. Container Security and NIST Cloud Standards
+
+### 7.1 Container Security Overview
+
+**Container security** protects containerized applications using combined security tools and policies across the entire lifecycle:
+- **Software supply chain / CI/CD pipeline**
+- **Infrastructure**
+- **Container runtime**
+- **Lifecycle management applications**
+
+Container network security strategies must integrate with the underlying **container orchestration** layer to provide application context awareness.
+
+#### 7.1.1 Why Container Security Is Important
+
+- Rapid production adoption makes containers an attractive target for malicious actors.
+- A **single vulnerable or compromised container** can serve as an entry point into an organization's broader environment.
+- **Malware embedded in container images** is one of the most common threats.
+- **Real-world case (August 2021):** Docker discovered **5 malicious container images** secretly mining cryptocurrency on **120,000 users' systems**. In a similar attack, a separate malicious Docker image was pulled **1.5 million times**, illustrating rapid propagation.
+
+#### 7.1.2 Essentials of Container Security
+
+- **Configuration:** Hardening and continuously re-tuning settings for access/privilege, isolation, and networking.
+- **Automation:** Containerized environments are highly dynamic; manual vulnerability scanning and anomaly detection cannot scale—automate using orchestration and security tooling.
+- **Purpose-Built Container Security Solutions:** Dedicated tools for CI pipelines, container runtime security, and Kubernetes to detect issues in real time.
+- **Cloud & Network Security:** Holistic defense across interconnected networks, containers, servers, apps, and the broader cloud environment.
+
+### 7.2 NIST Cloud Computing & Security Standards
+
+| Standard | Year | Full Title | Core Focus Areas |
+| :--- | :--- | :--- | :--- |
+| **NIST SP 500-291** | 2011 | Cloud Computing Standards Roadmap | Guidelines, best practices, and security controls across 4 main concerns: **data protection, access control, privacy, and identity management**. |
+| **NIST SP 500-293** | 2014 | U.S. Government Cloud Computing Technology Roadmap | Core cloud security pillars: **confidentiality, integrity, availability, and accountability**. Reference point for both mature and new IT organizations. |
+| **NIST SP 800-53 Rev. 5** | 2020 | Security and Privacy Controls for Information Systems and Organizations | Widely adopted **"Revision 5 protection framework"** covering personal data processing, access control, **intrusion detection and prevention (IDS/IPS)**, and securing data at rest. |
+
+## 8. Docker Security and Container Monitoring
+
+### 8.1 Docker Security Scope
+
+Docker security encompasses the **build**, **runtime**, and **orchestration** stages:
+- **Build & Artifacts:** Base images and `Dockerfile` hardening.
+- **Runtime:** Container runtime, securing the **Docker daemon**, container isolation, and user privileges (least privilege).
+- **Supply Chain & Orchestration:** Securing **Docker Hub** against supply chain risks, securing **Helm charts**, and hardening **Kubernetes clusters** running Docker containers at scale.
+
+### 8.2 Docker Container Monitoring
+
+**Docker container monitoring** tracks performance, health, uptime, and security metrics to evaluate how containers function and catch issues before they impact production.
+
+- Docker is a ubiquitous DevOps tool that packs, ships, and runs applications in **portable, lightweight, insulated containers** for rapid deployment and scaling.
+- Because a container is **not a full OS or traditional application**, traditional monitoring tools are insufficient.
+- Monitoring requires aggregating metrics from multiple layers: **containers, hosts, and databases**.
+
+### 8.3 Best Practices for Docker Container Monitoring
+
+1. **Streamline Individual Container Metrics:** Containerized stacks add layers (physical hosts + host services + many containers). Avoid inefficient manual tracking by using monitoring tools that surface **top-level metrics**.
+2. **Automate Service Discovery:** Dynamic environments constantly shift due to moving containers, autoscaling, replication, and failover. Automated service discovery tracks dependencies without manual intervention and supports accurate cluster scaling.
+3. **Leverage Real-Time Monitoring Tools:** Containers are **ephemeral by design**—their internal data quickly loses value over time, making real-time telemetry essential.
+
+## 9. Kubernetes (K8s) Architecture
+
+### 9.1 Overview
+
+**Kubernetes** is an open-source **container orchestration engine** hosted by the **CNCF (Cloud Native Computing Foundation)** that automates the deployment, scaling, and management of containerized applications.
+
+A **Kubernetes cluster** consists of:
+- **Control Plane:** Makes global decisions and responds to cluster events.
+- **Worker Nodes:** Machines that host and run containerized applications inside **Pods**.
+
+### 9.2 Control Plane Components
+
+| Component | Description |
+| :--- | :--- |
+| **`kube-apiserver`** | Exposes the Kubernetes API; acts as the **front end** for the Kubernetes control plane. |
+| **`etcd`** | Consistent, highly-available **key-value store** serving as Kubernetes' backing store for all cluster data. |
+| **`kube-scheduler`** | Watches for newly created **Pods** with no assigned node and selects an appropriate node to run them on. |
+| **`kube-controller-manager`** | Runs controller processes. Logically separate controllers compiled into a **single binary** to reduce complexity. |
+| **`cloud-controller-manager`** | Links the cluster to the **cloud provider's API**, separating cloud-specific interactions from cluster-internal components. |
+
+### 9.3 Node Components
+
+Node components run on **every worker node** to maintain running Pods and provide the Kubernetes runtime environment:
+
+| Component | Description |
+| :--- | :--- |
+| **`kubelet`** | Agent running on each node that ensures containers are **running in a Pod**. |
+| **`kube-proxy`** | Network proxy on each node that implements part of the Kubernetes **Service** concept (routing/networking). |
+| **Container Runtime** | Underlying software responsible for actually running containers (e.g., containerd, CRI-O). |
+
+### 9.4 Kubernetes Cluster Architecture Diagram
+
+```mermaid
+flowchart TD
+    CLOUD["Cloud Provider API"]
+
+    subgraph CP ["Kubernetes Control Plane"]
+        API["kube-apiserver"]
+        ETCD["etcd (Key-Value Store)"]
+        SCHED["kube-scheduler"]
+        KCM["kube-controller-manager"]
+        CCM["cloud-controller-manager"]
+    end
+
+    subgraph NODES ["Kubernetes Worker Nodes"]
+        subgraph N1 ["Worker Node 1"]
+            K1["kubelet"]
+            P1["kube-proxy"]
+            CR1["Container Runtime"]
+        end
+        subgraph N2 ["Worker Node 2"]
+            K2["kubelet"]
+            P2["kube-proxy"]
+            CR2["Container Runtime"]
+        end
+    end
+
+    KCM <--> API
+    CCM <--> API
+    CCM <--> CLOUD
+    ETCD <--> API
+    SCHED <--> API
+    API --> K1
+    API --> P1
+    API --> K2
+    API --> P2
+```
+
+:::note[KEY TAKEAWAY]
+In Kubernetes, **`kube-apiserver`** is the central hub: all control plane components (`etcd`, `kube-scheduler`, `kube-controller-manager`, `cloud-controller-manager`) and node components (`kubelet`, `kube-proxy`) communicate through it.
 :::

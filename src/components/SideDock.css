@@ -321,3 +321,246 @@ html[data-theme='light'] .side-dock__indicator--active {
     background-position: 50% 0%, 50% 0%;
   }
 }
+
+/* ============================================================
+   Liquid Glass Side Dock — Chromium & Safari (SVG)
+   Non-SVG browsers (data-dock-glass="fallback" / Firefox) keep
+   the frosted-glass styles defined above untouched.
+   ============================================================ */
+
+.liquid-glass-dock__defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Remove parent backdrop-filter so .side-dock__container is NOT a
+   Backdrop Root, letting ::before refract the page behind the dock.
+   Replace the heavy animated rainbow border with sculpted liquid glass. */
+.side-dock[data-dock-glass='chromium'] .side-dock__container,
+.side-dock[data-dock-glass='safari'] .side-dock__container {
+  position: relative;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  isolation: auto;
+  overflow: visible;
+  animation: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(15, 23, 42, 0.04) 48%,
+    rgba(0, 240, 255, 0.03) 100%
+  );
+  background-clip: padding-box;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1),
+    0 0 18px rgba(0, 240, 255, 0.05);
+}
+
+.side-dock--light[data-dock-glass='chromium'] .side-dock__container,
+.side-dock--light[data-dock-glass='safari'] .side-dock__container,
+html[data-theme='light'] .side-dock[data-dock-glass='chromium'] .side-dock__container,
+html[data-theme='light'] .side-dock[data-dock-glass='safari'] .side-dock__container {
+  animation: none;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(2, 132, 199, 0.04) 100%
+  );
+  background-clip: padding-box;
+  box-shadow:
+    0 14px 36px rgba(15, 23, 42, 0.1),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35);
+}
+
+/* Transparent refraction plane clipped strictly to the dock pill */
+.side-dock[data-dock-glass='chromium'] .side-dock__container::before,
+.side-dock[data-dock-glass='safari'] .side-dock__container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Chromium: true liquid glass SVG SDF displacement + chromatic dispersion */
+.side-dock[data-dock-glass='chromium'] .side-dock__container::before {
+  backdrop-filter:
+    url(#liquid-glass-dock-refraction)
+    blur(1px)
+    saturate(160%)
+    contrast(112%);
+}
+
+/* Safari (WebKit): WebKit-safe optical glass + inline SVG rim */
+.side-dock[data-dock-glass='safari'] .side-dock__container::before {
+  backdrop-filter: blur(3px) saturate(170%) contrast(108%) brightness(1.04);
+  -webkit-backdrop-filter: blur(3px) saturate(170%) contrast(108%) brightness(1.04);
+}
+
+/* Edge-only SVG rim & sheen overlay sitting above the faint tint */
+.liquid-glass-dock__overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-glass-dock__rim-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Let icons float cleanly on the liquid glass lens; tint only on hover/active */
+.side-dock[data-dock-glass='chromium'] .side-dock__item,
+.side-dock[data-dock-glass='safari'] .side-dock__item {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-color: transparent;
+}
+
+.side-dock[data-dock-glass='chromium'] .side-dock__item:hover,
+.side-dock[data-dock-glass='safari'] .side-dock__item:hover {
+  background: rgba(0, 240, 255, 0.08);
+  border-color: rgba(0, 240, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 240, 255, 0.12);
+}
+
+.side-dock[data-dock-glass='chromium'] .side-dock__item--active,
+.side-dock[data-dock-glass='safari'] .side-dock__item--active {
+  background: rgba(0, 240, 255, 0.12);
+  border-color: rgba(0, 240, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 14px rgba(0, 240, 255, 0.18);
+}
+
+.side-dock--light[data-dock-glass='chromium'] .side-dock__item:hover,
+.side-dock--light[data-dock-glass='safari'] .side-dock__item:hover,
+html[data-theme='light'] .side-dock[data-dock-glass='chromium'] .side-dock__item:hover,
+html[data-theme='light'] .side-dock[data-dock-glass='safari'] .side-dock__item:hover {
+  background: rgba(2, 132, 199, 0.07);
+  border-color: rgba(2, 132, 199, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 12px rgba(2, 132, 199, 0.1);
+}
+
+.side-dock--light[data-dock-glass='chromium'] .side-dock__item--active,
+.side-dock--light[data-dock-glass='safari'] .side-dock__item--active,
+html[data-theme='light'] .side-dock[data-dock-glass='chromium'] .side-dock__item--active,
+html[data-theme='light'] .side-dock[data-dock-glass='safari'] .side-dock__item--active {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 12px rgba(2, 132, 199, 0.14);
+}
+
+/* Mobile horizontal dock liquid glass surface */
+@media (max-width: 768px) {
+  .side-dock[data-dock-glass='chromium'] .side-dock__container,
+  .side-dock[data-dock-glass='safari'] .side-dock__container {
+    animation: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(15, 23, 42, 0.05) 50%,
+      rgba(0, 240, 255, 0.04) 100%
+    );
+    background-clip: padding-box;
+  }
+
+  .side-dock--light[data-dock-glass='chromium'] .side-dock__container,
+  .side-dock--light[data-dock-glass='safari'] .side-dock__container,
+  html[data-theme='light'] .side-dock[data-dock-glass='chromium'] .side-dock__container,
+  html[data-theme='light'] .side-dock[data-dock-glass='safari'] .side-dock__container {
+    animation: none;
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(2, 132, 199, 0.05) 100%
+    );
+    background-clip: padding-box;
+  }
+}
+
+/* Respect reduced transparency accessibility preference */
+@media (prefers-reduced-transparency: reduce) {
+  .side-dock[data-dock-glass='chromium'] .side-dock__container,
+  .side-dock[data-dock-glass='safari'] .side-dock__container {
+    background-image:
+      linear-gradient(rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.92)),
+      linear-gradient(180deg, #8330e9, #00f0ff, #f500fd, #8330e9);
+  }
+
+  .side-dock[data-dock-glass='chromium'] .side-dock__container::before,
+  .side-dock[data-dock-glass='safari'] .side-dock__container::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .side-dock--light[data-dock-glass='chromium'] .side-dock__container,
+  .side-dock--light[data-dock-glass='safari'] .side-dock__container,
+  html[data-theme='light'] .side-dock[data-dock-glass='chromium'] .side-dock__container,
+  html[data-theme='light'] .side-dock[data-dock-glass='safari'] .side-dock__container {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.94)),
+      linear-gradient(180deg, #a855f7, #0284c7, #f43f5e, #a855f7);
+  }
+}
+
+/* ── Revolving Rainbow Lava-Lamp Icon Outlines (stroke only, fill stays none) ── */
+.side-dock__icon-defs {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.side-dock__item .side-dock__icon-wrapper svg {
+  fill: none;
+}
+
+.side-dock__item:nth-of-type(1) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-0); }
+.side-dock__item:nth-of-type(2) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-1); }
+.side-dock__item:nth-of-type(3) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-2); }
+.side-dock__item:nth-of-type(4) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-3); }
+.side-dock__item:nth-of-type(5) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-4); }
+.side-dock__item:nth-of-type(6) .side-dock__icon-wrapper svg { stroke: url(#dock-icon-lava-5); }
+
+/* Soft luminous contour on hover / active without filling the icon */
+.side-dock__item:hover .side-dock__icon-wrapper svg {
+  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.45));
+}
+
+.side-dock__item--active .side-dock__icon-wrapper svg {
+  filter: drop-shadow(0 0 7px rgba(168, 85, 247, 0.5));
+}
+
+.side-dock--light .side-dock__item:hover .side-dock__icon-wrapper svg,
+html[data-theme='light'] .side-dock__item:hover .side-dock__icon-wrapper svg {
+  filter: drop-shadow(0 0 5px rgba(2, 132, 199, 0.35));
+}
+
+.side-dock--light .side-dock__item--active .side-dock__icon-wrapper svg,
+html[data-theme='light'] .side-dock__item--active .side-dock__icon-wrapper svg {
+  filter: drop-shadow(0 0 6px rgba(124, 58, 237, 0.35));
+}

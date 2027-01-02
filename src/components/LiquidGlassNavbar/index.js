@@ -59,7 +59,7 @@ export function detectLiquidGlassEngine() {
  * stays crisp, while the curved bevel rim smoothly bends rays inward like a
  * thick convex glass lens.
  */
-function buildDisplacementMapDataUrl(width, height, borderRadius) {
+export function buildDisplacementMapDataUrl(width, height, borderRadius) {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
   const r = Math.min(Math.max(0, borderRadius), w / 2, h / 2);
@@ -86,7 +86,7 @@ function buildDisplacementMapDataUrl(width, height, borderRadius) {
   const halfH = ch / 2;
   const boxHalfW = halfW - cr;
   const boxHalfH = halfH - cr;
-  const bevel = Math.max(6, Math.min(22 * scaleFactor, ch * 0.36));
+  const bevel = Math.max(6, Math.min(22 * scaleFactor, Math.min(cw, ch) * 0.36));
 
   for (let y = 0; y < ch; y++) {
     const py = y + 0.5 - halfH;

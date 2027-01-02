@@ -1,19 +1,298 @@
 ---
 title: Unit - 3
 sidebar_position: 3
-description: Security Info & Event Mgmt
+description: Comprehensive notes on Security Information and Event Management (SIEM), covering log collection methods, SIEM architecture and capabilities, Splunk ports and architecture, event logs, log formats, baselining, correlation rules, and the event reduction funnel.
 keywords:
-  - greedy algorithms
-  - fractional knapsack
-  - huffman coding
-  - activity selection
-  - minimum spanning tree
+  - siem
+  - security monitoring
+  - splunk architecture
+  - event logs
+  - log baselining
+  - correlation rules
 ---
-
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 
 # Unit - 3
 :::info[TITLE]
 ## Security Information & Event Management
 :::
+
+## 1. Introduction to SIEM
+
+### 1.1 Overview
+- **Security Information and Event Management (SIEM)** software is a centralized logging and security analysis solution that is more advanced than traditional **syslog**.
+- **Core Components**:
+  - One or more **log servers** that perform log analysis.
+  - One or more **database servers** that store the collected logs.
+- SIEM consolidates visibility across threats, endpoints, email, network activity, alerts, authentication keys, and system access into a unified monitoring platform.
+
+### 1.2 Log Collection Methods
+Most SIEM products support two primary ways to collect logs from log generators:
+
+#### 1.2.1 Agentless Collection
+- The SIEM server receives data from individual log-generating hosts **without installing any special software** on those hosts.
+- **Pull Model**: The SIEM server authenticates to each host and retrieves logs at regular intervals.
+- **Push Model**: Each host authenticates to the SIEM server and transfers its logs regularly.
+- Regardless of push or pull, the **SIEM server** performs event filtering, aggregation, log normalization, and analysis on the collected logs.
+
+#### 1.2.2 Agent-Based Collection
+- A dedicated **agent program** is installed on the log-generating host.
+- The agent performs **event filtering, aggregation, and log normalization** locally for a specific log type before transmission.
+- Transmits normalized log data to the SIEM server, typically in **real-time or near-real-time**, for analysis and storage.
+- If a host generates **multiple types of logs** of interest, it may be necessary to install **multiple agents**.
+
+#### 1.2.3 Comparison: Agentless vs. Agent-Based
+
+| Feature | Agentless | Agent-Based |
+| :--- | :--- | :--- |
+| **Software on Host** | None required | Dedicated agent installed per host |
+| **Transmission Mode** | Pull (server fetches) or Push (host sends) periodically | Real-time or near-real-time streaming |
+| **Where Filtering & Normalization Happen** | On the **SIEM server** | On the **host** (via the agent) |
+| **Multiple Log Types** | Handled via protocol/server config | May require **multiple agents** on one host |
+| **Deployment Overhead** | Low (easier to deploy across devices) | Higher (agent installation and maintenance) |
+
+:::tip[EXAM TIP]
+Remember the key architectural difference: in **Agentless**, the SIEM server does filtering, aggregation, and normalization after receiving raw logs. In **Agent-Based**, the host agent handles those tasks *before* sending normalized data to the SIEM server.
+:::
+
+### 1.3 SIEM Product Features
+- **Graphical User Interfaces (GUI)**: Specifically designed to help analysts identify potential problems and review all available data related to each issue.
+- **Security Knowledge Base**: Stores information on known vulnerabilities, likely meanings of specific log messages, and other technical data; analysts can often **customize** it as needed.
+- **Incident Tracking and Reporting**: Tracks incidents and generates reports, sometimes with robust **workflow features**.
+- **Asset Information Storage and Correlation**: Stores asset context to prioritize threats — e.g., assigning **higher priority** to an attack targeting a vulnerable OS or a more critical host.
+
+## 2. SIEM Architecture and Capabilities
+
+### 2.1 The 12 Components and Capabilities of a SIEM Architecture
+
+| No. | Component / Capability | Core Function |
+| :---: | :--- | :--- |
+| **1** | **Data Aggregation** | Collects and aggregates data from security systems and network devices. |
+| **2** | **Threat Intelligence Feeds** | Combines internal log data with third-party data on known threats and vulnerabilities. |
+| **3** | **Correlation & Security Monitoring** | Links related events and data into security incidents, threats, or forensic findings. |
+| **4** | **Analytics** | Uses **statistical models** and **machine learning** to discover deeper relationships between data elements. |
+| **5** | **Alerting** | Analyzes events and sends alerts to notify security staff of immediate issues. |
+| **6** | **Dashboards** | Creates visualizations so staff can review event data, spot patterns, and identify anomalies. |
+| **7** | **Compliance** | Gathers log data for standards such as **HIPAA**, **PCI/DSS**, **HITECH**, **SOX**, and **GDPR**, and generates compliance reports. |
+| **8** | **Retention** | Stores long-term historical data needed for compliance audits and forensic investigations. |
+| **9** | **Forensic Analysis** | Enables deep exploration of log and event data to uncover details of a security incident. |
+| **10** | **Threat Hunting** | Lets security staff run proactive queries on log and event data to uncover hidden threats. |
+| **11** | **Incident Response** | Helps teams identify and respond to incidents quickly by bringing together all relevant data. |
+| **12** | **SOC Automation (SOAR)** | Advanced SIEMs automatically respond to incidents by orchestrating security systems via **Security Orchestration, Automation, and Response (SOAR)**. |
+
+### 2.2 Core Operational Capabilities Summary
+SIEM unifies **14 operational functions** across collection, detection, and governance:
+
+| Monitoring & Analysis | Alerting, Auditing & Governance |
+| :--- | :--- |
+| **Log Collection** | **Real-time Alerting** |
+| **Log Analysis** | **User Activity Monitoring** |
+| **Event Correlation** | **Dashboards** |
+| **Log Forensics** | **Reporting** |
+| **IT Compliance** | **File Integrity Monitoring (FIM)** |
+| **Application Log Monitoring** | **System & Device Log Monitoring** |
+| **Object Access Auditing** | **Log Retention** |
+
+### 2.3 SIEM Event Reduction Funnel
+A core goal of SIEM is filtering massive raw log volumes down to a tiny number of actionable tickets (**Decreasing Event Log Volumes**).
+
+```mermaid
+flowchart TD
+    G["GATHER (100% of events): Capture & Filter"] --> N1["55,661,310 logs received"]
+    N1 --> P["PROFILE (30% of events): Index & Analyze"]
+    P --> N2["286,119 logs of interest -> 8,187 events"]
+    N2 --> F["FOCUS (<1% of events): Correlate & Threshold"]
+    F --> N3["732 alerts -> 7 client notified tickets"]
+```
+
+| Funnel Phase | Event Share | Pipeline Stages | Example Volume |
+| :--- | :---: | :--- | :--- |
+| **Gather** | `100%` | **Capture**, **Filter** | `55,661,310` logs received |
+| **Profile** | `30%` | **Index**, **Analyze** | `286,119` logs of interest to `8,187` events |
+| **Focus** | `<1%` | **Correlate**, **Threshold** | `732` alerts to `7` client notified tickets |
+
+:::note
+The funnel demonstrates why SIEM is essential: out of **55.6 million** raw logs, correlation and thresholding narrow human analyst attention to just **7 actionable tickets**.
+:::
+
+## 3. Splunk Architecture and Network Ports
+
+### 3.1 Simplified Splunk Architecture
+Splunk ingests diverse machine data from enterprise infrastructure, customer-facing systems, and external environments:
+
+```mermaid
+flowchart TD
+    subgraph Sources ["Data Sources"]
+        S1["Windows: Registry, Event logs, File system, Sysinternals"]
+        S2["Linux/Unix: Configs, syslog, File system, ps, iostat, top"]
+        S3["Virtualization & Cloud: Hypervisor, Guest OS, Apps, Cloud"]
+        S4["Applications: Web logs, Log4J, JMS, JMX, .NET events, Code/Scripts"]
+        S5["Databases: Configs, Audit/query logs, Tables, Schemas"]
+        S6["Networking: Configs, syslog, SNMP, NetFlow"]
+        S7["Customer Facing: Click-stream, Shopping cart, Online transactions"]
+        S8["Outside Datacenter: Manufacturing/logistics, CDRs/IPDRs, Power, RFID, GPS"]
+    end
+
+    Sources --> Types["Data Types: Logfiles | Configs | Messages | Traps/Alerts | Metrics | Scripts | Changes | Tickets"]
+    Types --> Splunk["Splunk Platform (Indexing & Storage)"]
+```
+
+### 3.2 Distributed Splunk Deployment Tiers
+
+```mermaid
+flowchart TD
+    Users["Users"] -->|"443 | 80 (Web)"| LB["Load Balancer"]
+    LB -->|"8000 (Web)"| SHC["Search Head Cluster (9777 cluster, 8191 KVStore, 8089 mgmt)"]
+    SHC -->|"8089 mgmt / 9997 data"| IC["Indexing Cluster (9887 replication, 8089 mgmt)"]
+    Syslog["Network / Syslog Devices"] -->|"514 | custom"| SUF["Syslog Universal Forwarders"]
+    Script["Scripts / HTTP Clients"] -->|"8088 (HEC)"| HF["Heavy Forwarders"]
+    SUF -->|"9997 (Splunk Data)"| IC
+    UF["Universal Forwarders"] -->|"9997 (Splunk Data)"| IC
+    HF -->|"9997 (Splunk Data)"| IC
+    Mgmt["License Server | Deployer | Master Cluster Node | Deployment Server"] -->|"8089 (Mgmt / Indexer Discovery) & 9997"| SHC
+    Mgmt -->|"8089 (Mgmt) & 9997"| IC
+    Mgmt -->|"8089 (Mgmt / Indexer Discovery)"| HF
+```
+
+#### 3.2.1 Key Architectural Components
+- **Forwarding Tier**:
+  - **Syslog Universal Forwarders**: Receive syslog streams on port `514` (or custom) and forward data to indexers.
+  - **Universal Forwarders (UF)**: Lightweight agents forwarding raw data to indexers on port `9997`.
+  - **Heavy Forwarders (HF)**: Parse/filter data before forwarding; can host **HTTP Event Collector (HEC)** on port `8088`.
+- **Indexing Cluster**: Stores and indexes incoming data; peers replicate buckets using port `9887`.
+- **Search Head Cluster (SHC)**: Handles user searches behind a **Load Balancer**; uses `9777` for cluster communication and `8191` for **KVStore** replication.
+- **Management / Control Nodes**:
+  - **License Server**: Tracks daily ingestion licensing (`8089` management, `9997` forwarding).
+  - **Deployer (Deploy)**: Distributes apps and configurations to the Search Head Cluster (`8089`).
+  - **Master Cluster Node (Cluster Manager)**: Coordinates the Indexing Cluster (`8089`).
+  - **Deployment Server**: Manages forwarder configurations and **indexer discovery** (`8089`).
+
+### 3.3 Common Splunk Network Ports
+
+| Port | Name / Purpose | Primary Communication Path |
+| :--- | :--- | :--- |
+| **`8089`** | **Management Port** | Control/REST communication between License Server, Deployer, Master Cluster Node, Deployment Server, Search Heads, Indexers, and Forwarders (also **indexer discovery**). |
+| **`9997`** | **Splunk Data** | Forwarders, Search Heads, and management nodes sending event data to Indexers. |
+| **`9887`** | **Index Replication Port** | Peer-to-peer bucket replication between **Indexers** in an Indexing Cluster. |
+| **`9777`** | **Search Head Cluster Port** | Internal cluster communication between **Search Heads**. |
+| **`8191`** | **KVStore Replication** | App/KV store state replication between **Search Heads**. |
+| **`8088`** | **HTTP Event Collector (HEC)** | Scripts/applications sending event data over HTTP/HTTPS to Forwarders/Indexers. |
+| **`443 | 80 | 8000`** | **Web Port** | Users to Load Balancer (`443 | 80`), and Load Balancer to Search Heads (`8000`). |
+| **`514 | custom`** | **Syslog Port** | Firewalls/network devices sending syslog streams to Syslog Universal Forwarders. |
+
+:::tip[EXAM TIP]
+Memorize the four most frequently tested Splunk ports: **`9997`** (forwarder-to-indexer data), **`8089`** (management/REST), **`8088`** (HEC), and **`8000`** (Splunk Web). For clustering, know **`9887`** (indexer replication), **`9777`** (search head cluster), and **`8191`** (KVStore).
+:::
+
+## 4. Event Logs
+
+### 4.1 Definition
+- **Event logs** are local files that record all system "happenings," including accessing, deleting, or adding a file or application, modifying the system date, shutting down the system, and changing system configurations.
+- Events related to system or data security are called **security events**, and the file recording them is the **Security log**.
+- **Active Directory Note**: **Directory Service**, **DNS Server**, and **DFS / File Replication Service** logs apply **only to Active Directory** (domain controllers / DNS servers).
+
+### 4.2 Event Log Categories
+
+| Event Log Category | Description | Availability / Examples |
+| :--- | :--- | :--- |
+| **Application Log** | Events logged by an application, defined by developers. | Error while starting an application. |
+| **System Log** | Events logged by the Operating System (OS). | Failure to start a drive during startup. |
+| **Security Log** | Events affecting system or data security. | Valid/invalid logins and logoffs, file deletion. |
+| **Directory Service Log** | Records Active Directory (AD) events. | **Domain controllers only**. |
+| **DNS Server Log** | Records DNS server and name resolution events. | **DNS servers only**. |
+| **File Replication Service (DFS) Log** | Records domain controller replication events. | **Domain controllers only**. |
+
+### 4.3 Types of Event Logs (Severity / Audit Types)
+
+| Event Type | Description | Example |
+| :--- | :--- | :--- |
+| **Information** | Describes the **successful operation** of a task (application, driver, or service). | A network driver loads successfully. |
+| **Warning** | Not necessarily significant now, but indicates a **possible future problem**. | Disk space starts to run low. |
+| **Error** | Indicates a **significant problem** such as loss of data or functionality. | A service fails to load during startup. |
+| **Success Audit** *(Security log)* | Successful completion of an **audited security event**. | A user successfully logs onto the computer. |
+| **Failure Audit** *(Security log)* | An **audited security event** that did **not** complete successfully. | A user fails to access a network drive. |
+
+### 4.4 Understanding an Event (Event Viewer Headers)
+In Windows **Event Viewer**, events contain standardized header fields plus a description:
+
+| Header Field | Description |
+| :--- | :--- |
+| **Date** | The date when the event occurred. |
+| **Time** | The time when the event occurred. |
+| **User** | The user logged onto the computer when the event occurred. |
+| **Computer** | The computer/hostname where the event occurred. |
+| **Event ID** | Numeric identifier specifying the event type; helps identify what happened. |
+| **Source** | The application or system component that generated the event. |
+| **Type** | Event type: **Information**, **Warning**, **Error**, **Success Audit**, or **Failure Audit**. |
+
+## 5. Log Formats
+
+### 5.1 Definition and Purpose
+- A **log format** defines the **structure and organization** of data recorded in log files — how information is presented, which fields are included, and how they are formatted.
+- Standardized log formats ensure **consistent logging** across systems and applications, enabling easy **parsing, analysis, and interpretation**.
+
+### 5.2 Common Predefined Log Fields
+
+| Field | Purpose | Examples |
+| :--- | :--- | :--- |
+| **Timestamp** | Date and time of occurrence; provides **chronological order**. | `2026-01-02T07:59:23Z` |
+| **Source IP / Hostname** | IP address or hostname of the device that generated the log. | `192.168.1.10`, `web-srv-01` |
+| **Event Severity / Level** | Importance or severity of the event. | `INFO`, `WARNING`, `ERROR` |
+| **Event Type / Category** | High-level classification of the logged activity. | `authentication`, `network`, `application` |
+| **Description / Message** | Detailed contextual explanation of the event. | Failed password for user `admin` |
+| **User / Actor** | User or entity involved in the activity. | `jdoe`, `SYSTEM` |
+| **Source / Destination IP & Port** | Identifies network endpoints and connections. | `10.0.0.5:51432` to `10.0.0.20:443` |
+| **Protocol / Method** | Protocol or method used in the activity. | `HTTP`, `FTP`, `TCP` |
+| **Result / Status** | Outcome of the logged event. | `success`, `failure`, `denied` |
+| **Additional Custom Fields** | Environment-specific fields tailored to an application or system. | `session_id`, `geo_country` |
+
+### 5.3 Common Log Representation Formats
+- **Plain Text**: Simple human-readable text lines.
+- **JSON** (*JavaScript Object Notation*): Structured key-value objects, easy for machines and SIEMs to parse.
+- **XML** (*eXtensible Markup Language*): Hierarchical tagged format.
+- **CSV** (*Comma-Separated Values*): Flat tabular rows separated by commas.
+- **Format Selection Factors**:
+  - The logging framework or tool being used.
+  - Ease of parsing and analysis.
+  - Compatibility with existing log management systems or **SIEM platforms**.
+
+## 6. Log Baseline
+
+### 6.1 Definition
+- A **log baseline** is the established and documented set of **normal or expected log events and patterns** within a system or network.
+- It acts as a **reference point (benchmark)** when analyzing logs to detect anomalies, security incidents, or deviations from expected behavior.
+- Helps security teams **distinguish normal vs. abnormal events**, focusing investigation efforts on genuine threats.
+
+### 6.2 Key Elements of a Log Baseline
+
+| Element | What It Establishes |
+| :--- | :--- |
+| **Log Frequency** | Expected rate/volume of log events; helps detect unusual spikes or drops in activity. |
+| **Log Anomalies** | Documented **known exceptions** considered normal (e.g., expected error messages, maintenance activities, authorized system changes). |
+| **Log Types** | Categories of logs relevant to the monitored environment (OS, databases, applications, firewalls, IDS, devices/services). |
+| **Log Sources** | Specific devices, servers, network appliances, and components generating logs. |
+| **Log Patterns** | Recurring events and relationships representing normal operations (common timestamps, error codes, successful logins, regular traffic patterns). |
+
+:::tip[EXAM TIP]
+Do not confuse **Log Anomalies** (in baselining) with malicious attacks — in a baseline, documenting **known anomalies** means recording *harmless/expected* exceptions (like scheduled maintenance or authorized changes) to reduce false positives.
+:::
+
+## 7. Correlation Rules
+
+Event correlation links seemingly unrelated events across multiple sources to identify high-priority incidents, automate alerts, and support **Operational Intelligence**.
+
+### 7.1 Six Correlation Techniques
+
+| No. | Technique | Key Mechanism & Value |
+| :---: | :--- | :--- |
+| **1** | **Build Relationships Across Machine Data** | Finds connections between seemingly unrelated events across multiple sources to surface the most relevant events; automates alerts and supports business/operational decisions. |
+| **2** | **Time & Geolocation-Based Correlations** | Links events using **time proximity** and **geographic location**; analyzes subsets of events within a time window or across periods for investigations. |
+| **3** | **Transaction-Based Correlations** | Groups a series of events into a **single transaction** to calculate **duration** or **event count** across same/different hosts and sources for reporting. |
+| **4** | **Subsearches** | Feeds the output of one search into another to build **"if/then" conditions**; correlates events across the full dataset, different indexes, or distributed Splunk servers. |
+| **5** | **Correlate with External Data Sources** | Enriches, validates, and adds context using structured **lookup tables**: **static CSV file**, **KV store collection**, or **Python script output** (can also be populated from search results). |
+| **6** | **Joins** | Provides **SQL-like inner and outer joins** to link separate datasets on common fields, enabling a single unified view across different datasets. |
+
+### 7.2 Transaction-Based Correlation Scopes
+A transaction can group:
+- Different events from the **same source** and **same host**.
+- Different events from **different sources** on the **same host**.
+- Similar events from **different hosts** and **different sources**.

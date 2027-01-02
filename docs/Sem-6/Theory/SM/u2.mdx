@@ -1,19 +1,273 @@
 ---
 title: Unit - 2
 sidebar_position: 2
-description: Log Management
+description: Comprehensive notes on Log Management covering computer security log management, three-tier architecture, core infrastructure functions, organizational planning, logging policies, and operational processes.
 keywords:
-  - divide and conquer
-  - merge sort
-  - quick sort
-  - strassen algorithm
-  - binary search
+  - log management
+  - computer security logs
+  - log management architecture
+  - event correlation
+  - logging policies
+  - log retention and archival
 ---
-
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 
 # Unit - 2
 :::info[TITLE]
 ## Log Management
 :::
+
+## 1. Introduction
+
+### 1.1 What Are Logs?
+- A **log** is a record of the events occurring within an organization's systems and networks.
+- Logs are composed of **log entries**; each entry contains specific information related to an event that occurred within a system or network.
+- Many organizational logs contain records directly related to **computer security**.
+
+### 1.2 Sources of Computer Security Logs
+| Source Category | Examples |
+| :--- | :--- |
+| **Security Software** | Antivirus software, firewalls, Intrusion Detection Systems (IDS), Intrusion Prevention Systems (IPS) |
+| **Operating Systems** | Servers, workstations, networking equipment (routers, switches) |
+| **Applications** | Web servers, database systems, custom enterprise applications |
+
+:::note
+Each log entry provides essential context (such as timestamps, source/destination addresses, usernames, and event types) used for security monitoring, incident response, forensics, and regulatory compliance.
+:::
+
+## 2. Computer Security Log Management
+
+Organizations should establish **standard log management operational processes** to systematically handle security log data throughout its lifecycle.
+
+### 2.1 Major Operational Processes
+- Configuring log sources
+- Performing log analysis
+- Initiating responses to identified events
+- Managing long-term storage
+
+### 2.2 Additional Administrator Responsibilities
+- **Monitoring logging status** of all log sources to ensure continuous recording.
+- **Monitoring log rotation and archival processes** to prevent data loss or disk exhaustion.
+- **Managing software maintenance**: checking for upgrades and patches to logging software, then acquiring, testing, and deploying them.
+- **Time synchronization**: ensuring every logging host's clock is synchronized to a common time source (e.g., via NTP) so timestamps align accurately across sources.
+- **Reconfiguring logging** as needed based on policy changes, technology changes, and other operational factors.
+- **Documenting and reporting anomalies** in log settings, configurations, and processes.
+
+:::tip[EXAM TIP]
+Clock synchronization across all logging hosts is critical for **event correlation** and forensic timeline reconstruction. Without a common time source, events from different systems cannot be accurately sequenced.
+:::
+
+## 3. Log Management in an Organization
+
+Organizations must treat log management as a structured, enterprise-wide discipline and prioritize it appropriately.
+
+### 3.1 Prioritization of Requirements and Goals
+- First define organizational **requirements and goals** for the log management process.
+- Prioritize those requirements and goals based on:
+  - The organization's **perceived reduction of risk**.
+  - The **expected time and resources** needed to perform log management functions.
+
+### 3.2 Roles and Organizational Responsibilities
+- Define **roles and responsibilities** for key personnel throughout the organization.
+- Establish log management duties at two distinct levels:
+  - **Individual system level** (host/device administrators).
+  - **Log management infrastructure level** (centralized logging/SIEM/security administrators).
+- Core organizational commitments:
+  - Create and maintain a **log management infrastructure**.
+  - Provide **proper support** for all staff with log management responsibilities.
+  - Establish **standard log management operational processes**.
+  - Establish **policies and procedures** for log management.
+  - **Prioritize log management** appropriately throughout the organization.
+
+## 4. Log Management Infrastructure
+
+- A **log management infrastructure** consists of the **hardware, software, networks, and media** used to generate, transmit, store, analyze, and dispose of log data.
+- It performs functions that directly support both the **analysis** and the **security** of log data.
+- Implementation sequence: after establishing an **initial log management policy** and identifying **roles and responsibilities**, an organization develops one or more log management infrastructures that effectively support them.
+
+## 5. Architecture
+
+A log management infrastructure typically comprises **three tiers**:
+
+```mermaid
+flowchart TD
+    subgraph T1 ["Tier 1: Log Generation"]
+        H1["Hosts & Network Devices (with Logging Clients/Agents)"]
+        H2["Hosts (Pull-based / Authenticated Retrieval)"]
+    end
+
+    subgraph T2 ["Tier 2: Log Analysis and Storage"]
+        S1["Log Servers / Collectors / Aggregators"]
+        DB["Log Storage / Separate Database Servers"]
+        S1 --> DB
+    end
+
+    subgraph T3 ["Tier 3: Log Monitoring"]
+        C1["Monitoring & Analysis Consoles"]
+        R1["Reports & Automated Analysis Results"]
+        M1["Server & Client Management (RBAC)"]
+    end
+
+    H1 -->|"Push (Real-time or Batch)"| S1
+    S1 -->|"Pull (Retrieve Copies)"| H2
+    S1 --> C1
+    C1 --> R1
+    C1 --> M1
+```
+
+### 5.1 Tier 1: Log Generation
+- Contains the **hosts** that generate the log data.
+- **Push model**: some hosts run logging client applications or services that transmit log data over the network to log servers in Tier 2.
+- **Pull model**: other hosts allow log servers to authenticate to them and retrieve copies of log files directly.
+
+### 5.2 Tier 2: Log Analysis and Storage
+- Composed of one or more **log servers** that receive log data or copies of log data from Tier 1 hosts.
+- **Transfer timing**:
+  - **Real-time or near-real-time** streaming.
+  - **Occasional batches** based on a schedule or the volume of log data waiting to be transferred.
+- Servers that receive log data from multiple log generators are called **collectors** or **aggregators**.
+- Log data may be stored directly on the **log servers** themselves or on **separate database servers**.
+
+### 5.3 Tier 3: Log Monitoring
+- Contains **consoles** used to monitor and review log data and the results of automated analysis.
+- Used to **generate reports** on log activity and security events.
+- In some infrastructures, consoles also provide **centralized management** for log servers and clients.
+- Console user privileges can be **restricted (least privilege)** to only the necessary functions and data sources for each user.
+
+## 6. Functions of Log Management Architecture
+
+Log management infrastructures perform functions that assist in the generation, storage, analysis, and disposal of log data. These functions are normally performed **without altering the original logs**.
+
+```mermaid
+flowchart TD
+    G["1. Generation: Parsing, Filtering, Aggregation"] --> S["2. Storage: Rotation, Archival, Compression, Reduction, Conversion, Normalization, Integrity Checking"]
+    S --> A["3. Analysis: Correlation, Viewing, Reporting"]
+    A --> D["4. Disposal: Log Clearing"]
+```
+
+### 6.1 Generation Functions
+- **Log Parsing**: extracting individual data fields from a log so the parsed values can serve as input for another logging process.
+  - *Example*: reading a text-based log file with 10 comma-separated values (CSV) per line and extracting all 10 values.
+  - Used as a foundation for many other functions, such as **log conversion** and **log viewing**.
+- **Event Filtering**: suppressing log entries from analysis, reporting, or long-term storage because their characteristics indicate they are unlikely to contain information of interest.
+  - *Example*: filtering out duplicate entries and routine informational messages.
+  - Typically does **not** affect original log generation or short-term storage because it does not modify original log files.
+- **Event Aggregation**: consolidating similar log entries into a single entry containing a **count** of occurrences.
+  - *Example*: aggregating 1,000 individual entries from a network scan into a single entry indicating how many hosts were scanned.
+  - Often performed at generation time (the generator counts similar events and periodically writes one summary entry), or during log reduction and event correlation.
+
+### 6.2 Storage Functions
+- **Log Rotation**: closing an active log file and opening a new one when the first file is considered complete.
+  - Triggered by a **schedule** (e.g., hourly, daily, weekly) or when a file reaches a **size threshold**.
+  - *Primary benefits*: preserves log entries, keeps file sizes manageable, and allows preserved files to be compressed to save space.
+- **Log Archival**: retaining logs for an extended period of time, typically on **removable media**, a **Storage Area Network (SAN)**, or a specialized **log archival appliance/server**.
+  - Commonly required to satisfy **legal or regulatory requirements**.
+- **Log Compression**: storing a log file in a way that reduces storage space **without altering the meaning** of its contents.
+  - Often performed alongside log rotation or archival.
+- **Log Reduction & Event Reduction**:
+  - **Log reduction**: removing unneeded *entries* from a log to create a smaller log.
+  - **Event reduction**: removing unneeded *data fields* from all log entries.
+  - Often performed with log archival so only entries and fields of interest enter long-term storage.
+- **Log Conversion**: parsing a log in one format and storing its entries in a second format.
+  - *Example*: converting log data stored in a database into an XML-formatted text file.
+- **Log Normalization**: converting each log data field into a standardized data representation and categorizing it consistently across different sources.
+- **Log File Integrity Checking**: calculating a **message digest** (cryptographic hash/digital signature) for each file and storing it securely so any tampering with archived logs is detected.
+  - Changing even a **single bit** in the data produces a completely different message digest.
+
+### 6.3 Analysis Functions
+- **Event Correlation**: identifying relationships between two or more log entries.
+  - Most common form: **rule-based correlation**, which matches multiple log entries from a single source or multiple sources based on logged values such as **timestamps, IP addresses, and event types**.
+- **Log Viewing**: displaying log entries in a **human-readable format**.
+- **Log Reporting**: displaying the results of log analysis to summarize significant activity over a specific period or to record details about a particular event or series of events.
+
+### 6.4 Disposal Functions
+- **Log Clearing**: removing all entries from a log that precede a specified date and time.
+  - Often performed to remove old log data that is no longer needed on a system because it lacks importance or has already been archived.
+
+### 6.5 Summary Comparison of Key Log Functions
+| Function | Category | Core Action | Alters Original Log? |
+| :--- | :--- | :--- | :--- |
+| **Log Parsing** | Generation | Extracts structured fields from raw log lines | No |
+| **Event Filtering** | Generation | Suppresses low-interest entries from analysis/reporting | No |
+| **Event Aggregation** | Generation | Consolidates similar entries into one entry with a count | No |
+| **Log Rotation** | Storage | Closes current log and starts a new file (time/size) | No |
+| **Log Archival** | Storage | Stores logs long-term (SAN, removable media, appliance) | No |
+| **Log Compression** | Storage | Reduces storage footprint losslessly | No |
+| **Log Reduction** | Storage | Drops unneeded entries to shrink archive size | No (creates new copy) |
+| **Event Reduction** | Storage | Drops unneeded fields from every log entry | No (creates new copy) |
+| **Log Conversion** | Storage | Changes storage format (e.g., DB to XML) | No |
+| **Log Normalization** | Storage | Standardizes field formats and categorization | No |
+| **Integrity Checking** | Storage | Computes and secures message digests to detect tampering | No |
+| **Event Correlation** | Analysis | Links related entries across sources/rules | No |
+| **Log Viewing** | Analysis | Displays logs in human-readable form | No |
+| **Log Reporting** | Analysis | Summarizes analysis results for a timeframe or event | No |
+| **Log Clearing** | Disposal | Deletes entries older than a given date/time | Yes (on target log) |
+
+:::tip[EXAM TIP]
+Know the distinction between **Log Reduction** (removes unneeded *entries/rows*), **Event Reduction** (removes unneeded *data fields/columns*), **Event Filtering** (suppresses entries from analysis/reporting without altering original logs), and **Event Aggregation** (combines similar events into one entry with a count).
+:::
+
+## 7. Log Management Planning
+
+- **Log Management Planning** establishes and maintains successful log management infrastructures through systematic preparation.
+- Core components covered during planning:
+  - Defining log management **roles and responsibilities**.
+  - Creating feasible **logging policies**.
+  - Designing **log management infrastructures**.
+
+## 8. Log Management Planning Process
+
+### 8.1 Step 1: Define Roles and Responsibilities
+Organizations must clearly assign duties to the individuals and teams involved in log management:
+
+| Role / Team | Primary Log Management Responsibility |
+| :--- | :--- |
+| **System and Network Administrators** | Configure logging on individual systems and network devices; analyze logs periodically; report results; maintain logs and logging software |
+| **Information Security Officers** | Oversee the log management infrastructure and security posture |
+| **Chief Information Officers (CIO)** | Oversee the IT resources that generate, transmit, and store logs |
+| **Auditors** | Use log data when performing compliance and security audits |
+| **Software Procurement Personnel** | Ensure acquired software is capable of generating required computer security log data |
+
+### 8.2 Step 2: Establish Logging Policies
+Policies should clearly define both **mandatory requirements** (*must*) and **suggested recommendations** (*should*) across four core areas:
+
+#### 8.2.1 Log Generation Policy
+- Which types of **hosts** must or should perform logging.
+- Which **host components** must or should perform logging (e.g., OS, service, application).
+- Which **types of events** each component must or should log (e.g., security events, network connections, authentication attempts).
+- Which **data characteristics** must or should be logged for each event type (e.g., username and source IP address for authentication attempts).
+- **Logging frequency** for each event type:
+  - Every occurrence
+  - Once for all instances in `x` minutes
+  - Once for every `x` instances
+  - Every instance after `x` instances
+
+#### 8.2.2 Log Transmission Policy
+- Which types of **hosts** must or should transfer logs to a log management infrastructure.
+- Which types of **entries and data characteristics** must or should be transferred from individual hosts.
+- **Transfer methods and protocols**: permissible protocols, including **out-of-band methods** where appropriate (e.g., for standalone/isolated systems).
+- **Transfer frequency** (e.g., real-time, every 5 minutes, every hour).
+- **Security in transit**: how **Confidentiality, Integrity, and Availability (CIA)** of each log type must or should be protected during transit, including whether a **separate logging network** should be used.
+
+#### 8.2.3 Log Storage and Disposal Policy
+- **Rotation frequency**: how often logs should be rotated.
+- **Security in storage**: how **CIA** of each log type must or should be protected while stored.
+- **Retention/preservation period**: how long each type of log data must or should be preserved.
+- **Disposal method**: how unneeded log data must or should be securely disposed of.
+- **Storage capacity**: how much log storage space must or should be provisioned.
+- **Legal preservation requests**: how legal holds (requirements preventing alteration or destruction of specific records) must be handled.
+
+#### 8.2.4 Log Analysis Policy
+- **Analysis frequency**: how often each type of log data must or should be analyzed.
+- **Access control and auditing**: who must or should be able to access logs, and how those accesses should themselves be logged.
+- **Anomaly response**: what must or should be done when suspicious activity or an anomaly is identified.
+- **Protection of analysis results**: how **CIA** of log analysis results must or should be protected both in storage and in transit.
+- **Handling sensitive disclosures**: how inadvertent disclosures of sensitive information recorded in logs (e.g., passwords or e-mail contents) should be handled.
+
+## 9. Log Management Operational Processes
+
+Both **system-level** and **infrastructure-level** administrators should follow standard operational processes for managing the logs under their responsibility:
+
+1. **Configure the log sources**: set up log generation, storage, and security controls on all applicable hosts and devices.
+2. **Perform analysis of log data**: regularly review, correlate, and report on collected log entries.
+3. **Initiate appropriate responses to identified events**: trigger incident response or remediation actions when anomalies or security events are detected.
+4. **Manage long-term storage of log data**: oversee rotation, archival, compression, integrity checking, retention compliance, and clearing/disposal.

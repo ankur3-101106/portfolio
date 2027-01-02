@@ -1,19 +1,388 @@
 ---
 title: Unit - 5
 sidebar_position: 5
-description: SIEM Tools
+description: Comprehensive notes on SIEM tools, Splunk architecture and workflows, live malware traffic analysis, threat intelligence, security advisories, UEBA, and AI/ML-driven SIEM detection.
 keywords:
-  - graph algorithms
-  - breadth first search
-  - depth first search
-  - dijkstra algorithm
-  - topological sort
+  - siem tools
+  - splunk architecture
+  - malware traffic analysis
+  - threat intelligence
+  - ueba
+  - ai in siem
 ---
-
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 
 # Unit - 5
 :::info[TITLE]
 ## SIEM Tools
 :::
+
+## 1. Introduction to SIEM Technology and Tools
+
+### 1.1 SIEM Technology Overview
+**Security Information and Event Management (SIEM)** operates as an analytics-driven, centralized security command center that unifies log management, real-time monitoring, threat detection, investigation, remediation, and compliance reporting.
+
+```mermaid
+flowchart TD
+    A["1. Collect Data (servers, network devices, endpoints)"] --> B["2. Aggregate the Data"]
+    B --> C["3. Analyze Normalized Data for Anomalies, Threats, Trends"]
+    C --> D["4. Investigate Alerts, Identify Breaches, and Take Action"]
+    D --> E["5. Remediate Discovered Vulnerabilities"]
+    E --> F["6. Report on Risk and Compliance"]
+```
+
+### 1.2 SIEM Tool Definition and Scope
+- A **SIEM tool** acts as an analytics-driven security command center where all event data is collected into a **centralized location**.
+- Automatically performs **parsing** and **categorizing** of raw log data.
+- Adds **security context** that enables analysts to gain deeper insight into security events across the entire IT infrastructure.
+- **Varying scope across platforms:** Ranges from basic log management and alerting to real-time dashboards, **machine learning (ML)**, and deep-dive historical data analysis.
+
+### 1.3 Core SIEM Dashboards and Intelligence Modules
+Leading SIEM solutions provide specialized dashboards and intelligence modules to streamline SOC operations:
+
+| Dashboard / Module | Primary Purpose |
+| :--- | :--- |
+| **Notable Events Overview** | Summarizes notable events representing potential security incidents across the environment. |
+| **Notable Events Detail (Triage)** | Provides granular details of all identified notable events to support analyst triage. |
+| **Investigation Workbook** | Tracks open investigations, progress, and analyst activity across multiple concurrent incidents. |
+| **Risk Analysis** | Scores systems and users across the network to quantify and prioritize risk. |
+| **Threat Intelligence** | Enriches security incidents with context to identify known malicious actors and indicators. |
+| **Protocol Intelligence** | Uses captured packet data to deliver network insights for detecting suspicious traffic, **DNS activity**, and **email activity**. |
+| **User Intelligence** | Monitors and investigates user and asset activity across the environment. |
+| **Web Intelligence** | Analyzes HTTP/HTTPS web traffic traversing the network. |
+
+## 2. Comparison of SIEM Tools
+
+### 2.1 Prominent SIEM Tools
+The source material highlights **15 leading SIEM tools** and directs students to compare their features, advantages, and disadvantages using the referenced resource (`https://www.comparitech.com/net-admin/siem-tools/` and `SIEM Tool Comparison.pdf`).
+
+| # | SIEM Tool | Primary Focus / Deployment Category |
+| :--- | :--- | :--- |
+| 1 | **Datadog Security Monitoring** | Cloud-native real-time threat detection integrated with infrastructure observability. |
+| 2 | **Logpoint SIEM** | Enterprise SIEM with UEBA, SOAR, and compliance reporting. |
+| 3 | **SolarWinds Security Event Manager (SEM)** | Lightweight on-premises log management and real-time event correlation. |
+| 4 | **Graylog** | Centralized log management platform available in open-source and enterprise editions. |
+| 5 | **ManageEngine EventLog Analyzer** | Log management, auditing, and compliance reporting for IT networks. |
+| 6 | **ManageEngine Log360** | Integrated SIEM combining EventLog Analyzer, ADAudit Plus, and cloud monitoring. |
+| 7 | **Heimdal Threat Hunting and Action Center** | Unified endpoint and threat-hunting platform with automated response actions. |
+| 8 | **Exabeam Fusion** | Cloud-scale SIEM combining threat detection, investigation, and UEBA. |
+| 9 | **Elastic Security** | Open-source/enterprise SIEM built on the Elastic Stack (Elasticsearch, Kibana). |
+| 10 | **Fortinet FortiSIEM** | Unified NOC/SOC SIEM offering automated asset discovery and real-time correlation. |
+| 11 | **Splunk Enterprise Security** | Analytics-driven enterprise SIEM built on Splunk for large-scale machine data. |
+| 12 | **Rapid7 InsightIDR** | Cloud-native SIEM integrating UEBA, endpoint telemetry, and incident response. |
+| 13 | **LogRhythm NextGen SIEM Platform** | End-to-end SIEM combining log management, NDR, UEBA, and SOAR. |
+| 14 | **Trellix Helix** | Cloud-hosted SIEM integrating threat intelligence, detection, and orchestration. |
+| 15 | **AT&T Cybersecurity AlienVault USM** | Unified Security Management combining asset discovery, vulnerability assessment, IDS, and SIEM. |
+
+## 3. Splunk Overview, Architecture, and Workflow
+
+### 3.1 What is Splunk?
+- **Splunk** is an advanced software platform designed for organizations to **index, search, monitor, and examine machine-generated data** in real time via a web-style interface.
+- Captures, indexes, and correlates real-time data into a **searchable container**.
+- Outputs insights as **graphs, reports, alerts, dashboards, and visualizations** to diagnose issues and solve business and security problems.
+
+### 3.2 Splunk Architecture Components
+
+| Component | Abbreviation | Role & Responsibility |
+| :--- | :--- | :--- |
+| **Universal Forwarder** | **UF** | Lightweight agent installed on client/application servers to collect and push raw log data to Heavy Forwarders or Indexers. |
+| **Load Balancer** | **LB** | Distributes network workloads and application traffic evenly across a cluster of Splunk servers/search heads. |
+| **Heavy Forwarder** | **HF** | Full-featured forwarder capable of parsing, filtering, and routing data (e.g., collecting only error logs) before forwarding. |
+| **Indexer** | — | Stores, compresses, and indexes filtered data to enable fast searches; automatically manages indexing performance. |
+| **Search Head** | **SH** | Distributes search queries across multiple indexers, consolidates results, and handles reporting, dashboards, and intelligence. |
+| **Deployment Server** | **DS** | Centralizes configuration management and pushes updates (such as UF configuration files) to connected components. |
+| **License Master** | **LM** | Controls and tracks license slaves based on data ingestion volume, quality, and usage limits. |
+
+{/* Note: Slide 15 of Unit5.pdf duplicates the four component definitions (Indexer, SH, DS, LM) from Slide 12. */}
+
+### 3.3 Common Splunk Network Ports & Topology
+Standard Splunk distributed architecture ports (from the Common Splunk Network Ports reference diagram):
+
+| Port | Purpose |
+| :--- | :--- |
+| `8089` | **Management Port** (inter-component communication, Deployment Server, License Server, indexer discovery) |
+| `9997` | **Splunk Data** (forwarder-to-indexer data ingestion) |
+| `9887` | **Index Replication Port** (Indexer Cluster peer replication) |
+| `9777` | **Search Head Cluster Port** (SHC replication and coordination) |
+| `8191` | **KVStore Replication** (App Key Value Store synchronization) |
+| `8088` | **HTTP Event Collector (HEC)** (token-based HTTP/HTTPS event ingestion) |
+| `443` / `80` / `8000` | **Web Port** (Splunk Web UI access for users) |
+| `514` / custom | **Syslog Port** (network device and firewall syslog ingestion) |
+
+```mermaid
+flowchart TD
+    Users["Users (Web UI: 443 / 80)"] --> LB["Load Balancer (8000)"]
+    LB --> SHC["Search Head Cluster (SHC Port: 9777, KVStore: 8191, Mgmt: 8089)"]
+    SHC --> IC["Indexing Cluster (Replication: 9887, Mgmt: 8089)"]
+    Net["Firewalls / Routers (Syslog: 514/custom)"] --> UF["Universal / Syslog Forwarders"]
+    UF -->|"Splunk Data (9997)"| HF["Heavy Forwarders (HEC: 8088)"]
+    HF -->|"Splunk Data (9997)"| IC
+    UF -->|"Splunk Data (9997)"| IC
+    DS["Deployment Server / Deployer (8089)"] --> SHC
+    DS --> UF
+    LM["License Master (8089)"] --> IC
+    LM --> SHC
+```
+
+### 3.4 Splunk Workflow
+The Splunk Engine processes machine data through structured tiers:
+- **Interfaces (Top Layer):** Splunk **CLI Interface**, **Splunk Web Interface**, and **Other Interfaces**, all communicating with the engine via the **REST API**.
+- **Engine Management & Knowledge Layer:**
+  - **Scheduling / Alerting** (automated triggers on threshold breaches).
+  - **Reporting** (scheduled dashboards and analytics).
+  - **Knowledge** (saved searches, field extractions, lookups, tags).
+- **Search Layer:** Centralized **Search** with **Distributed Search** spanning across multiple indexers.
+- **Core Data & Control Layer:**
+  - **Deployment Server** (pushes configs).
+  - **Index**, **Forward**, and **Cluster** (storage, routing, and replication).
+  - **User / ACL** (role-based access control and authentication).
+- **Processing Layer:** **Parse / Extract / Manipulate** raw events into searchable fields.
+- **Data Input Layer:** **Monitor Files**, **Detect File Changes**, **Network Input**, and **Script / Stdout**.
+
+### 3.5 Versions of Splunk
+
+| Version | Licensing / Cost | Indexing Limit | Architecture & Clustering | Best Fit |
+| :--- | :--- | :--- | :--- | :--- |
+| **Splunk Enterprise** | Paid license | Unlimited (license-tiered) | Supports **single-site** and **multi-site clustering** for disaster recovery. | Large IT enterprises analyzing websites, apps, and infrastructure. |
+| **Splunk Cloud** | Hosted SaaS (subscription) | Subscription-based | Feature parity with Enterprise; **clustering managed by Splunk**. | Organizations preferring cloud-hosted SIEM without infrastructure overhead. |
+| **Splunk Light** | Free | Up to **500 MB/day** | **Single-instance** only; limited features and functionalities. | Small environments, testing, and learning. |
+
+:::tip[EXAM TIP]
+Remember the key differentiators among Splunk versions: **Splunk Light** is capped at **500 MB/day** and supports only a **single instance**, whereas **Splunk Enterprise** supports **multi-site clustering** for disaster recovery and **Splunk Cloud** is fully managed as SaaS.
+:::
+
+## 4. Analyzing Live Malware Traffic Samples
+
+### 4.1 General Malware Analysis Steps
+When handling suspected malware samples, analysts execute four progressive steps:
+1. **File Identification:** Identify all files that contribute to the malware system/suite.
+2. **Basic Static Analysis:** Examine identifiers such as file **metadata** and possible traces of how the software entered the system; research recorded hashes/indicators.
+3. **Advanced Static Analysis:** Read through the code to map how modules interact and which **system resources** or resident software the malware exploits.
+4. **Dynamic Analysis:** Execute the code inside an isolated **sandbox environment** completely separated from the production business network; log all system modifications to determine malware purpose.
+
+### 4.2 15-Step Malware Traffic Analysis in SIEM
+
+| Step | Activity | Key Action / Focus |
+| :--- | :--- | :--- |
+| **1** | **Data Collection and Integration** | Configure SIEM to ingest traffic data from network appliances, firewalls, **IDS**, and network taps. |
+| **2** | **Data Normalization** | Convert raw data into a standardized format (normalize **IP addresses**, **ports**, and **protocols**) and enrich it. |
+| **3** | **Traffic Aggregation** | Group data by time intervals, source IP, destination IP, or network segments to form meaningful datasets. |
+| **4** | **Alerting Rules** | Build rules using **threat intelligence feeds** and **IOCs** (malicious IPs, domains, file hashes). |
+| **5** | **Anomaly Detection** | Establish normal traffic baselines and alert on significant deviations to catch **zero-day** or unknown threats. |
+| **6** | **Behavioral Analytics** | Detect unusual or malicious patterns such as **data exfiltration**, **lateral movement**, or **privilege escalation**. |
+| **7** | **Packet Capture and Storage** | Integrate packet capture (PCAP) solutions to retain packet-level data for suspicious flows. |
+| **8** | **Deep Packet Inspection (DPI)** | Inspect packet contents and payloads for malicious URLs, filenames, or **payload encryption**. |
+| **9** | **Traffic Visualization** | Use dashboards and charts to visually spot anomalous traffic patterns rapidly. |
+| **10** | **Correlation and Contextual Analysis** | Correlate network traffic with other security events and logs to determine the full scope of an incident. |
+| **11** | **Incident Triage** | Trigger the incident response process on alert firing; determine **severity** and organizational **impact**. |
+| **12** | **Threat Hunting** | Proactively run custom queries based on latest threat intel to uncover dormant or stealthy malware. |
+| **13** | **Reporting and Documentation** | Document malware behavior, affected systems, and remediation actions for each incident. |
+| **14** | **Post-Incident Analysis** | Review control gaps after mitigation and tune SIEM configurations and alerting rules. |
+| **15** | **Continuous Improvement** | Continuously update SIEM rules and detection logic as new intelligence and threats emerge. |
+
+:::note
+Effective live malware traffic analysis within a SIEM depends on combining **technical expertise**, **threat intelligence**, **ongoing system tuning**, **team collaboration**, and regular analyst training.
+:::
+
+### 4.3 Practical Lab Exercise: PCAP Malware Analysis
+The unit outlines a recorded `.pcap` traffic analysis activity focused on answering two core investigation questions:
+1. Which **hosts** and **user account names** are active on the captured network?
+2. What **type of malware** are the affected hosts infected with?
+
+## 5. Splunk Use Case: Network Usage Baselines
+
+### 5.1 Scenario and Objective
+- **Scenario:** A manager in a small company requests a report detailing typical user network usage—specifically identifying which **external websites** users contact most often.
+- **Goal:** Establish **usage baselines** and continuously monitor for anomalous behavior.
+- **Core Splunk Command:** Use the **`stats`** command to perform statistical calculations that summarize traffic flows from internal hosts to external IP addresses.
+
+### 5.2 Key Baseline Searches and Alerts
+Splunk searches can establish baselines and trigger alerts around four primary metrics:
+- **Number of connections** between source-destination pairs.
+- **Volume of traffic** between source-destination pairs.
+- **Total bytes out** from each source IP address.
+- **Percentage of total bytes out** from a single source to a single destination.
+
+### 5.3 Follow-Up Investigations
+When baseline results flag a suspicious source IP address, analysts immediately investigate:
+- **Volume of network traffic** generated by one specific user.
+- **Network traffic patterns** between a specific source-destination pair.
+
+### 5.4 Supporting Organizational Processes and Metrics
+To maximize value, Splunk searches should integrate into existing organizational processes or become standard operating procedures:
+- **Supporting Processes:**
+  - Understanding **cyclical usage patterns** (e.g., business hours vs. weekends).
+  - Understanding **network management policies**.
+  - Maintaining **inventories** of physical and virtual network devices.
+  - Creating up-to-date **network diagrams**.
+  - Adhering to established IT frameworks such as **ITIL (IT Infrastructure Library)**.
+- **Impact Metric:**
+  - **Identification of risk factors:** Number of detected anomalies confirmed to be **positive security risks**.
+
+### 5.5 Additional Splunk Resources
+- **Splunk Docs:** `stats` command reference.
+- **Splunk Docs:** Statistical and charting functions reference.
+- **Splunk OnDemand Services:** Credit-based direct access to Splunk technical consultants for pre-defined catalog tasks (included in most license support plans).
+
+## 6. Threat Intelligence
+
+### 6.1 Definition and Importance
+- **Threat Intelligence (TI)** is data that is **collected, processed, and analyzed** to understand a threat actor's **motives, targets, and attack behaviors**.
+- Helps defenders stay ahead of **Advanced Persistent Threats (APTs)** by proactively tailoring defenses to preempt future attacks.
+- Sheds light on the unknown so security teams make informed, faster decisions.
+- Reveals adversarial **Tactics, Techniques, and Procedures (TTPs)** and decision-making processes.
+- Empowers business stakeholders—**executive boards, CISOs, CIOs, and CTOs**—to invest wisely, mitigate risk, and improve operational efficiency.
+
+### 6.2 Threat Intelligence Lifecycle
+The Threat Intelligence Lifecycle is a continuous six-phase cycle:
+
+```mermaid
+flowchart TD
+    R["1. Requirements (Set roadmap for TI operation)"] --> C["2. Collection (Collect info to satisfy objectives)"]
+    C --> P["3. Processing (Convert raw data into analysis-ready format)"]
+    P --> A["4. Analysis (Find answers to questions from Requirements)"]
+    A --> D["5. Dissemination (Translate analysis into digestible format for stakeholders)"]
+    D --> F["6. Feedback (Gather stakeholder feedback & adjust for future cycles)"]
+    F --> R
+```
+
+### 6.3 Threat Intelligence Capability Spectrum and Use Cases
+As threat intelligence capability and analytical difficulty increase, use cases progress across three tiers:
+
+| Tier | Difficulty Level | Representative Use Cases |
+| :--- | :--- | :--- |
+| **Tactical** | Low → Moderate | Threat feeds, automated malware analysis, real-time alerts. |
+| **Operational** | Moderate → High | Threat monitoring, patch prioritization, actor profiling, incident response, operational intelligence reporting. |
+| **Strategic** | High | Strategic intelligence reporting, campaign tracking, insider threat analysis, threat research, deception operations. |
+
+### 6.4 Function-Based Use Cases
+
+| Team / Role | Primary Threat Intelligence Use Cases |
+| :--- | :--- |
+| **Sec / IT Analyst** | Integrate TI feeds with security products; block malicious **IPs, URLs, domains, and files**. |
+| **SOC (Security Operations Center)** | Enrich alerts with TI; link related alerts into incidents; tune newly deployed security controls. |
+| **CSIRT** | Determine the **who / what / why / when / how** of an incident; perform root-cause analysis to define incident scope. |
+| **Intel Analyst** | Search wider and deeper for intrusion evidence; review threat actor reports to improve detection capabilities. |
+
+### 6.5 Types of Threat Intelligence
+
+| Type | Analogy | Primary Focus | Key Stakeholders |
+| :--- | :--- | :--- | :--- |
+| **Tactical** | *"Mechanic"* | Malware analysis & enrichment; ingesting **atomic, static, and behavioral indicators** into defensive controls. | **SOC Analyst**, **SIEM**, **Firewall**, **Endpoints**, **IDS/IPS** |
+| **Operational** | *"Race Car Driver"* | Understanding adversarial **capabilities, infrastructure, and TTPs** to prioritize cybersecurity operations. | **Threat Hunter**, **SOC Analyst**, **Vulnerability Mgmt.**, **Incident Response**, **Insider Threat** |
+| **Strategic** | *"The Owner"* | Understanding **high-level trends and adversarial motives** to guide strategic security and business decisions. | **CISO**, **CIO**, **CTO**, **Executive Board**, **Strategic Intel** |
+
+:::tip[EXAM TIP]
+Associate the three TI analogies from the slides for quick recall: **Tactical = Mechanic** (indicators/feeds), **Operational = Race Car Driver** (TTPs/campaigns), **Strategic = The Owner** (business decisions/trends).
+:::
+
+{/* Note: Slide 37 references an external reading document named Threat Intelligence.pdf. */}
+
+## 7. Security Advisories
+
+### 7.1 Definition and Vulnerability Context
+- A **security advisory** is a formal document informing customers that a **security vulnerability** has been discovered in a product (internally or externally) and explaining how to fix it.
+- A **security vulnerability** (security flaw or security hole) is an application bug that malicious actors can exploit to gain unauthorized access to customer data or networks.
+- **Most frequent web vulnerability example:** **Cross-Site Scripting (XSS)**.
+
+### 7.2 Purpose and Best Practices for Writing Advisories
+Security advisories provide customers, infosec vendors, and practitioners with the knowledge needed to **identify, review, and remediate** vulnerabilities rapidly—clearly stating impact/risk, exposure check criteria, and concrete remediation steps.
+
+**Five Best Practices:**
+1. **Disclose specific vulnerability details.**
+2. **Identify affected versions and devices.**
+3. **Clearly explain remediation options.**
+4. **Format information for both humans and machines** (supports automated workflows).
+5. **Improve accessibility with a centrally indexed dataset.**
+
+### 7.3 Essential Sections of a Security Advisory
+
+| Section | Required Content |
+| :--- | :--- |
+| **1. Vulnerability Type** | Standard classification of the flaw (e.g., **XSS**, **XSRF/CSRF**, **privilege escalation**). |
+| **2. Severity** | Rating of potential impact and ease of exploitation based on published criteria (**Critical**, **High**, **Moderate**, or **Low**). |
+| **3. Risk Assessment** | Data a hacker might access, worst-case scenario, and vulnerable deployment setups—helps customers decide whether to upgrade, patch, or shut down public access temporarily. |
+| **4. Vulnerability** | Affected application location (macro, URL, or screen), **vulnerable version numbers**, and link to the bug-tracking issue (e.g., **JIRA** ticket). |
+| **5. Risk Mitigation** | Temporary steps to minimize exposure when customers cannot upgrade immediately. |
+| **6. Fix** | Permanent resolution—typically upgrading to the latest version and instructions for applying supplied patches. |
+| **7. Acknowledgement of the Reporter** | Credits the external researcher who reported the flaw **only if** they requested public acknowledgement. |
+
+### 7.4 Putting an Advance Warning
+Before a full advisory is released, vendors may publish an **advance warning** containing:
+1. **Approximate release date** for the advisory and fix (e.g., *"currently scheduled for release in the middle of next week"*).
+2. **Flaw type, severity level, and generic risk assessment.**
+3. **Advice on preparing** for the upcoming advisory and fix.
+4. **Initial mitigation strategies.**
+
+## 8. User and Entity Behavior Analytics (UEBA)
+
+### 8.1 Definition and Example
+- **User and Entity Behavior Analytics (UEBA)** uses **algorithms and machine learning** to detect behavioral anomalies not only for **human users**, but also for **routers, servers, and endpoints** in a corporate network.
+- Identifies peculiar or suspicious behavior that deviates from normal everyday usage patterns.
+- **Example:** If a user normally downloads **20 MB/day** but suddenly downloads **4 GB**, UEBA flags the anomaly and either **alerts an IT administrator** or triggers an **automated response** (e.g., disconnecting the user from the network).
+
+### 8.2 Deployment and Operating Modes
+- **Deployment:** Installed across devices used by or connected to employees throughout the organization; initially runs *"silent"* while collecting device and network usage telemetry.
+- **Learning Mode:** Algorithms observe activity to define what constitutes **normal or optimal behavior**. IT admins configure how long learning mode lasts before transitioning into **testing mode**.
+
+### 8.3 Three Main Components of UEBA
+
+| Component | Core Function |
+| :--- | :--- |
+| **1. Analytics** | Collects and organizes baseline behavior data; builds **user/entity profiles** (app usage, communication, downloads, network connectivity); applies **statistical models** to detect anomalies. |
+| **2. Integration** | Complements rather than replaces existing security stacks (including legacy tools). Correlates telemetry from **logs, packet captures, and other datasets** to build a more robust detection picture. |
+| **3. Presentation** | Communicates findings and triggers appropriate responses—ranging from **alerts** for employees/admins requesting investigation to **automated containment** (e.g., cutting off network connectivity). |
+
+{/* Note: Slide 47 of Unit5.pdf accidentally pasted the four "Advance Warning" bullets under the heading "There are three main components of a UEBA solution:". The actual three components (Analytics, Integration, Presentation) appear on Slides 48-49 and are presented accurately above. */}
+
+### 8.4 Benefits of UEBA
+- **Addresses a wider range of cyberattacks** (including insider threats and compromised accounts).
+- **Requires fewer IT analysts** due to automated baseline profiling and anomaly scoring.
+- **Reduces operational costs.**
+- **Lowers overall organizational risk.**
+
+## 9. AI and Machine Learning in SIEM Detection
+
+### 9.1 Role of AI and AIOps in SIEM
+- **AI-enabled SIEM** combines **machine learning**, **threat intelligence feeds**, and **user behavior analytics** to detect risky or abnormal activity—automating difficult, time-consuming manual threat-hunting tasks.
+- Integrating AI with SIEM exponentially increases efficiency in **data analysis**, **vulnerability management**, and **threat management**.
+- **AIOps (Artificial Intelligence for IT Operations):** Term coined by **Gartner in 2016**; reflects the rapid integration of AI, ML, and **predictive analytics** into modern SIEM platforms.
+
+### 9.2 Key ML Detection Algorithms in SIEM
+
+#### 9.2.1 Detecting Users' Deviation from Themselves
+ML models flag when an individual user diverges from their own historical baseline:
+- Abnormal **increase in overall user activity level** over time.
+- Deviation in a **specific activity type** (e.g., sudden spike in authentication requests).
+- Deviation in the user's **risk posture**.
+- Abnormal **rate of increase** in risky activity.
+- Deviation or spike in **local-to-remote activity** (critical indicator of **data exfiltration**).
+- Unexpected **system changes**, such as unauthorized software installations.
+
+#### 9.2.2 Detecting Change in User's Activity vs. Frequency Over Time
+- SIEM constructs an **activity and frequency distribution model** per user over time (e.g., weekly activity frequency).
+- When actual activity or frequency deviates from algorithm predictions, the event is **flagged as an anomaly**.
+- **Two key detection scenarios:**
+  - **Stolen credentials:** An attacker engages in different activity types/patterns; the algorithm detects the deviation and immediately raises the **user's risk score**.
+  - **Insider / legitimate credential abuse:** An employee or contractor keeps using legitimate credentials but sharply increases access/downloads from a regularly used asset; the frequency shift is detected and **risk score increases**.
+
+#### 9.2.3 Anomalous Deviation from Peer Groups
+- Aggregates individual user behavior models to form **behavioral clusters** of users with similar roles and responsibilities (**peer groups**).
+- Identifies anomalies when one user acts differently from their peers.
+- Enables security teams to:
+  - **Prioritize high-risk users and assets.**
+  - **Respond to insider threats faster.**
+
+## 10. Quick Revision Summary
+
+| Concept | Key Exam Takeaways |
+| :--- | :--- |
+| **SIEM Core Flow** | Collect → Aggregate → Analyze → Investigate → Remediate → Report. |
+| **Splunk Components** | UF (collects), HF (filters/parses), LB (balances), Indexer (stores/indexes), SH (searches/reports), DS (configs), LM (licensing). |
+| **Splunk Key Ports** | `8089` Mgmt, `9997` Data, `9887` Index Repl., `9777` SHC, `8191` KVStore, `8088` HEC, `443/80/8000` Web, `514` Syslog. |
+| **Splunk Versions** | Enterprise (paid, clustering), Cloud (managed SaaS), Light (free, 500 MB/day, single instance). |
+| **Malware Analysis** | Static (metadata/code) + Dynamic (sandbox); 15-step SIEM pipeline from collection to continuous improvement. |
+| **TI Lifecycle** | Requirements → Collection → Processing → Analysis → Dissemination → Feedback. |
+| **TI Types** | Tactical (*Mechanic*), Operational (*Race Car Driver*), Strategic (*The Owner*). |
+| **Security Advisory** | 7 sections: Type, Severity, Risk Assessment, Vulnerability, Risk Mitigation, Fix, Reporter Acknowledgement. |
+| **UEBA** | 3 components: Analytics, Integration, Presentation. Learns normal user & entity behavior to flag anomalies (e.g., 20 MB vs. 4 GB). |
+| **AI/ML in SIEM** | AIOps (Gartner 2016); 3 ML detections: Self-deviation, Activity vs. Frequency over time, Peer group deviation. |

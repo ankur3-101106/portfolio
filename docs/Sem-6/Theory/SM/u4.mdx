@@ -1,19 +1,362 @@
 ---
 title: Unit - 4
 sidebar_position: 4
-description: Incident Response Plan & Handling Steps
+description: Comprehensive guide to security incidents, Incident Response Plans (IRP), the 6-phase IR lifecycle, precursor/indicator sources, incident analysis, damage and cost assessment, SIRP policies, and incident reporting.
 keywords:
-  - dynamic programming
-  - 0-1 knapsack
-  - longest common subsequence
-  - matrix chain multiplication
-  - memoization and tabulation
+  - incident response
+  - incident response plan
+  - csirt
+  - incident handling lifecycle
+  - incident analysis
+  - security incident response policy
 ---
-
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 
 # Unit - 4
 :::info[TITLE]
 ## Incident Response Plan & Handling Steps
+:::
+
+## 1. Security Incidents
+
+### 1.1 Definition
+
+A **security incident** (or security event) is any digital or physical breach that threatens the **confidentiality, integrity, or availability (CIA)** of an organization's information systems or sensitive data. It ranges from intentional cyberattacks by hackers or unauthorized users to unintentional security policy violations by legitimate authorized users.
+
+### 1.2 Common Types of Security Incidents
+
+| Incident Type | Description | Key Detail / Slide Reference |
+| --- | --- | --- |
+| **Ransomware** | Malicious software (malware) that locks a victim's data or computing device and threatens to keep it locked—or worse—unless a ransom is paid. | According to **IBM's Cost of a Data Breach 2022** report, ransomware attacks rose by **41%** between 2021 and 2022. |
+| **Phishing & Social Engineering** | Digital or voice messages crafted to look or sound like trusted organizations or individuals, manipulating recipients into sharing sensitive data, downloading malware, transferring money/assets, or taking other damaging actions. | Targets human trust rather than technical flaws; may impersonate someone the victim knows personally. |
+| **DDoS Attacks** | **Distributed Denial-of-Service (DDoS)** attacks hijack large numbers of remote computers to overwhelm a target organization's network or servers with traffic. | Makes target resources unavailable to legitimate users. |
+| **Supply Chain Attacks** | Cyberattacks that infiltrate a target organization by attacking its **vendors or suppliers**—stealing sensitive data from supplier systems or distributing malware through a vendor's services. | In **July 2021**, attackers exploited a flaw in **Kaseya's VSA platform** to spread ransomware disguised as a legitimate software update. Per **IBM's 2021 Cyber Resilient Organization Study**, only **32%** of organizations had IR plans for supply chain attacks. |
+| **Insider Threats** | Security compromises originating from authorized users (employees, partners, contractors). Divided into **Malicious Insiders** (intentionally compromise security) and **Negligent Insiders** (unintentionally fail to follow best practices, e.g., weak passwords, insecure storage). | Two subtypes: **malicious** vs. **negligent**. |
+
+## 2. Incident Response & Incident Response Plan (IRP)
+
+### 2.1 Overview of Incident Response
+
+- **Incident Response (IR)** (cybersecurity incident response) refers to an organization's **processes and technologies** for detecting and responding to cyberthreats, security breaches, or cyberattacks.
+- **Primary Goals:**
+  - Prevent cyberattacks before they occur.
+  - Minimize the **cost** and **business disruption** caused by attacks that do occur.
+- Organizations formalize these processes and technologies in an **Incident Response Plan (IRP)** specifying exactly how different cyberattacks are identified, contained, and resolved.
+- **Business Impact:** Helps cybersecurity teams detect/contain threats and restore affected systems faster, reducing lost revenue, regulatory fines, and related costs.
+
+### 2.2 Components of an Incident Response Plan
+
+An IRP typically includes:
+
+1. **CSIRT Roles & Responsibilities:** Clear duties for every member of the **Computer Security Incident Response Team (CSIRT)**.
+2. **Security Solutions:** Software, hardware, and other technologies to be installed across the enterprise.
+3. **Business Continuity Plan (BCP):** Procedures for restoring critical affected systems and data as quickly as possible during an outage.
+4. **Detailed IR Methodology:** Specific step-by-step actions to be taken at each phase of the IR process, and by whom.
+5. **Communications Plan:** Procedures for informing company leaders, employees, customers, and law enforcement about incidents.
+6. **Documentation Instructions:** Guidelines for collecting information and documenting incidents for **post-mortem review** and (if necessary) **legal proceedings**.
+
+### 2.3 Purpose & Benefits of an Incident Response Plan
+
+- **Systematic Response:** Supports a consistent incident handling methodology so appropriate actions are taken every time.
+- **Loss & Disruption Minimization:** Helps personnel minimize loss or theft of information and disruption of services.
+- **Continuous Improvement:** Enables organizations to use lessons gained from handling incidents to better prepare for future threats and strengthen protections.
+- **Legal Readiness:** Assists in properly dealing with legal issues that may arise during or after incidents.
+
+### 2.4 How to Create an Incident Response Plan
+
+Best practices for building an IRP:
+
+- **Establish a Policy:** Maintain an *evergreen* high-level document defining incident-handling priorities. Empowers responders to make sound decisions under pressure.
+- **Build an Incident Response Team:** An IRP is only as strong as the people executing it. Assign clear task ownership and ensure adequate training for all roles and responsibilities.
+- **Create Playbooks:** The *lifeblood* of incident response. Unlike a high-level policy, playbooks provide standardized, **step-by-step actions** for specific scenarios, improving **consistency, efficiency, and effectiveness** (both during live incidents and responder training).
+- **Create a Communication Plan:** Coordinates diverse stakeholders including IR, executive, communications, legal, and HR teams, plus customers, third-party partners, law enforcement, and the general public.
+
+## 3. Incident Response Lifecycle & Handling Steps
+
+### 3.1 Lifecycle Models Overview
+
+The slides present three complementary views of the IR lifecycle:
+
+1. **6-Phase Lifecycle** (*Preparation → Identification → Containment → Eradication → Recovery → Learnings/Review*).
+2. **NIST 4-Phase Continuous Loop** (*Preparation → Detection & Analysis → Containment, Eradication & Recovery → Post-Incident Activity*, with feedback loops back to Detection & Analysis and Preparation).
+3. **Pre-Breach vs. Post-Breach Split:** Phases 1–2 (**Prepare**, **Identify**) operate continuously across **pre-breach and post-breach**; Phases 3–6 (**Contain**, **Eradicate**, **Recover**, **Review**) trigger **post-breach**.
+
+```mermaid
+flowchart TD
+    P1["1. Preparation (Pre- & Post-Breach)"] --> P2["2. Detection / Identification (Pre- & Post-Breach)"]
+    P2 --> Breach{"Data Breach Confirmed?"}
+    Breach -->|"No (False Positive)"| P2
+    Breach -->|"Yes (Post-Breach)"| P3["3. Containment"]
+    P3 --> P4["4. Eradication"]
+    P4 --> P5["5. Recovery"]
+    P5 --> P6["6. Lessons Learned (Review)"]
+    P3 -.->|"New Findings"| P2
+    P6 -.->|"Update Plan & Controls"| P1
+```
+
+:::tip[EXAM TIP]
+Know both the **6-phase framework** (Preparation, Detection/Identification, Containment, Eradication, Recovery, Lessons Learned) and how it maps to the **4-phase NIST loop** (combining Containment, Eradication & Recovery into one stage). Also remember which phases occur **pre-breach** (1–2) vs. **post-breach** (3–6).
+:::
+
+### 3.2 Phase 1: Preparation
+
+- **Continuous phase** and the **workhorse / most crucial phase** of incident response planning.
+- Ensures the CSIRT always has the best possible procedures and tools to identify, contain, and recover with minimal business disruption.
+- **Key Activities:**
+  - Build the IR team; create policies, processes, and playbooks; deploy supporting tools and services.
+  - Ensure employees are **properly trained** on their IR roles and responsibilities during a data breach.
+  - Develop **incident response drill scenarios** and regularly conduct **mock data breaches** to evaluate the IRP.
+  - Ensure all aspects of the IRP (training, execution, hardware, software resources) are **approved and funded in advance**.
+  - Thoroughly **document and test** the plan so employees perform as trained and avoid critical mistakes.
+
+### 3.3 Phase 2: Detection and Identification
+
+- Security teams monitor the network for suspicious activity and potential threats.
+- Analyze data, notifications, and alerts gathered from **device logs** and security tools (**antivirus software, firewalls**), **filtering out false positives** and **triaging** real alerts by severity.
+- Activates the **communication plan**: once the CSIRT determines the type of threat or breach, it notifies appropriate personnel before advancing to the next phase.
+- **Key Investigation Questions:**
+  1. When did the event happen?
+  2. How was it discovered?
+  3. Who discovered it?
+  4. Have any other areas been impacted?
+  5. What is the scope of the compromise?
+  6. Does it affect operations?
+  7. Has the source (point of entry) of the event been discovered?
+
+### 3.4 Phase 3: Containment
+
+Takes immediate action to stop an incident from worsening and regain control of IT resources. Split into two categories:
+
+- **Short-Term Containment:** Prevents the current threat from spreading by isolating affected systems (e.g., taking infected devices offline).
+- **Long-Term Containment:** Protects unaffected systems by placing stronger security controls around them (e.g., segmenting sensitive databases from the rest of the network).
+- **Evidence & Backup Preservation:** Create backups of both affected and unaffected systems to prevent additional data loss and capture **forensic evidence** for future study.
+
+### 3.5 Phase 4: Eradication
+
+- Full remediation and **complete removal** of the threat from the environment, restoring systems toward their clean state while minimizing data loss.
+- **Key Activities:**
+  - Eliminate threat activity (e.g., destroying malware, booting unauthorized/rogue users from the network, removing malicious user accounts).
+  - Identify vulnerabilities exploited by the attackers.
+  - Review **both affected and unaffected systems** to ensure no traces of the breach remain behind.
+
+### 3.6 Phase 5: Recovery
+
+- Restores normal operations and mitigates relevant vulnerabilities once the team is confident the threat is fully eradicated.
+- **Main Tasks:** Deploying patches, rebuilding systems from trusted backups, bringing remediated devices back online, and **testing, monitoring, and validating** systems in production to ensure no re-infection.
+- **Key Return-to-Production Questions:**
+  1. When can systems be returned to production?
+  2. Have systems been patched, hardened, and tested?
+  3. Can the system be restored from a trusted backup?
+  4. How long will affected systems be monitored, and what will you look for?
+  5. What tools will prevent similar attacks from reoccurring (e.g., **File Integrity Monitoring**, **IDS/IPS**)?
+
+### 3.7 Phase 6: Lessons Learned
+
+- Critical post-incident review phase to educate the team and improve future response efforts.
+- **Key Activities:**
+  - Establish what happened, when it happened, and how it happened (**root cause analysis**).
+  - Flag security controls, policies, and procedures that performed sub-optimally and identify improvements.
+  - Update the **Incident Response Plan** with missed details and complete documentation.
+- **Uses of Lessons Learned Reports:** Recap meetings, training material for new CSIRT members, and benchmarks for future comparison.
+
+### 3.8 6-Phase Summary Table
+
+| Phase | Timing | Core Objective | Key Output / Action |
+| --- | --- | --- | --- |
+| **1. Preparation** | Continuous (Pre & Post) | Readiness | Policies, playbooks, tools, training, mock drills, funding |
+| **2. Detection / Identification** | Pre & Post | Validate & triage breach | Log/alert review, false-positive filtering, notifications |
+| **3. Containment** | Post-Breach | Stop spread & limit damage | Short-term isolation, long-term segmentation, forensic backups |
+| **4. Eradication** | Post-Breach | Remove threat completely | Malware/rogue account removal, vulnerability identification |
+| **5. Recovery** | Post-Breach | Restore normal operations | Patching, backup restoration, testing, validation monitoring |
+| **6. Lessons Learned** | Post-Breach | Continuous improvement | Root cause report, control/policy fixes, updated IRP |
+
+## 4. Requirements & External Communication of an IR Plan
+
+### 4.1 Requirements & Essential Elements of an IR Plan
+
+- Organizations require a **formal, focused, and coordinated** approach, with an IRP tailored to their unique **mission, size, structure, and functions**.
+- The plan must lay out necessary **resources** and **management support**.
+
+**8 Essential Elements of an IRP:**
+1. Mission
+2. Strategies and goals
+3. Senior management approval
+4. Organizational approach to incident response
+5. Communication procedures (with the rest of the organization and with external organizations)
+6. **Metrics** for measuring IR capability and effectiveness
+7. Roadmap for maturing the IR capability
+8. How the IR program fits into the overall organization
+
+### 4.2 Communicating the Incident with Outside Parties
+
+During an incident, the **Incident Response Team** must coordinate bidirectionally with six key external parties:
+
+```mermaid
+flowchart TD
+    IRT["Incident Response Team (CSIRT)"]
+    IRT <--> P1["Customers, Constituents, & Media"]
+    IRT <--> P2["Other Incident Response Teams"]
+    IRT <--> P3["Internet Service Providers (ISPs)"]
+    IRT <--> P4["Incident Reporters"]
+    IRT <--> P5["Law Enforcement Agencies"]
+    IRT <--> P6["Software & Support Vendors"]
+```
+
+## 5. Sources of Precursors and Indicators
+
+Common sources of incident **precursors** (signs an incident may occur) and **indicators** (signs an incident may have occurred or is occurring):
+
+| Category | Source | Description & Key Notes |
+| --- | --- | --- |
+| **Alerts** | **IDPSs** | Identify suspicious events and record date/time, attack type, source/dest IPs, and username. Rely on up-to-date **attack signatures**. Prone to **false positives**—analysts must manually validate alerts using supporting data or other sources. |
+| **Alerts** | **SIEMs** | Security Information and Event Management products; similar to IDPSs, but generate alerts based on **analysis of log data**. |
+| **Alerts** | **Antivirus & Antispam Software** | Antivirus detects/alerts/blocks malware (requires current signatures). Antispam blocks spam that may carry malware, phishing, or malicious content—alerts can signal attack attempts. |
+| **Alerts** | **File Integrity Checking Software** | Uses a **hashing algorithm** to compute cryptographic **checksums** for critical files. Altered files produce mismatched checksums upon recalculation and comparison. |
+| **Alerts** | **Third-Party Monitoring Services** | Subscription or free services (e.g., fraud detection, real-time blacklists, **CSIRC notification lists**) alerting if an organization's IPs/domains are tied to active incidents. |
+| **Logs** | **OS, Service, & Application Logs** | Audit-related records showing which accounts were accessed and what actions occurred. Require baseline logging on all systems and higher baselines on critical systems. Best used with **centralized logging** and event correlation. |
+| **Logs** | **Network Device Logs** | Firewall and router logs; typically not a primary indicator source (often only log blocked connections with limited detail), but useful for **network trends** and **correlating events**. |
+| **Network Flows** | **Network Flows** | Communication session metadata between hosts from routers/network devices. Used to detect malware, data exfiltration, and anomalies. Standard formats: **NetFlow**, **sFlow**, and **IPFIX**. |
+| **Publicly Available Info** | **New Vulnerabilities & Exploits** | Tracking emerging threats prevents incidents and aids analysis. Sources: **National Vulnerability Database (NVD)**, **US-CERT**, and **CERT/CC** briefings, web postings, and mailing lists. |
+| **People** | **Internal Personnel** | Users, sysadmins, network admins, and security staff reporting signs of incidents. Always validate reports and record the reporter's **confidence estimate** to help resolve conflicting data. |
+| **People** | **External Parties** | Reports from outside organizations (e.g., claiming attacks originating from your network, defaced web pages, unavailable services, or reports from other IR teams). Maintain dedicated reporting channels (phone/email) forwarded to the help desk. |
+
+## 6. Incident Analysis
+
+### 6.1 Initial Analysis Goals
+
+- Quickly analyze and validate each incident using a predefined process, documenting every step.
+- Perform rapid **initial analysis** to determine:
+  - **Scope:** Which networks, systems, or applications are affected?
+  - **Origin:** Who or what originated the incident?
+  - **Method:** How is it occurring (tools, attack methods, exploited vulnerabilities)?
+- Provides sufficient information to **prioritize** subsequent activities (containment and deeper analysis).
+
+### 6.2 Recommendations for Effective Incident Analysis
+
+1. **Profile Networks and Systems:** Measure characteristics of expected activity (e.g., file checksums via file integrity checking, average/peak network bandwidth by day/time) to spot deviations easily.
+2. **Understand Normal Behaviors:** Study networks, systems, and applications (via logs and alerts) to distinguish abnormal activity; know which subject-matter experts can fill knowledge gaps.
+3. **Create a Log Retention Policy:** Retain logs (firewall, IDPS, application) because incidents may go undiscovered for days, weeks, or months, and older logs reveal prior reconnaissance or similar attacks. Retention length depends on policy and data volume.
+4. **Keep All Host Clocks Synchronized:** Use protocols such as **Network Time Protocol (NTP)**. Inconsistent clocks complicate event correlation and weaken evidentiary timestamp integrity.
+5. **Use Internet Search Engines for Research:** Look up unusual artifacts (e.g., searching `"TCP"`, `"port"`, `"22912"` for unusual connection attempts). **Security note:** Use **separate workstations** for research to minimize risk to the organization.
+6. **Perform Event Correlation:** Combine multiple indicator sources—a firewall log provides source IP, an application log provides username, and host logs confirm whether an attack detected by a network IDPS succeeded.
+7. **Maintain and Use a Knowledge Base:** Store quick-reference details on precursors, indicators, IDPS alerts, OS logs, and error codes. Simple searchable formats (text documents, spreadsheets, basic databases) are often effective.
+8. **Run Packet Sniffers for Additional Data:** Fastest way to capture missing detail during active network incidents. Configure capture filters to keep data volume manageable and avoid unintended capture; **obtain permission** where privacy policies require it.
+9. **Filter the Data:** There is rarely time to review every indicator. Two strategies:
+   - *Exclude insignificant categories* (filter out noise).
+   - *Show only high-significance categories* (carries **substantial risk** that novel malicious activity falls outside selected categories).
+10. **Seek Assistance from Others:** When the team cannot determine cause or scope, consult **internal resources** (other infosec staff) and **external resources** (**US-CERT**, other CSIRTs, IR contractors).
+
+### 6.3 The Prevent & Fix Cycle
+
+Slide 41 illustrates the reactive safety oscillation known as the **Prevent & Fix Cycle** (*Focus on Safety* vs. *Time*):
+
+```mermaid
+flowchart TD
+    S["Surprise (Incident Occurs)"] --> F["Fix (Spike in Safety Focus)"]
+    F --> P["Prevent (Sustained Controls & Measures)"]
+    P --> T["Tradeoffs (Gradual Drift / Lower Focus)"]
+    T --> S
+```
+
+:::note
+Without sustained investment and continuous monitoring, operational **tradeoffs** erode safety focus over time until the next **surprise** incident triggers another reactive fix-and-prevent spike.
+:::
+
+## 7. Incident Damage Assessment & Cost Assessment
+
+### 7.1 Incident Damage Assessment
+
+- Reviews accumulated data to determine whether an incident involved an **external attacker** or **malicious insider**, revealing its severity and evaluating the team's response.
+- If available data cannot reconstruct the full story, launch a **full investigation** ("leave no stone unturned")—potentially uncovering web application-layer intrusions, **SQL Injection** attacks, or hijacked web servers controlling critical backend systems.
+- **Core Operational Steps:**
+  1. **Properly Scope & Gather Data:** Ensure the IR team has resources to collect tool/system data and identify **Indicators of Compromise (IOCs)**.
+  2. **Escalate, Contain & Neutralize:** Use IOC intelligence gathered during the analysis sweep to neutralize the threat rapidly and restore normal operations.
+  3. **Patch Vulnerabilities:** Install all pertinent security patches to resolve malware issues and network vulnerabilities.
+
+### 7.2 Incident Cost Assessment Framework
+
+Helps organizations understand and **quantify the magnitude of loss** from a cybersecurity incident, addressing risks, liabilities, and costs.
+
+- **Allows an Organization to:**
+  - Understand and measure incident severity across staff, departments, data, software, and hardware.
+  - Enhance existing processes and operations.
+  - Identify tools and resources needed for an effective response.
+  - Calculate total incident costs, including **hours spent resolving the incident**, **lost productivity**, and **reduced revenue**.
+- **Four Stages of Internal Consequences:**
+  1. **Discovery**
+  2. **Investigation**
+  3. **Containment**
+  4. **Recovery**
+- Tracking team and individual hours logged at each stage quantifies severity and impact.
+
+### 7.3 Internal Cost Formulas
+
+- Account for **every person's involvement** in person-hours (e.g., a 1-hour meeting with 10 people = **10 hours**).
+- Multiply total hours spent per stage by the applicable hourly rate of IT and support staff.
+
+$$
+\text{Total Cost of Internal Consequences} = \$(1 + 2 + 3 + 4 + 5 + 6)
+$$
+
+$$
+\text{Cost per Hour} = \$\left(\frac{\text{Total Cost}}{\text{Total Hours}}\right)
+$$
+
+## 8. Security Incident Response Policy (SIRP) & Review
+
+### 8.1 Incident Response Policy & SIRP Overview
+
+- An **Incident Response Policy** is a detailed document specifying how an organization prepares for cybersecurity incidents—defining strategy, allocated resources, responsible roles, relevant tools, and operational implementation. It **mandates** IR activities and acts as a **precursor to the IRP**.
+- **Security Incident Response Policy (SIRP):** A set of processes and procedures established to detect and respond to security vulnerabilities and incidents.
+  - **Primary Goal:** Minimize incident impact, contain the threat, and restore normal operations as quickly as possible.
+  - **Scope:** Applies to all responses to incidents originating from, directed toward, or affecting the organization. Managed by the **Cyber Incident Response Team (CIRT)**.
+- **Typical Response Procedures Covered:** Event triage, identifying escalation paths, containing incidents, eradicating threats, preserving evidence, and notifying relevant parties.
+
+### 8.2 Policy vs. Plan vs. Playbook
+
+| Document | Level | Focus | Key Role |
+| --- | --- | --- | --- |
+| **IR Policy / SIRP** | High-level (Evergreen) | Strategy, mandate, priorities, authority | Precursor to the IRP; guides decisions and assigns CIRT authority |
+| **IR Plan (IRP)** | Operational | Roles, resources, methodology, BCP, comms, third parties | Roadmap for implementing and coordinating IR capability |
+| **IR Playbook** | Tactical | Standardized step-by-step actions for specific scenarios | Improves consistency, speed, and responder training |
+
+### 8.3 Steps to Review an Incident Response Policy
+
+1. **Evaluating the Existing Situation:** Assess the vulnerability level of each asset and appropriate mitigation/remediation methods. Take an **inventory of all company assets** and prioritize them based on **value, privacy requirements, and risk level**.
+2. **Establishing the Incident Response Team:** Responsible for determining response procedures, implementing them, evaluating post-incident effectiveness, initiating IR processes, and conducting **periodic audits**. Every member must understand their role and adapt to policy changes.
+3. **Creating the Incident Response Plan (IRP):** Must include **6 core elements**:
+   - **Prevention:** Preventative security tools and policies.
+   - **Detection:** How systems/tools detect incidents and notify relevant team members.
+   - **Analysis:** Locating data logs and determining analysis scope before executing the response.
+   - **Neutralization:** Containing and eradicating threats.
+   - **Recovery:** Measuring damage and restoring systems/data in a specified order.
+   - **Evaluation:** Measuring response effectiveness for future improvement.
+
+## 9. Incident Reporting and Recording
+
+### 9.1 Definition and Workflow
+
+- **Incident Reporting** is the process of **capturing, recording, and managing** an incident occurrence (e.g., injury, property damage, or security incident).
+- **Standard Workflow:**
+  1. Complete an **initial incident report form** when the occurrence happens.
+  2. Complete **follow-on forms**, including **investigation**, **corrective action**, and **sign-off**.
+- **Purpose:** Ensure root causes are investigated to **mitigate and prevent recurrence**, potentially driving new risk management or **training processes** so staff understand root causes and avoid repeat incidents.
+
+## 10. Quick Revision Summary
+
+| Term / Metric | Key Fact to Remember |
+| --- | --- |
+| **CIA Triad** | Confidentiality, Integrity, Availability—threatened by security incidents |
+| **Ransomware Rise (IBM 2022)** | **41%** increase between 2021 and 2022 |
+| **Supply Chain IR Readiness (IBM 2021)** | Only **32%** of organizations had IR plans; example: **Kaseya VSA (July 2021)** |
+| **Insider Threat Subtypes** | **Malicious** (intentional) vs. **Negligent** (unintentional) |
+| **6-Phase IR Lifecycle** | Preparation → Detection/Identification → Containment → Eradication → Recovery → Lessons Learned |
+| **Pre-Breach vs. Post-Breach** | Phases 1–2 (Pre & Post); Phases 3–6 (Post-Breach only) |
+| **Network Flow Standards** | **NetFlow**, **sFlow**, **IPFIX** |
+| **Clock Sync Protocol** | **NTP** (Network Time Protocol) for accurate log correlation & evidence |
+| **Internal Cost Stages** | Discovery, Investigation, Containment, Recovery |
+| **SIRP Review IRP Elements** | Prevention, Detection, Analysis, Neutralization, Recovery, Evaluation |
+| **Incident Report Follow-Ons** | Investigation → Corrective Action → Sign-off |
+
+:::tip[EXAM TIP]
+The professor's slide deck contains a leftover template Table of Contents on slide 2 (referencing operational amplifiers)—ignore those entries for Security Monitoring exams and focus strictly on the **Incident Response** topics summarized in Sections 1–10 above.
 :::

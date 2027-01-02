@@ -6,9 +6,9 @@
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.4;
+  opacity: 0.68;
 }
 
 html[data-theme='light'] .matrix-rain {
-  opacity: 0.55;
+  opacity: 0.68;
 }

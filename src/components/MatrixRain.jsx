@@ -16,6 +16,8 @@ export default function MatrixRain() {
     let animId;
     let columns;
     let drops;
+    let viewWidth = 0;
+    let viewHeight = 0;
 
     const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>/{}[]|;:=+*&#@!?$%^~';
     const fontSize = 14;
@@ -26,14 +28,19 @@ export default function MatrixRain() {
 
     function fillBackground() {
       const isLight = getTheme() === 'light';
-      ctx.fillStyle = isLight ? '#ffffff' : '#0a0e17';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = isLight ? '#ffffff' : '#03060a';
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
     }
 
     function resize() {
-      canvas.width = canvas.parentElement?.offsetWidth || window.innerWidth;
-      canvas.height = canvas.parentElement?.offsetHeight || window.innerHeight;
-      columns = Math.floor(canvas.width / fontSize);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewWidth = canvas.parentElement?.offsetWidth || window.innerWidth;
+      viewHeight = canvas.parentElement?.offsetHeight || window.innerHeight;
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.textBaseline = 'top';
+      columns = Math.floor(viewWidth / fontSize);
       drops = Array.from({ length: columns }, () =>
         Math.random() * -100
       );
@@ -47,47 +54,48 @@ export default function MatrixRain() {
       if (isLight) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
       } else {
-        ctx.fillStyle = 'rgba(10, 14, 23, 0.06)';
+        ctx.fillStyle = 'rgba(3, 6, 10, 0.075)';
       }
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      ctx.font = isLight
+        ? `600 ${fontSize}px "JetBrains Mono", monospace`
+        : `${fontSize}px "JetBrains Mono", monospace`;
 
       for (let i = 0; i < columns; i++) {
         const char = chars[Math.floor(Math.random() * chars.length)];
-        const x = i * fontSize;
-        const y = drops[i] * fontSize;
+        const x = Math.round(i * fontSize);
+        const y = Math.round(drops[i] * fontSize);
 
-        // Lead character is brighter
-        const isLead = Math.random() > 0.97;
+        // Lead character is brighter with a crisp, tight glow
+        const isLead = Math.random() > 0.94;
         if (isLead) {
           if (isLight) {
             ctx.fillStyle = 'rgba(15, 118, 110, 0.95)';
             ctx.shadowBlur = 0;
           } else {
-            ctx.fillStyle = 'rgba(0, 255, 180, 0.9)';
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = 'rgba(0, 255, 180, 0.5)';
+            ctx.fillStyle = 'rgba(0, 255, 190, 0.98)';
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = 'rgba(0, 255, 190, 0.55)';
           }
         } else {
           if (isLight) {
             const opacity = 0.25 + Math.random() * 0.45;
             ctx.fillStyle = `rgba(15, 118, 110, ${opacity})`;
           } else {
-            const opacity = 0.05 + Math.random() * 0.15;
-            ctx.fillStyle = `rgba(0, 200, 140, ${opacity})`;
+            const opacity = 0.18 + Math.random() * 0.34;
+            ctx.fillStyle = `rgba(0, 230, 155, ${opacity})`;
           }
           ctx.shadowBlur = 0;
         }
 
-        ctx.font = isLight
-          ? `600 ${fontSize}px "JetBrains Mono", monospace`
-          : `${fontSize}px "JetBrains Mono", monospace`;
         ctx.fillText(char, x, y);
         ctx.shadowBlur = 0;
 
-        if (y > canvas.height && Math.random() > 0.975) {
+        if (y > viewHeight && Math.random() > 0.975) {
           drops[i] = 0;
         }
-        drops[i] += 0.5;
+        drops[i] += 0.36;
       }
 
       animId = requestAnimationFrame(draw);

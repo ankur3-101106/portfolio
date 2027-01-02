@@ -407,9 +407,155 @@ summary {
   margin-bottom: auto;
 }
 
+.clock-navbar-item {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.navbar__items--right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.navbar__search,
+.navbar__search[class*="searchBarContainer"] {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: 0 !important;
+}
+
+.navbar__search-input {
+  box-sizing: border-box;
+}
+
+/* ── Non-desktop Config 1: Tablet (577px–996px) — full search bar on navbar ── */
 @media (max-width: 996px) {
+  /* Override Docusaurus's position: absolute on the search wrapper so it stays
+     in normal flex flow beside the clock and theme toggle (zero overlap). */
+  [class*="navbarSearchContainer"] {
+    position: static !important;
+    right: auto !important;
+    padding: 0 !important;
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .navbar__inner {
+    padding: 8px 16px;
+    gap: 0.5rem;
+  }
+
+  .navbar__items--left {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .navbar__brand {
+    min-width: 0;
+    margin-right: 0.25rem;
+  }
+
+  .navbar__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+
+  .navbar__items.navbar__items--right {
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
   .navbar__items.navbar__items--right .clock-navbar-item {
     display: flex !important;
+    font-size: 0.78rem;
+    padding: 0 0.25rem;
+  }
+
+  .navbar__search-input {
+    width: 9rem !important;
+    max-width: 9rem;
+    height: 2rem;
+    line-height: 2rem;
+    padding: 0 0.75rem 0 2.2rem !important;
+    background-position: 0.65rem center !important;
+    background-size: 1rem 1rem !important;
+  }
+
+  /* Hide keyboard shortcut hint on compact tablet width so text has room */
+  .navbar__search [class*="searchHintContainer"] {
+    display: none;
+  }
+}
+
+/* ── Non-desktop Config 2: Mobile (≤576px) — icon-only search ── */
+@media (max-width: 576px) {
+  .navbar__inner {
+    width: 96%;
+    padding: 8px 12px;
+    gap: 0.35rem;
+  }
+
+  .navbar__items.navbar__items--right {
+    gap: 0.35rem;
+  }
+
+  .navbar__items.navbar__items--right .clock-navbar-item {
+    font-size: 0.72rem;
+    padding: 0 0.2rem;
+  }
+
+  .navbar__search-input:not(:focus) {
+    width: 2rem !important;
+    height: 2rem;
+    padding: 0 !important;
+    background-position: center !important;
+    background-size: 1rem 1rem !important;
+    color: transparent;
+    cursor: pointer;
+  }
+
+  .navbar__search-input:not(:focus)::placeholder {
+    color: transparent;
+  }
+
+  .navbar__search-input:focus {
+    width: min(11rem, 48vw) !important;
+    height: 2rem;
+    line-height: 2rem;
+    padding: 0 0.75rem 0 2.2rem !important;
+    background-position: 0.65rem center !important;
+    background-size: 1rem 1rem !important;
+    color: var(--ifm-navbar-search-input-color);
+  }
+
+  .navbar__search-input:focus::placeholder {
+    color: var(--ifm-navbar-search-input-placeholder-color);
+  }
+
+  /* Prevent focused search bar from overlapping the clock on small screens */
+  .navbar__items--right:has(.navbar__search-input:focus) .clock-navbar-item {
+    display: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .navbar__title {
+    display: none;
+  }
+
+  .navbar__items.navbar__items--right .clock-navbar-item {
+    font-size: 0.7rem;
+    padding: 0 0.15rem;
   }
 }
 
